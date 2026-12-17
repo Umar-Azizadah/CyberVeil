@@ -138,13 +138,30 @@ namespace CyberVeil.Colossus
             }
         }
         Texture2D curtain;
-        void Shade(){
+        void PrepareCurtain(){
             if(!curtain){
                 curtain=new Texture2D(128,1,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp};
                 for(int i=0;i<128;i++)curtain.SetPixel(i,0,new Color(.028f,.019f,.063f,.94f*(1-SmoothStep(0,1,i/101f))));
                 curtain.Apply();
             }
+        }
+        void Shade(){
+            PrepareCurtain();
             GUI.DrawTexture(new Rect(0,0,width,720),curtain);
+        }
+        void PhaseTitle(float center,string text){
+            // Shield the lettering from silver ribs and moving tethers. Fade
+            // both ends before they reach the tips of the health bar.
+            PrepareCurtain();
+            display.fontSize=21;
+            captionText.text=text;
+            float half=Min(170,display.CalcSize(captionText).x*.5f+10);
+            GUI.color=Fade(Color.white,.82f);
+            GUI.DrawTextureWithTexCoords(new Rect(center-half-52,20,52,38),curtain,new Rect(1,0,-1,1));
+            GUI.DrawTextureWithTexCoords(new Rect(center-half,20,half*2,38),curtain,new Rect(0,0,.004f,1));
+            GUI.DrawTexture(new Rect(center+half,20,52,38),curtain);
+            GUI.color=Color.white;
+            Center(text,39,21,paper,true);
         }
         string Task(){
             if(InGarden)return gardenChoice==0?"Approach the wounded keeper":"Return to the nave";
@@ -212,7 +229,7 @@ namespace CyberVeil.Colossus
             Heraldry();
             if(awakeBoss){
                 float x=width*.5f;
-                Center(ward?"Cut the two living tethers":boss.angry?"Vesper  ·  Second Pulse":"Vesper",39,21,paper,true);
+                PhaseTitle(x,ward?"Cut the two living tethers":boss.angry?"Vesper  ·  Second Pulse":"Vesper");
                 Bar(x-213,63,426,6,boss.hp/boss.life,ward?purple:rose);
                 Gem(x-220,66,6,gold);Gem(x+220,66,6,gold);
                 if(boss.fracture>0&&!ward)Bar(x-213,74,426,3,boss.fracture/2.45f,aqua);
