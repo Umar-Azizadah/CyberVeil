@@ -36,6 +36,7 @@ namespace CyberVeil.Colossus
                 RenderSettings.skybox=sky;sun=saved.sun;heart=saved.heart;head=saved.face;
                 doors=saved.seals;shrines=saved.shrines;
                 ground.AddRange(saved.paths);blockers.AddRange(saved.occluders);
+                SetLighting();
                 relief=new short[513*513];System.Buffer.BlockCopy(saved.relief,0,relief,0,saved.relief.Length);
                 return;
             }
@@ -76,6 +77,7 @@ namespace CyberVeil.Colossus
             Alloy("Mint",cyan,0,3);Alloy("Blood",red,0,3);
             rock=Alloy("Rock",Ink("99859B"));rock.SetTexture("_BaseMap",stone);
             Build(); Random.state=state;
+            if(Application.isPlaying)SetLighting();
         }
         public HeartLayout ExportLayout(){
             var layout=root.gameObject.AddComponent<HeartLayout>();
@@ -106,23 +108,44 @@ namespace CyberVeil.Colossus
             if(name=="Wheel") wheels.Add(o.transform);
             return o.transform;
         }
+        void SetLighting()
+        {
+            sun.transform.rotation=Quaternion.Euler(52,-49,0);
+            sun.shadowStrength=.9f;
+            sun.shadowBias=.028f;
+            sun.shadowNormalBias=.29f;
+            // Instantiate only the campaign profile. Default and quality volumes stay shared.
+            var grade=root.GetComponent<Volume>().profile;
+            if(grade.TryGet(out Bloom glow)){
+                glow.threshold.Override(1.13f);
+                glow.intensity.Override(.29f);
+                glow.scatter.Override(.49f);
+                glow.clamp.Override(5.5f);
+            }
+            if(grade.TryGet(out Tonemapping tone))tone.mode.Override(TonemappingMode.ACES);
+            if(!grade.TryGet(out ColorAdjustments color))color=grade.Add<ColorAdjustments>();
+            color.postExposure.Override(-.32f);
+            color.saturation.Override(-6);
+            color.contrast.Override(3);
+            if(grade.TryGet(out Vignette edge))edge.intensity.Override(.21f);
+        }
         public void Animate(Vector3 pos,float time)
         {
             Dawn=Mathf.SmoothStep(0,1,Mathf.InverseLerp(49,65,pos.z));
 
             float west=Mathf.InverseLerp(9,28,-pos.x),east=Mathf.InverseLerp(9,28,pos.x);
-            Color amb=Color.Lerp(new Color(.28f,.13f,.31f),new Color(.29f,.14f,.52f),west);
-            amb=Color.Lerp(amb,new Color(.46f,.17f,.16f),east);
-            RenderSettings.ambientSkyColor=Color.Lerp(amb,new Color(.52f,.36f,.54f),Dawn);
+            Color amb=Color.Lerp(new Color(.17f,.115f,.245f),new Color(.16f,.132f,.33f),west);
+            amb=Color.Lerp(amb,new Color(.31f,.12f,.17f),east);
+            RenderSettings.ambientSkyColor=Color.Lerp(amb,new Color(.36f,.29f,.45f),Dawn);
             RenderSettings.ambientEquatorColor=amb*.64f;
-            RenderSettings.ambientGroundColor=new Color(.11f,.03f,.097f);
-            var mist=Color.Lerp(new Color(.27f,.024f,.19f),new Color(.14f,.025f,.25f),west);
-            mist=Color.Lerp(mist,new Color(.38f,.062f,.071f),east);
-            RenderSettings.fogColor=Color.Lerp(mist,new Color(.64f,.19f,.23f),Dawn);
-            RenderSettings.fogDensity=Mathf.Lerp(.029f,.0057f,Dawn);
+            RenderSettings.ambientGroundColor=new Color(.084f,.025f,.052f);
+            var mist=Color.Lerp(new Color(.159f,.034f,.103f),new Color(.069f,.041f,.182f),west);
+            mist=Color.Lerp(mist,new Color(.248f,.052f,.086f),east);
+            RenderSettings.fogColor=Color.Lerp(mist,new Color(.46f,.144f,.229f),Dawn);
+            RenderSettings.fogDensity=Mathf.Lerp(.033f,.0078f,Dawn);
             sky.SetFloat("_Dawn",Dawn);
-            sun.color=Color.Lerp(new Color(.96f,.79f,1),new Color(1,.59f,.43f),Dawn);
-            sun.intensity=Mathf.Lerp(1.53f,1.85f,Dawn);
+            sun.color=Color.Lerp(new Color(.83f,.81f,1),new Color(1,.68f,.54f),Dawn);
+            sun.intensity=Mathf.Lerp(1.04f,1.38f,Dawn);
             for(int j=0;j<wheels.Count;j++)
                 wheels[j].localRotation=Quaternion.Euler(0,wheels[j].position.x<0?90:-90,time*(j%2==0?6:-8));
             head.position=P(22,169,Mathf.Sin(time*.34f)*1.6f-3);
@@ -131,6 +154,20 @@ namespace CyberVeil.Colossus
         }
         // The combat plane uses XZ. Reproject both the actors and their contact effects
         // onto a continuous surface resampled from the original MainAreaTerrain.
+        // Shallow raised lips along the edges of each pilgrim road, interrupted
+        // by runoff and the transepts. Match the actors to the altered ground.
+        public static float Ridge(float x,float z){
+            if(z<=-7||z>=50||Mathf.Abs(x)>=46)return 0;
+            float lateral=Mathf.Min(Mathf.Abs(x),Mathf.Abs(Mathf.Abs(x)-32));
+            float across=Mathf.Min(Mathf.Abs(z),Mathf.Abs(z-42));
+            float d=Mathf.Min(lateral,across);
+            if(d<1.8f||d>7.6f)return 0;
+            float grain=Mathf.PerlinNoise(.28f*x+37,.36f*z+63);
+            float bank=Mathf.Clamp01(1-Mathf.Abs(d+1.6f*grain-5.4f)*.47f);
+            float blend=Mathf.Min(Mathf.InverseLerp(-7,-1,z),Mathf.InverseLerp(50,46,z));
+            blend*=Mathf.InverseLerp(46,41,Mathf.Abs(x));
+            return (.075f+.52f*grain)*bank*bank*blend;
+        }
         public float Height(float x,float z){
             float approach=Mathf.SmoothStep(0,1,Mathf.InverseLerp(-10,-4,z));
             if(approach==0)return 0;
@@ -141,7 +178,7 @@ namespace CyberVeil.Colossus
             float y=Mathf.Lerp(Mathf.Lerp(h[i],h[i+1],a),Mathf.Lerp(h[i+513],h[i+514],a),b)*.006104f;
             float undulation=(Mathf.PerlinNoise(x*.116f+14,z*.11f+25)-.5f)*.89f+Mathf.Sin(.21f*z+.043f*x)*.39f;
             float spine=Mathf.InverseLerp(48,58,z)*(1-Mathf.InverseLerp(85,93,z));
-            return approach*Mathf.Lerp(undulation+1.7f*y/(y+3),.48f+Mathf.Sin(.19f*z)*.52f,spine);
+            return Ridge(x,z)+approach*Mathf.Lerp(undulation+1.7f*y/(y+3),.48f+Mathf.Sin(.19f*z)*.52f,spine);
         }
         public Vector3 Surface(Vector3 p)=>p+Vector3.up*Height(p.x,p.z);
         float Border(float x,float z){
@@ -159,7 +196,8 @@ namespace CyberVeil.Colossus
                 float x=i*cell-63+Random.Range(-.11f,.11f),z=j*cell-40+Random.Range(-.11f,.11f);
                 float d=Border(x,z);
                 float edge=d+.48f+2.3f*Mathf.PerlinNoise(x*.31f+5,z*.29f+18);
-                float y=Height(x,z)-.037f;
+                // Ridge is applied once at runtime when the garden is grafted.
+                float y=Height(x,z)-Ridge(x,z)-.037f;
                 if(z<-8)y-=Mathf.InverseLerp(-8,-11,z)*.23f;
                 if(edge<0)y+=edge*2.75f;
                 if(d<-.1f&&z<55)y+=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.1f,3,-d))*5;

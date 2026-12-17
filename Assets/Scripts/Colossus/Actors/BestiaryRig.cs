@@ -119,6 +119,7 @@ namespace CyberVeil.Colossus
         Material Skin(Material source)
         {
             var mat = new Material(source) {name=source.name+" • "+(king ? "Vesper" : "Veilborn")};
+            mat.SetColor("_AmbientColor",new Color(.91f,.73f,.81f,0));
             skins.Add((mat,mat.GetColor(MainColor),mat.GetColor(RimColor)));
             return mat;
         }

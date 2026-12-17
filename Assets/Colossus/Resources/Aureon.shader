@@ -23,8 +23,8 @@ half4 frag(v i):SV_Target{
  float t=SAMPLE_TEXTURE2D(_BaseMap,sampler_BaseMap,uv*.185).r;
  Light l=GetMainLight(TransformWorldToShadowCoord(i.w));
  float3 base=i.c.rgb;
- float3 c=base*(.74+t*1.45)*(.44+max(0,n.y)*.31+saturate(dot(n,l.direction))*l.color*l.shadowAttenuation*.62);
- c+=pow(1-saturate(dot(n,eye)),5)*float3(.045,.035,.09);
+ float3 c=base*(.47+t*.61)*(.22+max(0,n.y)*.24+saturate(dot(n,l.direction))*l.color*l.shadowAttenuation*.71);
+ c+=pow(1-saturate(dot(n,eye)),5)*float3(.026,.017,.048);
  c+=pow(saturate(dot(n,normalize(l.direction+eye))),28)*l.color*.18*l.shadowAttenuation;
  c=lerp(c,base*(2.7+.38*sin(_Time.y*2.4+i.w.z*.4)),i.c.a);
  return half4(MixFog(c,i.f),1);

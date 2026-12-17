@@ -125,7 +125,10 @@ namespace CyberVeil.Colossus
                 for(int i=0;i<pts.Length;i++)
                 {
                     var p=pts[i];
-                    if(p.x< -21||p.x> -4.5f||p.z<27.2f||p.z>34.9f)continue;
+                    if(p.x< -21||p.x> -4.5f||p.z<27.2f||p.z>34.9f){
+                        pts[i].y+=Cathedral.Ridge(p.x,p.z);
+                        continue;
+                    }
                     pts[i].y=Min(p.y,city.Height(p.x,p.z)-.17f);
                 }
                 patch.vertices=pts;

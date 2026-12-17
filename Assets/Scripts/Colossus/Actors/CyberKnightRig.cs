@@ -42,6 +42,10 @@ namespace CyberVeil.Colossus
             body = Joint("CyberKnight",transform);
             var art=Archive.Load();
             armour = new Material(art.player) { name = "CyberKnight • playerMaterial" };
+            // Keep toon shader1 and the original atlas. Cool the unlit facets
+            // so the silver ridges can read against the visor and the gate.
+            armour.SetColor("_AmbientColor",new Color(.69f,.705f,.82f,0));
+            armour.SetColor(RimColor,new Color(.71f,.75f,1f,0));
             shellTint=armour.GetColor(MainColor);
             // The original blade and grip use the earlier graph. Keep their
             // texture mappings and migrate only the two live instances.

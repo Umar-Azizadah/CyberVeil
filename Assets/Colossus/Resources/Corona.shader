@@ -32,7 +32,7 @@ half4 frag(v i):SV_Target{
   float f=sin(i.uv.x*13+_Time.y*.24+i.w.x*.11)*.5+.5;
   value=pow(saturate(1-abs(p.x)),1.8)*(.38+f*f)*smoothstep(0,.29,i.uv.y)*(1-smoothstep(.7,1,i.uv.y));
  }else value=value*value+.18*g*g;
- return half4(i.c.rgb*_LightTint.rgb*value*fade,0);
+ return half4(i.c.rgb*_LightTint.rgb*value*fade*(i.c.a<.5?.42:.58),0);
 }
 ENDHLSL
 }
