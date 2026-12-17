@@ -43,3 +43,17 @@ The Heart scene compiled on Unity 6000.7.0f1. The scene scan covered 1,219 objec
 Each run gathered all names, opened all four seals, reached the exterior step, broke Vesper's ward and finished. Each Windows player loaded 16/16 recordings. The recovered WAVs matched both original scene tables. Both character restoration tests passed.
 
 Windows measurements use a 120 fps target on AMD Radeon 880M graphics with D3D11, concurrent hidden windows at 1280 × 720, unscaled gameplay frame intervals including capture ticks and no startup frames. These timings describe the automated trial. The pilot bypasses hardware input and save I/O. A human playthrough is still needed to judge first-time discovery, pacing, controller handling and audio balance. Verify a cold continue with each oath before release.
+
+## Presentation pass • 17 December 2026
+
+The saved Heart layout supplies the campaign. The runtime pass adjusts the HeartAtmosphere instance, road shoulders and silver panels. Chancel animates two crank drives beneath the vaults. Wayside adds the grating transition, memorials, exposed couplings and arterial bridge. The CyberKnight and enemy rigs keep their original artwork and toon shader. A depth-tested trace follows the knight behind Vesper between Blinks.
+
+| Final Windows x64 route | Outcome | Time | Gameplay frame time p50 / p95 |
+|---|---|---:|---:|
+| West first | Healed, shield used, saved Aureon | 86.0 s | 8.33 / 8.40 ms |
+| East first | Absorbed, gained 100 Veil, carried the city | 89.4 s | 8.33 / 8.40 ms |
+| Recovery | Left the wound, landed a charged attack, recovered from one death | 109.5 s | 8.33 / 8.39 ms |
+
+The three automated Windows runs used concurrent hidden 1280 × 720 players capped at 120 fps, including capture frames. Each loaded all 16 original clips, collected three names, passed all four seals and defeated Vesper. The Unity 6000.7.0f1 editor route also finished in 86.4 s. These runs bypass hardware input and save writes. Playtest a cold resume, controller prompts and shadow detail on a second display before release.
+
+For review, set the single-use editor SessionState flags `CyberVeil.TestRoute` and `CyberVeil.Film` before entering Play Mode in Heart. The pilot saves a silent MP4 of selected gameplay intervals under `Build/CampaignQA`. Keep the Game view visible and at a fixed size. Use the standalone routes for performance measurements.

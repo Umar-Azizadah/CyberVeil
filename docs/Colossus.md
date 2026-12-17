@@ -20,7 +20,9 @@ Extract the entire folder and launch CyberVeil.exe. Keep the data folder and sup
 | Map, pause | Tab, Esc | View, Start |
 | Retry after death | Z | A |
 
-The western orchard holds Phantom. The eastern lung holds Gravity. Defeat each chamber's keepers and approach its shrine. Use the matching power at the seal beyond it. The upper crossing opens a shortcut to the nave. Recovering names increases your life. Attack to fill the violet bar and spend it on Surge to restore health and strengthen your cuts. A red ring marks a coming strike. Dash as the rings meet.
+The lower-left crest shows health. The two sockets show the controls for learned powers in combat and count down as they recharge. The segmented Veil gauge moves from the top of the screen to the crest when Vesper appears. Check the map for the current objective and the pause screen for combat controls.
+
+The western orchard holds Phantom. The eastern lung holds Gravity. Defeat each chamber's keepers and approach its shrine. Use the matching power at the seal beyond it. The upper crossing opens a shortcut to the nave. Recovering names increases your life. Attack to fill the Veil gauge and spend it on Surge to restore health and strengthen your cuts. A red ring marks a coming strike. Dash as the rings meet.
 
 A violet mark under an enemy's health shows a fracture. Hit the group with Gravity, then cross it with Phantom or release a heavy before the mark fades. A combo finisher also works. Each fracture breaks once.
 
@@ -28,7 +30,7 @@ After the upper shortcut opens, follow the small red mender into the west wall o
 
 ## Development
 
-Open `Assets/Scenes/CyberVeil_Heart.unity` by itself in Unity 6000.7.0f1. Select **CyberVeil → Heart → Frame the entrance** to look out of the service tunnel in Scene view. Expand **Aureon / the walking city** in the Hierarchy to select individual environment pieces. Double-click an object or select it and press F to frame it. Press Play for the characters, encounters, camera, interface and moving machinery.
+Open `Assets/Scenes/CyberVeil_Heart.unity` by itself in Unity 6000.7.0f1. Select **CyberVeil → Heart → Frame the entrance** to look out of the service tunnel in Scene view. Expand **Aureon / the walking city** in the Hierarchy to select individual environment pieces. Double-click an object or select it and press F to frame it. Press Play for the characters, encounters, camera, interface and moving machinery. Play Mode also applies the final lighting, terrain edges, service pipes and skyline. The Game view shows their combined appearance.
 
 Play Mode uses the saved environment. Ordinary scenery can be moved and saved in Edit Mode. Keep the `HeartLayout` bindings, its shared `Assets/Colossus/HeartGeometry.asset` and the `CyberVeil` object intact. Gate discs, the height map, paths, shrine positions and encounter triggers work together. Moving a visual wall alone leaves the movement boundaries in place. The `Materialize environment` command is for an empty Heart scene with only its campaign component. It refuses to replace an existing layout.
 
@@ -40,7 +42,7 @@ The Windows player accepts -cvTest for an unattended route through both chambers
 
 ## Credits and licenses
 
-- The original CyberVeil project and Windows player supply the CyberKnight and axe meshes, terrain, mechanical assemblies, ruined structures, vegetation, textures, title, HUD artwork and combat effects. The mixer uses 16 combat recordings recovered from the owner's player. New elements include the heavy mix, timing, Phantom and Gravity layers, score and interface cues. The new campaign adds re-rigging, choreography, material and lighting work, mechanical anatomy, creature adornments, sky, effects and audio. See `Tools/Colossus` for the Blender, recovery and audio tools.
+- The original CyberVeil project and Windows player supply the CyberKnight and axe meshes, terrain, mechanical assemblies, ruined structures, vegetation, textures, title, HUD artwork and combat effects. The mixer uses 16 combat recordings recovered from the owner's player. New elements include the heavy mix, timing, Phantom and Gravity layers, score and interface cues. The new campaign adds re-rigging, choreography, material and lighting work, mechanical anatomy, creature adornments, sky, effects and audio. The six bellworks models were made in Blender with `Tools/Colossus/Chancel.py`. See `Tools/Colossus` for the recovery and audio tools.
 - MonsterPack3D supplied the Mushroom and Golem rigs, textures and animation clips. The project also uses its original teleport particles from Hovl Studio and MedievalTimes lettering. Keep the source assets private. Verify the original asset and font licenses before external distribution.
 - The recovery inventory identifies [Crystal Bundle by berzerkey](https://sketchfab.com/3d-models/crystal-bundle-e61b1eaa17944a558c2de8aa1d9a78ad), [Sci-fi Building 2 by Scarecrow_original](https://sketchfab.com/3d-models/sci-fi-building-2-3559c3a0038f4c5f94335707ccff8217) and [Ancient Ruins by Maksim Batyrev](https://sketchfab.com/3d-models/ancient-ruins-105c85f4668245208fe71cac4861cf8c) as possible sources. These links are provenance leads. The meshes used here were recovered from the original game.
 - [blocky Rocks](https://sketchfab.com/3d-models/blocky-rocks-cea1b61f14e34588b33196de72af8983) by [DJMaesen / bumstrum](https://sketchfab.com/bumstrum), under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Six parts of the recovered mesh were separated, centered, resized, exported and given new materials.
