@@ -259,6 +259,10 @@ namespace CyberVeil.Colossus
         public void Open(int id){doors[id].SetActive(false);}
         public bool Closed(int id)=>doors[id].activeSelf;
         public static readonly Vector3[] Seals={P(-32,28),P(32,28),P(0,23),P(0,51)};
+        public void OpenGarden(){
+            ground.Add(new Rect(-13f,29.8f,10f,4.4f));
+            ground.Add(new Rect(-20f,27.8f,9f,6.6f));
+        }
         public bool Walk(Vector3 p,float margin=.43f)
         {
             foreach(Rect g in ground){

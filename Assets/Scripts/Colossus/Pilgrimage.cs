@@ -11,9 +11,10 @@ namespace CyberVeil.Colossus
     public sealed partial class Pilgrimage : MonoBehaviour
     {
         public Shader lit,unlit,sky,surface;
-        enum Page { Title, Run, Pause, Map, Dead, Choice, End }
+        enum Page { Title, Run, Pause, Map, Dead, Choice, End, Triage }
         Page page;
         Camera eye;
+        ColossusStep strideScene;
         Cathedral city;
         BodyRig knight;
         CharacterStateMachine state;
@@ -38,7 +39,7 @@ namespace CyberVeil.Colossus
         bool HasSave=>!testing&&PlayerPrefs.HasKey(SaveKey+"checkpoint");
         static Vector3 At(float x,float z)=>new Vector3(x,0,z);
         static readonly Vector3[] camps={At(0,-18),At(-32,18),At(32,18),At(0,43),At(0,87),At(0,110)};
-        static readonly string[] areas={"","The Hollow Nave","Orchard of Glass","The Red Lung","The Spinal Walk","Chamber of the Last Beat"};
+        static readonly string[] areas={"","The Hollow Nave","Orchard of Glass","The Red Lung","The Spinal Walk","Chamber of the Last Beat","The Forgotten Garden"};
 
         void Start(){
             testing=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-cvTest")>=0;
@@ -61,7 +62,7 @@ namespace CyberVeil.Colossus
             checkpoint=camps[0];pos=At(1.85f,14.3f);knight.transform.rotation=Quaternion.Euler(0,206,0);
             knight.transform.position=city.Surface(pos);
             effects=gameObject.AddComponent<LegacyEffects>();effects.Init(unlit,knight.transform,eye);
-            Populate();InitType();SetPage(Page.Title);
+            Populate();InitGarden();strideScene=new ColossusStep(lit,unlit);InitType();SetPage(Page.Title);
             if(testing)InitPilot();
         }
         BodyRig Actor(int kind,Vector3 where){
@@ -79,6 +80,7 @@ namespace CyberVeil.Colossus
         }
         void OnDestroy(){
             if(curtain)Destroy(curtain);
+            garden?.Dispose();strideScene?.Dispose();
             if(!testing){Cursor.lockState=CursorLockMode.None;Cursor.visible=true;}
             Time.timeScale=1;
         }
@@ -90,19 +92,21 @@ namespace CyberVeil.Colossus
             for(int i=0;i<5;i++)if(found[i])f|=1<<i;
             for(int i=0;i<4;i++)if(!city.Closed(i))g|=1<<i;
             for(int i=0;i<foes.Count;i++)if(foes[i].hp<=0)k|=1<<i;
+            PlayerPrefs.SetInt(SaveKey+"garden",gardenChoice);
             PlayerPrefs.SetInt(SaveKey+"checkpoint",index);PlayerPrefs.SetInt(SaveKey+"relics",f);
             PlayerPrefs.SetInt(SaveKey+"seals",g);PlayerPrefs.SetInt(SaveKey+"fallen",k);
             PlayerPrefs.Save();
         }
         void Begin(bool resume){
             if(resume){
+                gardenChoice=Clamp(PlayerPrefs.GetInt(SaveKey+"garden",0),0,2);
                 int flags=PlayerPrefs.GetInt(SaveKey+"relics"),g=PlayerPrefs.GetInt(SaveKey+"seals"),k=PlayerPrefs.GetInt(SaveKey+"fallen");
                 checkpointIndex=Clamp(PlayerPrefs.GetInt(SaveKey+"checkpoint"),0,camps.Length-1);
                 checkpoint=camps[checkpointIndex];
                 for(int i=0;i<5;i++)if((flags&(1<<i))!=0){found[i]=true;city.shrines[i].gameObject.SetActive(false);}
                 for(int i=0;i<4;i++)if((g&(1<<i))!=0)city.Open(i);
                 for(int i=0;i<foes.Count;i++)if((k&(1<<i))!=0){foes[i].hp=0;foes[i].rig.gameObject.SetActive(false);}
-                revealed=checkpointIndex>=4;finished=boss.hp<=0;
+                revealed=gateFired=checkpointIndex>=4;finished=boss.hp<=0;
             }else Camp(0);
             Respawn();
             Say(resume?"The bell remembers where you fell.":"Aureon carried our city for a thousand years. Tonight, his heart is failing.",6);
@@ -111,7 +115,8 @@ namespace CyberVeil.Colossus
             pos=checkpoint;pan=zero;fallen=0;hp=MaxHealth;invincible=1;gauge=0;
             dash=blinkCD=surge=charge=buffer=phantomCD=gravityCD=stun=hurt=chain=0;
             swing=-1;combo=0;awakeBoss=false;locked=null;focus=null;engaged=false;
-            ward=false;
+            ward=false;arrival=0;impulseAge=1;heavyBuffer=dodgeBuffer=0;
+            mercyReady=gardenChoice==1;
             foreach(var guard in choir){guard.hp=0;guard.rig.gameObject.SetActive(false);}
             yaw=0;pitch=14;knight.transform.rotation=Quaternion.identity;
             foreach(var e in foes)if(e.hp>0)e.Reset();
@@ -133,30 +138,39 @@ namespace CyberVeil.Colossus
             float raw=Min(Time.unscaledDeltaTime,.08f);
             float dt=Min(Time.deltaTime,.05f);
             elapsed+=raw;
+            justAnswered=false;
             if(testing)Monitor(raw);
             if(!testing)Menus();
             fx.Clear();
-            if(page==Page.Run){
+            if(page==Page.Run&&!justAnswered){
                 clock+=dt;notice-=dt;areaTime-=dt;
-                var input=testing?Pilot(dt):ReadInput(dt);
-                PlayerStep(input,dt);
+                var input=testing?Pilot(dt):arrival>0?default:ReadInput(dt);
+                if(arrival<=0)PlayerStep(input,dt);
+                else{invincible=.4f;stride=0;swing=-1;charge=0;}
                 if(page==Page.Run)EnemyStep(dt);
                 if(page==Page.Run)Explore(input);
             }else if(page==Page.Dead)fallen=Min(1,fallen+dt);
             else if(page==Page.Title||page==Page.End||page==Page.Choice)clock+=dt;
             knight.transform.position=city.Surface(pos);
-            effects.Surge(surge>0);
+            effects.Surge(surge>0&&hp>0);
+            music.SetSurge(surge>0&&hp>0);
             foreach(var e in foes)if(e.hp>0&&(!ward||e!=boss))e.rig.transform.position=city.Surface(e.p);
-            if(page!=Page.Pause&&page!=Page.Map){
+            if(page!=Page.Pause&&page!=Page.Map&&page!=Page.Triage){
                 knight.Pose(page==Page.Run?stride:0,charge>0?.18f:swing,charge>0?2:move,dash*5,hurt*4,fallen,surge>0);
                 if(page==Page.Run)fx.Blades(knight.Tip,knight.LeftTip,swing,move,surge>0,dt);
             }
             city.Animate(pos,clock);
+            float effectsDelta=page==Page.Pause||page==Page.Map||page==Page.Triage?0:dt;
+            if(page==Page.Run&&strideScene.Tick(pos,dt)&&!gateFired){
+                gateFired=true;
+                Kick(back,.105f,.26f,4,.68f);
+                music.Cue("slam");Say("The city bells swing together. Aureon has taken a step.",4);
+            }
+            GardenLife(effectsDelta);
             Direct(raw);
-            float effectsDelta=page==Page.Pause||page==Page.Map?0:dt;
             effects.Tick(effectsDelta);
             fx.Render(effectsDelta,clock,pos);
-            music.Mix(page==Page.Title?0:page==Page.End?5:awakeBoss?4:revealed?3:pos.x< -15?2:1,engaged,hp/MaxHealth,
+            music.Mix(page==Page.Title?0:page==Page.End?5:awakeBoss?4:revealed?3:InGarden||pos.x< -15?2:1,engaged,hp/MaxHealth,
                 volume*(page==Page.Pause?.5f:1));
         }
         void Direct(float dt){
@@ -166,6 +180,8 @@ namespace CyberVeil.Colossus
                 eye.transform.position=city.Surface(pos)+At(-.72f,-3.71f)+up*1.01f;
                 eye.transform.rotation=Quaternion.Euler(-1,-9+Sin(clock*.23f)*1.25f,0);
                 fov=43;
+            }else if(page==Page.Triage){
+                GardenView();fov=44;
             }else if(page==Page.Choice||page==Page.End){
                 eye.transform.position=At(-3,104)+up*(2.6f+.32f*Sin(clock));
                 eye.transform.LookAt(At(-5,122)+up*5.8f);fov=48;
@@ -185,7 +201,15 @@ namespace CyberVeil.Colossus
                 var p=pivot+pan+offset;
                 p.y=Max(city.Height(p.x,p.z)+.48f,p.y);
                 shake=MoveTowards(shake,0,dt*.82f);
-                eye.transform.position=p+Random.insideUnitSphere*shake;
+                var recoil=CameraRecoil(dt,ref fov);
+                eye.transform.position=p+Random.insideUnitSphere*(shake*.52f)+recoil;
+                if(arrival>0){
+                    float cut=Clamp01(Min((1.62f-arrival)*3,arrival*2.5f));
+                    var target=city.Surface(boss.p);
+                    eye.transform.position=Lerp(eye.transform.position,target+new Vector3(-3.2f,3.25f,-12.95f),SmoothStep(0,1,cut));
+                    pivot=Lerp(pivot,target+up*2.53f,SmoothStep(0,1,cut));
+                    fov-=cut*10;
+                }
                 eye.transform.LookAt(pivot+offset+up*lift*.72f);
                 fov+=dash>0?10:surge>0?5:vista?7:0;
             }
@@ -194,7 +218,7 @@ namespace CyberVeil.Colossus
         }
         void Explore(Intent input){
             hint="";
-            int region=pos.z>89?5:pos.z>52?4:pos.x< -18?2:pos.x>18?3:1;
+            int region=InGarden?6:pos.z>89?5:pos.z>52?4:pos.x< -18?2:pos.x>18?3:1;
             if(district!=region){
                 district=region;
                 if(visited.Add(region))areaTime=region==4?1.3f:3;
@@ -230,7 +254,7 @@ namespace CyberVeil.Colossus
                 hint=!found[i]?"Its power sleeps inside the chamber":i==0?Key("Q","LB")+"    Split the seal":Key("R","RB")+"    Break the seal";
             }
             if(city.Closed(2)&&pos.z>35&&Abs(pos.x)<6){
-                Unseal(2);Camp(3);Say("A passage opens back to the nave.");
+                Unseal(2);Camp(3);Say("The nave opens below. A red creature slips into a crack in the west wall.");
             }
             if(city.Closed(2)&&Distance(pos,Cathedral.Seals[2])<6)hint="Barred from the upper crossing";
             if(city.Closed(3)&&Distance(pos,Cathedral.Seals[3])<7){
@@ -238,10 +262,12 @@ namespace CyberVeil.Colossus
                     Unseal(3);Camp(3);Say("The last bell tolls for the city on his back.");
                 }else hint="Both powers must answer";
             }
+            if(TendGarden(input))return;
             if(!revealed&&pos.z>58){revealed=true;music.Cue("reveal");Say("His crown breaks the cloud line. The city is still asleep.",6);}
             if(!finished&&pos.z>84&&checkpointIndex!=4){hp=MaxHealth;Camp(4);Say("Last refuge   /   Life restored");}
             if(!awakeBoss&&!finished&&pos.z>92){
-                awakeBoss=true;music.Cue("reveal");boss.cooldown=1.35f;locked=boss;
+                awakeBoss=true;music.Cue("reveal");boss.cooldown=.86f;locked=boss;
+                arrival=1.62f;
                 Say("Vesper guards the last beat. Dodge as the red circles close.");
             }
             if(finished&&Distance(pos,At(0,120))<4.8f){
@@ -252,7 +278,10 @@ namespace CyberVeil.Colossus
         void Unseal(int i){
             city.Open(i);music.Cue("slam");shake=.23f;
             var p=Cathedral.Seals[i];fx.Spray(p+up*3,i==0?frost:amber,120,13);
-            if(i<2)Camp(checkpointIndex);
+            if(i<2){
+                Camp(checkpointIndex);
+                if(found[0]&&found[1])Say("Gravity fractures a target. Strike the violet mark with Phantom or a heavy.",6);
+            }
         }
     }
 }

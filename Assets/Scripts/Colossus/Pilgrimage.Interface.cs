@@ -22,6 +22,7 @@ namespace CyberVeil.Colossus
             bool back=Input.GetKeyDown(KeyCode.Escape)||gp!=null&&gp.startButton.wasPressedThisFrame;
             bool map=Input.GetKeyDown(KeyCode.Tab)||gp!=null&&gp.selectButton.wasPressedThisFrame;
             if(gp!=null&&(gp.buttonSouth.wasPressedThisFrame||gp.startButton.wasPressedThisFrame||gp.selectButton.wasPressedThisFrame))pad=true;
+            if(page==Page.Triage){ChooseTreatment(gp,back);return;}
             if(page==Page.Title){
                 if(ok)Begin(HasSave);else if(Input.GetKeyDown(KeyCode.N))Begin(false);
                 else if(back)Quit();
@@ -106,6 +107,7 @@ namespace CyberVeil.Colossus
             GUI.DrawTexture(new Rect(0,0,width,720),curtain);
         }
         string Task(){
+            if(InGarden)return gardenChoice==0?"Approach the wounded keeper":"Return to the nave";
             if(finished)return "Touch the heart";
             if(awakeBoss)return "Defeat Vesper";
             if(pos.z>52)return "Cross the spine";
@@ -120,22 +122,32 @@ namespace CyberVeil.Colossus
             Label(key,x+11,663,30,20,active?c:dim);Label(active?cd>0?CeilToInt(cd)+" s":name:"Sealed",x+42,663,95,19,active?paper:dim);
         }
         void ShowHUD(){
+            if(arrival>0){
+                float a=Clamp01(Min(arrival,1.62f-arrival)*5);
+                Box(0,0,width,56*a,ink);Box(0,720-56*a,width,56*a,ink);
+                Center("Vesper",504,50,Fade(paper,a),true);
+                Center("K E E P E R    O F    T H E    L A S T    B E A T",556,18,Fade(gold,a));
+                return;
+            }
             if(hurt>0)Box(0,0,width,720,Fade(rose,hurt*.5f));
             foreach(var e in foes){
                 if(!Available(e)||e==boss||Vector3.Distance(pos,e.p)>13)continue;
-                var p=eye.WorldToScreenPoint(e.p+Vector3.up*(e.kind==1?1.75f:3.28f));
+                var p=eye.WorldToScreenPoint(city.Surface(e.p)+Vector3.up*(e.kind==1?1.75f:3.28f));
                 if(p.z<=0)continue;
                 float x=p.x/scale,y=720-p.y/scale;
                 if(y<93||y>625)continue;
                 Bar(x-32,y,64,5,e.hp/e.life,rose);
+                if(e.fracture>0)Bar(x-32,y+7,64,3,e.fracture/2.45f,aqua);
                 if(locked==e)Gem(x,y-12,8,gold);
             }
             Heraldry();
+            if(gardenChoice!=0)Label(gardenChoice==2?"MARKED    /    +50% Veil":mercyReady?"MENDER    /    Guard ready":"MENDER    /    Oath kept",38,143,356,17,gardenChoice==2?purple:gold);
             if(gauge>=100||surge>0)Label(surge>0?"V E I L   S U R G E":Key("X","B")+"     Veil Surge ready",38,112,275,19,purple);
             if(awakeBoss){
                 Box(width/2-240,18,480,70,Fade(ink,.68f));
                 Center(ward?"Cut the two living tethers":boss.angry?"Vesper   /   Second Pulse":"Vesper   /   Keeper of the Heart",45,22,paper,true);
                 Bar(width/2-213,72,426,8,boss.hp/boss.life,rose);
+                if(boss.fracture>0&&!ward)Bar(width/2-213,83,426,3,boss.fracture/2.45f,aqua);
             }else{
                 Label(areas[district],width-478,41,440,22,gold,true,TextAnchor.MiddleRight);
                 Label(Task(),width-508,72,470,20,paper,false,TextAnchor.MiddleRight);
@@ -163,7 +175,8 @@ namespace CyberVeil.Colossus
             float Z(float z)=>528-z*3.65f;
             float X(float x)=>mid+x*5.6f;
             void Road(float x,float z,float w,float d){Box(X(x-w/2),Z(z+d/2),w*5.6f,d*3.65f,new Color32(64,54,86,255));}
-            Road(0,38,10,138);Road(0,0,30,30);Road(0,0,69,9);Road(0,42,76,12);Road(0,106,34,32);
+            Road(0,38,10,138);if(!city.Closed(2)){Road(-10,32,20,4);Road(-15.5f,31,9,7);Gem(X(-16),Z(32),10,gardenChoice==0?purple:dim);}
+            Road(0,0,30,30);Road(0,0,69,9);Road(0,42,76,12);Road(0,106,34,32);
             for(int i=-1;i<=1;i+=2){Road(i*32,12,23,32);Road(i*32,29,10,28);Road(i*47,12,18,8);}
             for(int i=0;i<4;i++)if(city.Closed(i)){var a=Cathedral.Seals[i];Box(X(a.x)-28,Z(a.z),56,4,rose);}
             for(int i=0;i<5;i++){
@@ -180,6 +193,7 @@ namespace CyberVeil.Colossus
             Label("Red    /    Sealed passage",x,300,365,21,rose);
             Label("West    /    Phantom",x,336,365,21,aqua);
             Label("East    /    Gravity",x,372,365,21,gold);
+            if(!city.Closed(2))Label("Garden    /    West of the shortcut",x,411,400,19,purple);
             Label("Names recovered     "+Names+" / 3",x,448,365,21,dim);
             if(Button(Key("Tab     Return","View     Return"),x,563,240))SetPage(Page.Run);
         }
@@ -206,6 +220,7 @@ namespace CyberVeil.Colossus
                 Label(Key("ENTER    Begin       /       ESC    Leave","A    Begin"),x,664,500,17,dim);
             }else if(page==Page.Run)ShowHUD();
             else if(page==Page.Map)ShowMap();
+            else if(page==Page.Triage)DrawTreatment();
             else if(page==Page.Pause){
                 Box(0,0,width,720,ink);
                 Label("Rest",x,110,550,54,paper,true);
@@ -239,6 +254,7 @@ namespace CyberVeil.Colossus
                 Center(spare?"The gift":"The bearer",190,55,gold,true);
                 Center(spare?"Your little heart starts the great one. At dawn, Aureon takes a step.":"Aureon closes his eyes. The weight of a city settles on your shoulders.",294,24,paper);
                 Center(Names==3?"Three names sound from the tower. For the first time, the city answers.":"Far above, a single bell rings for the unnamed.",340,22,dim);
+                if(gardenChoice!=0)Center(gardenChoice==1?"In the garden a keeper rises. A little red hand waves.":"The wound closes around your name. The red hands keep searching.",386,20,purple);
                 Center("C Y B E R V E I L     /     "+Names+"   O F   3   N A M E S",442,18,gold);
                 if(Button("Return to title",width/2-150,541))Restart();
             }

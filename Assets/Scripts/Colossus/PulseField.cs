@@ -25,6 +25,25 @@ namespace CyberVeil.Colossus
         readonly List<Cut> cuts=new(96);
         readonly Vector3[] dust=new Vector3[330];
         readonly Color pollen=Masonry.Ink("FFBD69",true);
+        // Limit the white contact flash to one target in a cluster.
+        Vector3 glint;
+        float flashAge=1,flashSize;
+        public void Contact(Vector3 origin,bool heavy){
+            if(flashAge<.04f)return;
+            glint=origin;flashAge=0;flashSize=heavy?1.26f:.76f;
+        }
+        void Flash(float dt,Vector3 right,Vector3 up){
+            if(flashAge>=.122f)return;
+            float f=1-flashAge/.122f;
+            flashAge+=dt;
+            var center=glint-camera.transform.forward*.54f;
+            for(int i=0;i<3;i++){
+                float a=.33f+i*PI/3;
+                var axis=(Cos(a)*right+Sin(a)*up)*(f*flashSize*(i==0?1.22f:.7f));
+                var cross=(Sin(a)*right-Cos(a)*up)*(.075f*f);
+                Quad(center-axis,center+cross,center+axis,center-cross,new Color(5.5f,2.4f*f,5.7f,1));
+            }
+        }
         Vector3 launch;
         float blinkAge=1;
         public void Blink(Vector3 origin){ launch=origin;blinkAge=0; }
@@ -121,7 +140,7 @@ namespace CyberVeil.Colossus
         public void Clear(){pts.Clear();colors.Clear();faces.Clear();}
         public void Render(float dt,float time,Vector3 center){
             var right=camera.transform.right;var up=camera.transform.up;
-            BlinkHighlights(dt,right);
+            BlinkHighlights(dt,right);Flash(dt,right,up);
             for(int j=0;j<dust.Length;j++){
                 var v=dust[j];
                 var p=center+new Vector3(Mathf.Repeat(v.x-center.x+16,32)-16,Mathf.Repeat(v.y+time*.48f,12),Mathf.Repeat(v.z-center.z+16,32)-16);
