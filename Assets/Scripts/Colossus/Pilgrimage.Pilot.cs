@@ -45,6 +45,12 @@ namespace CyberVeil.Colossus
             trial=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-cvTrial")>=0;
             capturePath=Path.GetFullPath(Path.Combine(Application.dataPath,"..",Application.isEditor?"Build":"..","CampaignQA",System.DateTime.Now.ToString("yyyyMMdd-HHmmss")));
             Directory.CreateDirectory(capturePath);Debug.Log("QA   "+capturePath);
+            #if UNITY_EDITOR
+            if(UnityEditor.SessionState.GetBool("CyberVeil.Film",false)){
+                UnityEditor.SessionState.EraseBool("CyberVeil.Film");
+                StartCoroutine(RecordHighlights());
+            }
+            #endif
         }
         void Snap(string name){
             if(frame!=null||!shots.Add(name))return;
@@ -142,6 +148,7 @@ namespace CyberVeil.Colossus
             if(step==19&&pos.z>63)Snap("07_Reveal");
             if(step==20&&pos.z>82)Snap("08_Heart");
             if(awakeBoss&&boss.wind>.25f)Snap("09_Vesper");
+            if(awakeBoss&&shots.Contains("09_Vesper")&&boss.wind>.03f&&boss.wind<.2f)Snap("30_Tell");
             if(awakeBoss&&boss.angry&&boss.wind>.12f)Snap("10_Second");
             if(finished&&pos.z>113)Snap("11_Altar");
             if(ward&&pulse<1.31f)Snap("14_Bond");
