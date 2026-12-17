@@ -15,6 +15,8 @@ namespace CyberVeil.Colossus
         Page page;
         Camera eye;
         ColossusStep strideScene;
+        Chancel chancel;
+        Wayside wayside;
         Cathedral city;
         BodyRig knight;
         CharacterStateMachine state;
@@ -62,7 +64,9 @@ namespace CyberVeil.Colossus
             checkpoint=camps[0];pos=At(1.85f,14.3f);knight.transform.rotation=Quaternion.Euler(0,206,0);
             knight.transform.position=city.Surface(pos);
             effects=gameObject.AddComponent<LegacyEffects>();effects.Init(unlit,knight.transform,eye);
-            Populate();InitGarden();strideScene=new ColossusStep(lit,unlit);InitType();SetPage(Page.Title);
+            Populate();InitGarden();
+            wayside=new Wayside(city,surface);chancel=new Chancel(lit,unlit);
+            strideScene=new ColossusStep(lit,unlit);InitType();SetPage(Page.Title);
             if(testing)InitPilot();
         }
         BodyRig Actor(int kind,Vector3 where){
@@ -80,8 +84,9 @@ namespace CyberVeil.Colossus
         }
         void OnDestroy(){
             if(curtain)Destroy(curtain);
-            garden?.Dispose();strideScene?.Dispose();
+            chancel?.Dispose();wayside?.Dispose();garden?.Dispose();strideScene?.Dispose();
             if(!testing){Cursor.lockState=CursorLockMode.None;Cursor.visible=true;}
+            Shader.SetGlobalInteger(contactCount,0);
             Time.timeScale=1;
         }
         void Say(string s,float seconds=4){story=s;notice=seconds;}
@@ -168,10 +173,28 @@ namespace CyberVeil.Colossus
             }
             GardenLife(effectsDelta);
             Direct(raw);
+            chancel.Tick(pos,clock);
+            UpdateContacts();
             effects.Tick(effectsDelta);
+            effects.TrackKnight(page==Page.Run&&awakeBoss&&!ward&&arrival<=0&&boss.hp>0,boss.p);
             fx.Render(effectsDelta,clock,pos);
             music.Mix(page==Page.Title?0:page==Page.End?5:awakeBoss?4:revealed?3:InGarden||pos.x< -15?2:1,engaged,hp/MaxHealth,
                 volume*(page==Page.Pause?.5f:1));
+        }
+        readonly Vector4[] contacts=new Vector4[12];
+        static readonly int contactData=Shader.PropertyToID("_VeilContacts");
+        static readonly int contactCount=Shader.PropertyToID("_VeilCount");
+        void UpdateContacts(){
+            int count=0;
+            void Add(Vector3 center,float radius){
+                if(count<contacts.Length)contacts[count++]=new Vector4(center.x,center.z,1/(radius*radius),0);
+            }
+            if(dash<=0)Add(pos,.79f);
+            foreach(var e in foes)
+                if(e.hp>0&&!(ward&&e==boss)&&(pos-e.p).sqrMagnitude<484)Add(e.p,e==boss?2.7f:e.kind==2?1.62f:.92f);
+            if(InGarden){Add(sickbed,2);Add(mender.transform.position,.73f);}
+            Shader.SetGlobalVectorArray(contactData,contacts);
+            Shader.SetGlobalInteger(contactCount,count);
         }
         void Direct(float dt){
             var pivot=city.Surface(pos)+up*1.45f;
@@ -194,8 +217,11 @@ namespace CyberVeil.Colossus
                     pitch=Lerp(pitch,locked.kind==3?13:20,dt*6);
                 }
                 float lift=Mathf.SmoothStep(0,1,Mathf.InverseLerp(52,61,pos.z))*(1-Mathf.SmoothStep(0,1,Mathf.InverseLerp(80,92,pos.z)));
-                var rot=Quaternion.Euler(pitch-8*lift,yaw,0);
-                float dist=awakeBoss?10.4f:engaged?9.1f:8.35f;
+                // Look down over Vesper's mantle in melee. Preserve the player's
+                // stored angles and let the existing camera spring ease the change.
+                float melee=awakeBoss?Mathf.InverseLerp(9,2,Distance(pos,boss.p)):0;
+                var rot=Quaternion.Euler(Lerp(pitch,Max(pitch,29),melee)-8*lift,yaw,0);
+                float dist=awakeBoss?10.4f+melee*1.15f:engaged?9.1f:8.35f;
                 pan=Slerp(pan,rot*Vector3.back*dist,pan==zero?1:1-Exp(-25*dt));
                 var offset=up*(awakeBoss?1.12f:engaged?.55f:.44f);
                 var p=pivot+pan+offset;
