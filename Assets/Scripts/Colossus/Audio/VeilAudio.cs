@@ -23,16 +23,26 @@ namespace CyberVeil.Colossus
         private sealed class Effect
         {
             public AudioClip clip;
-            public float next;
+            public float next, gain = .49f;
+            public bool original;
         }
 
         private readonly Dictionary<string, Effect> effects = new Dictionary<string, Effect>();
         private readonly AudioSource[] music = new AudioSource[Stems.Length];
-        private readonly AudioSource[] voices = new AudioSource[14];
+        // Keep dedicated lanes for cues that should survive multi-target attacks.
+        private const int Warning = 0, Story = 1, Feet = 2, Charge = 3, SurgeStart = 4, SurgeBed = 5;
+        private const int FirstPooled = 6, VoiceCount = 22;
+        private readonly AudioSource[] voices = new AudioSource[VoiceCount];
+        private readonly float[] trims = new float[VoiceCount];
+        private readonly Effect[] impacts = new Effect[3];
+        private Effect edge, active, mushroom, air;
+        private int previousImpact = -1;
+        private float chargeGain, surgeGain, cutWeight;
+        private bool charging, surged;
+        private double strikeUntil, surgeUntil;
         private readonly float[] gains = new float[Stems.Length];
         private readonly System.Random variation = new System.Random(797);
         // Leave headroom for slam + hurt and a lingering magic cue on a musical downbeat.
-        private const float EffectGain = .49f;
         private const float ScoreGain = .4f;
         private bool ready;
         private float tension, duck, danger, pulse, level = 1f;
@@ -55,10 +65,46 @@ namespace CyberVeil.Colossus
             return clip;
         }
 
+        // Only the local owner build has the recovered WAVs. The generated
+        // score and synthesized campaign cues remain playable without that bank.
+        private int originals;
+        private Effect Original(string name, string backup, float gain)
+        {
+            var clip = Resources.Load<AudioClip>("OriginalAudio/" + name);
+            if (!clip) return effects[backup];
+            originals++;
+            return new Effect { clip = clip, gain = gain, original = true };
+        }
+
+        private void BindOriginals()
+        {
+            edge = Original("sword-slash-02-266315", "swing", .31f);
+            active = Original("veilSurgeActive", "surge", .21f);
+            mushroom = Original("mushroomWhoosh", "swing", .24f);
+            air = Original("whoosh", "swing", .22f);
+            impacts[0] = Original("495117__nebulasnails__wet-splat-2", "hit", .38f);
+            impacts[1] = Original("495118__nebulasnails__wet-splat-1", "hit", .35f);
+            impacts[2] = Original("wet-squelchy-impact-352302 (1)", "hit", .34f);
+            effects["swing"] = Original("transitional-swipe-211688 (1)", "swing", .4f);
+            effects["step"] = Original("hero_run_footsteps_stone (1)", "step", .61f);
+            effects["blink"] = Original("dashNoise", "blink", .4f);
+            effects["hurt"] = Original("damage2", "hurt", .4f);
+            effects["kill"] = Original("enemyDeath", "kill", .16f);
+            effects["charge"] = Original("veymarchargeuo", "charge", .19f);
+            effects["windup"] = Original("chargeUp2", "windup", .26f);
+            effects["slam"] = Original("groundSlam22", "slam", .34f);
+            effects["surge"] = Original("veilSurgeActivation", "surge", .28f);
+            effects["mushroom"] = mushroom;
+            if (originals < 16)
+                Debug.LogWarning($"Found {originals}/16 original combat clips. Missing roles use campaign cues.");
+            else
+                Debug.Log("CyberVeil audio loaded 16/16 original combat clips.");
+        }
+
         public void Init()
         {
             if (ready) return;
-            for (int i = 0; i < voices.Length; i++) voices[i] = Source(i < 3 ? 25 : 95);
+            for (int i = 0; i < voices.Length; i++) voices[i] = Source(i < FirstPooled ? 25 : 95);
             foreach (var id in Effects) effects.Add(id, new Effect { clip = Load(id) });
             for (int i = 0; i < music.Length; i++)
             {
@@ -67,6 +113,7 @@ namespace CyberVeil.Colossus
                 source.loop = true;
                 source.volume = 0;
             }
+            BindOriginals();
             double start = AudioSettings.dspTime + .15;
             foreach (var source in music)
                 if (source.clip) source.PlayScheduled(start);
@@ -94,33 +141,136 @@ namespace CyberVeil.Colossus
                 gains[i] = Mathf.MoveTowards(gains[i], target, dt * (i == 3 ? 1f : .56f));
                 music[i].volume = gains[i] * level * ScoreGain * (1f - duck) * (1f - dip);
             }
-            foreach (var source in voices) source.volume = level * EffectGain;
+            if (AudioSettings.dspTime >= surgeUntil || health <= 0) surged = false;
+            chargeGain = Mathf.MoveTowards(chargeGain, charging ? 1 : 0, dt * 18);
+            surgeGain = Mathf.MoveTowards(surgeGain, surged ? 1 : 0, dt * 5);
+            for (int i = 0; i < voices.Length; i++)
+            {
+                float envelope = i == Charge ? chargeGain : i == SurgeBed || i == SurgeStart ? surgeGain : 1;
+                voices[i].volume = level * trims[i] * envelope;
+            }
+        }
+
+        public void SetSurge(bool enabled)
+        {
+            if (!enabled) surged = false;
+        }
+
+        private float Range(float min, float max) => Mathf.Lerp(min, max, (float)variation.NextDouble());
+
+        private void Play(Effect fx, float pitch = 1, float gain = 1, float pan = 0,
+            float offset = 0, float delay = 0, int lane = -1)
+        {
+            if (!fx.clip) return;
+            if (lane < 0)
+            {
+                lane = FirstPooled + cursor;
+                cursor = (cursor + 1) % (VoiceCount - FirstPooled);
+            }
+            var voice = voices[lane];
+            voice.Stop();
+            voice.clip = fx.clip;
+            voice.pitch = pitch;
+            voice.panStereo = pan;
+            trims[lane] = fx.gain * gain;
+            voice.volume = level * trims[lane];
+            // Only trim the original recordings' measured pre-roll. Keep their tails intact.
+            if (fx.original && offset > 0)
+                voice.timeSamples = Mathf.Min(fx.clip.samples - 1, Mathf.RoundToInt(offset * fx.clip.frequency));
+            if (delay > .005f) voice.PlayScheduled(AudioSettings.dspTime + delay);
+            else voice.Play();
+        }
+
+        public void Attack(int move, float charge, float contactSeconds)
+        {
+            if (!ready) return;
+            charging = false;
+            float strength = Mathf.Clamp01(charge);
+            cutWeight = Mathf.Max(move == 2 ? .4f : 0, strength);
+            strikeUntil = AudioSettings.dspTime + Mathf.Max(.05f, contactSeconds) + .1;
+            if (level <= .0001f) return;
+            float pitch = Range(.96f, 1.07f) - .23f * cutWeight;
+            float pan = move == 0 ? .13f : move == 1 ? -.13f : 0f;
+            var swipe = effects["swing"];
+            if (!swipe.original && move == 2) swipe = effects["heavy"];
+            Play(swipe, pitch, 1, pan, .012f);
+            // In the original the slash peaks at 110 ms. Time that transient to
+            // the actual cut, including the faster attack clock during Surge.
+            if (edge.original)
+                Play(edge, pitch, 1 + .24f * cutWeight, -pan, delay: Mathf.Max(0, contactSeconds - .11f / pitch));
+        }
+
+        private void Hit()
+        {
+            int index = variation.Next(impacts.Length - 1);
+            if (index >= previousImpact && previousImpact >= 0) index++;
+            previousImpact = index;
+            // Original wet impacts peak at 40, 90 and 140 ms respectively.
+            float skip = index == 0 ? .023f : index == 1 ? .072f : .108f;
+            float weight = AudioSettings.dspTime <= strikeUntil ? cutWeight : 0;
+            Play(impacts[index], Range(.92f, 1.09f) - .13f * weight, 1, Range(-.11f,.11f), skip);
+            if (weight > 0)
+            {
+                Play(effects["slam"], 1.07f - .27f * weight, .18f + .41f * weight, offset:.08f);
+                duck = Mathf.Max(duck, .18f + .22f * weight);
+            }
+            strikeUntil = 0;
         }
 
         public void Cue(string id)
         {
-            if (!ready || level <= .0001f || id == null || !effects.TryGetValue(id, out var fx) ||
-                !fx.clip || Time.unscaledTime < fx.next) return;
-            fx.next = Time.unscaledTime + (id == "step" ? .13f : id == "windup" ? .18f : .055f);
-            bool varied = id == "step" || id == "hit" || id == "swing" || id == "kill";
-            int lane;
-            // Reserve dedicated voices so a flurry of impacts can't mask a boss warning or story cue.
-            if (id == "windup") lane = 0;
-            else if (id == "win" || id == "death" || id == "reveal") lane = 1;
-            else if (id == "step") lane = 2;
-            else
+            if (!ready || id == null || !effects.TryGetValue(id, out var fx)) return;
+            if (id == "hurt" || id == "blink" || id == "phantom" || id == "death" || id == "win")
             {
-                lane = 3 + cursor;
-                cursor = (cursor + 1) % (voices.Length - 3);
+                charging = false;
+                strikeUntil = 0;
             }
-            var voice = voices[lane];
-            voice.clip = fx.clip;
-            voice.pitch = varied ? .91f + .18f * (float)variation.NextDouble() : 1f;
-            voice.panStereo = varied ? -.14f + .28f * (float)variation.NextDouble() : 0f;
-            voice.volume = level * EffectGain;
-            voice.Play();
-            if (lane < 2 || id == "surge" || id == "slam" || id == "hurt")
-                duck = Mathf.Max(duck, lane == 1 ? .68f : .42f);
+            if (id == "death" || id == "win") surged = false;
+            if (level <= .0001f || Time.unscaledTime < fx.next) return;
+            float cooldown = id == "step" ? (fx.original ? .41f : .13f) :
+                id == "windup" ? .25f : id == "mushroom" ? .14f : .055f;
+            fx.next = Time.unscaledTime + cooldown;
+            switch (id)
+            {
+                case "hit": Hit(); break;
+                case "kill": Play(fx, Range(.85f, 1.08f), pan:Range(-.11f,.11f)); break;
+                case "step": Play(fx, Range(.94f, 1.08f), lane:Feet); break;
+                case "charge":
+                    charging = true;
+                    chargeGain = 1;
+                    Play(fx, 1.04f, lane:Charge);
+                    break;
+                case "surge":
+                    surged = true;
+                    surgeGain = 1;
+                    surgeUntil = AudioSettings.dspTime + 7.1;
+                    Play(fx, 1, lane:SurgeStart);
+                    if (active.original) Play(active, 1, delay:1.5f, lane:SurgeBed);
+                    duck = Mathf.Max(duck, .48f);
+                    break;
+                case "swing": Attack(0, 0, .156f); break;
+                case "heavy": Attack(2, 1, .258f); break;
+                case "blink": Play(fx, Range(.97f, 1.05f), offset:.09f); break;
+                case "hurt": Play(fx, Range(.89f, 1.02f), offset:.064f); break;
+                case "windup": Play(fx, .98f, lane:Warning); break;
+                case "slam": Play(fx, .91f, offset:.073f); break;
+                case "mushroom": Play(fx, Range(.94f,1.08f), offset:.33f); break;
+                case "gravity":
+                    Play(fx);
+                    if (air.original) Play(air, .75f, .8f, offset:.07f);
+                    break;
+                case "phantom":
+                    Play(fx);
+                    if (edge.original) Play(edge, 1.1f, .9f, delay:.07f);
+                    break;
+                case "win": case "death": case "reveal":
+                    Play(fx, lane:Story);
+                    duck = Mathf.Max(duck, .68f);
+                    break;
+                default: Play(fx); break;
+            }
+            if (id == "windup" || id == "slam" || id == "hurt")
+                duck = Mathf.Max(duck, .42f);
         }
     }
 }
