@@ -12,13 +12,35 @@ namespace CyberVeil.Colossus
         string capturePath,frame;
         float runtime,progressTime,reportTime;
         float blinkTest=-1;
-        int step,retries;
+        int step,retries,gardenStep;
+        int Treatment=>trial?0:east?2:1;
+        static readonly Vector3[] detour={At(0,32),At(-10.5f,32),At(-12.35f,32),At(0,32)};
+        readonly List<float> frameTimes=new();
+        float[] soundSamples;
+        float peak;
+        void Measure(){
+            if(page!=Page.Run)return;
+            frameTimes.Add(Time.unscaledDeltaTime*1000);
+            if(Time.frameCount%8!=0)return;
+            soundSamples??=new float[512];
+            AudioListener.GetOutputData(soundSamples,0);
+            foreach(var sample in soundSamples)peak=Mathf.Max(peak,Mathf.Abs(sample));
+        }
+        void Profile(){
+            frameTimes.Sort();
+            int n=frameTimes.Count;
+            if(n==0)return;
+            Debug.Log($"QA profile {n} gameplay frames including captures, p50 {frameTimes[n/2]:F2} ms, p95 {frameTimes[(int)(n*.95f)]:F2} ms, audio peak {peak:F4}, hits {hitCount}, fractures {resoundingHits}, treatment {gardenChoice}, shield spent {gardenChoice==1&&!mercyReady}");
+        }
         static readonly Vector3[] route={
             At(0,-29),At(0,0),At(-32,0),At(-32,12),At(-53,12),At(-32,12),At(-32,18),
             At(-32,25),At(-32,42),At(0,42),At(0,0),At(32,0),At(32,12),At(53,12),
             At(32,12),At(32,18),At(32,25),At(32,42),At(0,42),At(0,72),At(0,98),At(0,119)
         };
+        TrialMix trialMix;
         void InitPilot(){
+            if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-cvMix")>=0)
+                trialMix=eye.gameObject.AddComponent<TrialMix>();
             east=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-cvEast")>=0;
             trial=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-cvTrial")>=0;
             capturePath=Path.GetFullPath(Path.Combine(Application.dataPath,"..",Application.isEditor?"Build":"..","CampaignQA",System.DateTime.Now.ToString("yyyyMMdd-HHmmss")));
@@ -52,6 +74,7 @@ namespace CyberVeil.Colossus
             }
         }
         void FinishTest(int code){
+            if(trialMix)trialMix.Save(capturePath);
             testing=false;
             #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying=false;
@@ -60,7 +83,7 @@ namespace CyberVeil.Colossus
             #endif
         }
         void Monitor(float raw){
-            runtime+=raw;
+            runtime+=raw;Measure();
             if(runtime>reportTime){
                 Debug.Log($"QA {runtime:F1}s  {page}  waypoint {step}  {pos}  health {hp}  names {Names}  boss {boss.hp}  fps {Time.frameCount/Time.realtimeSinceStartup:F1}");
                 reportTime=runtime+4;
@@ -77,6 +100,13 @@ namespace CyberVeil.Colossus
                         retries++;step=checkpointIndex switch{1=>east?16:7,2=>east?7:16,3=>found[1]&&found[0]?19:10,4=>20,_=>1};Respawn();
                     }
                     break;
+                case Page.Triage:
+                    if(elapsed>.58f)Snap("27_Choice");
+                    if(elapsed>1.35f){
+                        Decide(Treatment);gardenStep=3;progressTime=runtime;
+                        Debug.Log($"QA garden {gardenChoice} hp {hp} veil {gauge}");
+                    }
+                    break;
                 case Page.Choice:
                     if(elapsed>.5f)Snap("12_Choice");
                     if(elapsed>1.25f)End(!east);
@@ -84,7 +114,9 @@ namespace CyberVeil.Colossus
                 case Page.End:
                     if(elapsed>.45f)Snap("13_End");
                     if(elapsed>1.45f){
-                        bool pass=Names==3&&finished&&found[0]&&found[1]&&!city.Closed(3)&&spare!=east&&
+                        Profile();
+                        bool pass=gardenStep==4&&gardenChoice==Treatment&&gateFired&&hitCount>0&&
+                            (gardenChoice!=1||!mercyReady)&&resoundingHits>0&&shots.Contains("27_Choice")&&shots.Contains("29_VesperArrival")&&Names==3&&finished&&found[0]&&found[1]&&!city.Closed(3)&&spare!=east&&
                             !city.Closed(0)&&!city.Closed(1)&&!city.Closed(2)&&shots.Contains("14_Bond")&&
                             (!trial||chargedHit&&retries==1&&shots.Contains("15_Fallen")&&shots.Contains("23_Crush"));
                         Debug.Log($"QA {(pass?"PASS":"FAIL")} after {runtime:F1}s with {retries} retries, average {Time.frameCount/Time.realtimeSinceStartup:F1} fps");
@@ -94,6 +126,10 @@ namespace CyberVeil.Colossus
             }
         }
         Intent Pilot(float dt){
+            if(arrival>0){
+                if(arrival<1.02f)Snap("29_VesperArrival");
+                return default;
+            }
             if(trial&&awakeBoss&&retries==0){
                 // Remain in danger to verify player death and the last refuge without editing HP.
                 return default;
@@ -136,6 +172,23 @@ namespace CyberVeil.Colossus
             if(step==(east?16:7)&&pos.z>22&&city.Closed(0))input.phantom=true;
             if(step==(east?7:16)&&pos.z>22&&city.Closed(1))input.gravity=true;
             var foe=Closest(awakeBoss?30:10.5f);
+            if(step==10&&gardenStep<4&&foe==null){
+                if(gardenStep==3&&runtime-progressTime<1.23f){
+                    if(runtime-progressTime>.85f)Snap("28_Oath");
+                    return default;
+                }
+                d=detour[gardenStep]-pos;
+                float aim=gardenStep==0?180:gardenStep==3?90:-90;
+                yaw=Mathf.LerpAngle(yaw,aim,dt*9);
+                pitch=Mathf.Lerp(pitch,12,dt*6);
+                if(d.magnitude<.52f){
+                    if(gardenStep==1)Snap("26_Garden");
+                    if(gardenStep==2)return new Intent{use=true};
+                    gardenStep++;progressTime=runtime;
+                    return default;
+                }
+                return new Intent{walk=d.normalized,run=gardenStep!=2};
+            }
             if(foe!=null){
                 d=foe.p-pos;input.light=d.magnitude<3.65f;
                 // Start winding up while approaching. At melee range the pilot
@@ -146,7 +199,7 @@ namespace CyberVeil.Colossus
                 }
                 if(d.magnitude<6){
                     input.gravity=found[1]&&step>(east?7:16);
-                    input.phantom=found[0]&&step>(east?16:7);
+                    input.phantom=found[0]&&step>(east?16:7)&&(!input.gravity||gravityCD>0);
                 }
                 foreach(var e in foes)if(e.hp>0&&e.wind>0&&e.wind<.165f&&Vector3.Distance(pos,e.center)<e.radius+.45f){
                     input.dodge=true;d=Vector3.Cross(Vector3.up,d.normalized)*4;break;
