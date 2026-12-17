@@ -1,61 +1,47 @@
-# Unity generated folders
+# Unity generated files
 [Ll]ibrary/
 [Tt]emp/
 [Oo]bj/
-[Bb]uild/
 [Ll]ogs/
 UserSettings/
 MemoryCaptures/
 
-# Visual Studio / JetBrains Rider
+# IDE files
 .vscode/
+.vs/
 *.csproj
 *.sln
 *.user
 *.unityproj
 
-# Visual Studio / Rider intermediate build files
-obj/
-[Bb]in/
-
-# OS junk
+# OS files
 .DS_Store
 Thumbs.db
 
-# Build output
+# Build outputs
+/Build/
+/Builds/
+/GameBuild/
+/NewGameBuild/
+/MacGameBuild.app/
 *.apk
 *.exe
-*.resS
-*.mp4
-*.wav
-*.fbx
-
-# Unity builds
-GameBuild/
-NewGameBuild/
-MacGameBuild.app/
-# Unity/VS generated
-Library/
-Logs/
-Temp/
-Obj/
-obj/
-UserSettings/
-.vs/
-.DS_Store
-
-# Builds
-GameBuild/
-NewGameBuild/
-Build/
-Builds/
-[Bb]uild*/
-
-# C# build artifacts
 [Bb]in/
-[Oo]bj/
-Assets/**/bin/
-Assets/**/obj/
-
-# Archives
+*.resS
 *.zip
+*.pyc
+__pycache__/
+
+# Local owner inputs and scene data containing recovered content.
+/Assets/Scenes/CyberVeil_Heart.unity*
+/Assets/Colossus/HeartGeometry.asset*
+/Assets/Colossus/Resources/Anatomy.bytes*
+/Assets/Colossus/Resources/Knight/*.bytes*
+/Assets/Colossus/Resources/OriginalAudio*
+/Assets/Colossus/Resources/Bestiary/*.png*
+/Assets/Colossus/Resources/Bestiary/*.controller*
+/Assets/Colossus/Resources/Bestiary/*.anim*
+/Assets/Colossus/Resources/Bestiary/Golem.fbx*
+/Assets/Colossus/Resources/Bestiary/Mushroom.fbx*
+/Assets/Colossus/Resources/Effects/*.fbx*
+/Assets/Colossus/Resources/Effects/Combat.prefab*

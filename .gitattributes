@@ -1,0 +1,11 @@
+*.[fF][bB][xX] filter=lfs diff=lfs merge=lfs -text
+*.[bB][lL][eE][nN][dD] filter=lfs diff=lfs merge=lfs -text
+*.[wW][aA][vV] filter=lfs diff=lfs merge=lfs -text
+*.[mM][pP]4 filter=lfs diff=lfs merge=lfs -text
+*.psd filter=lfs diff=lfs merge=lfs -text
+# Preserve the pre-LFS blobs already in the original project.
+Assets/Art/Characters/PLAYER/MAINPLAYER.fbx -filter -diff -merge -text
+Assets/Art/UI/*.psd -filter -diff -merge -text
+"Assets/TextMesh Pro/Examples & Extras/**/*.psd" -filter -diff -merge -text
+Assets/Vfx/**/*.psd -filter -diff -merge -text
+Assets/Colossus/Resources/*.ttf filter=lfs diff=lfs merge=lfs -text

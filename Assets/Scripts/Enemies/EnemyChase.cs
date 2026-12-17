@@ -39,7 +39,7 @@ namespace CyberVeil.Enemies
             int packCount = BuildChasePack();
             if (packCount >= flankMinChasers)
             {
-                chasePack.Sort((a, b) => a.GetInstanceID().CompareTo(b.GetInstanceID()));
+                chasePack.Sort((a, b) => a.GetEntityId().CompareTo(b.GetEntityId()));
                 int index = chasePack.IndexOf(enemyAI);
                 if (index >= 0)
                 {

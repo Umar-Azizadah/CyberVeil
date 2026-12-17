@@ -14,7 +14,7 @@ namespace CyberVeil.Core
     public class CharacterStateMachine : MonoBehaviour
     {
         // Prevents random scripts from changing the state directly, encapsulation
-        [SerializeField] public CharacterState CurrentState { get; private set; } = CharacterState.Idle;
+        public CharacterState CurrentState { get; private set; } = CharacterState.Idle;
 
         /// <summary>
         /// Delegate definition for functions that respond to player state changes.
