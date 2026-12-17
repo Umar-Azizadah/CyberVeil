@@ -1,0 +1,42 @@
+# CyberVeil
+
+Aureon is dying. His sleeping city has one night left. Cross the chambers inside the mechanical god, steal two powers from the corruption and decide who carries the city into morning.
+
+## Play on Windows x64
+
+Extract the entire folder and launch CyberVeil.exe. Keep the data folder and supporting files beside it. Progress is saved locally when you claim a relic, recover a name, open a seal, reach a refuge or defeat Vesper. Choosing New pilgrimage starts over. Finishing the story closes that run.
+
+| Action | Keyboard and mouse | Xbox-style controller |
+|---|---|---|
+| Move, look | WASD, mouse | Left and right sticks |
+| Sprint | Shift | Left trigger |
+| Chain cuts | Tap or hold left mouse | X |
+| Heavy strike | Hold and release right mouse | Right trigger |
+| Dash through danger | Space | A |
+| Lock or release | F or middle mouse | Press right stick |
+| Claim a relic or name | E | Y |
+| Phantom, Gravity | Q, R | Left and right bumpers |
+| Veil Surge | X | B |
+| Map, pause | Tab, Esc | View, Start |
+| Retry after death | Z | A |
+
+The western orchard holds Phantom. The eastern lung holds Gravity. Defeat each chamber's keepers and approach its shrine. Use the matching power at the seal beyond it. The upper crossing opens a shortcut to the nave. Recovering names increases your life. Attack to fill the violet bar and spend it on Surge to restore health and strengthen your cuts. A red ring marks a coming strike. Dash as the rings meet.
+
+## Development
+
+Open `Assets/Scenes/CyberVeil_Heart.unity` by itself in Unity 6000.7.0f1. Select **CyberVeil → Heart → Frame the entrance** to look out of the service tunnel in Scene view. Expand **Aureon / the walking city** in the Hierarchy to select individual environment pieces. Double-click an object or select it and press F to frame it. Press Play for the characters, encounters, camera, interface and moving machinery.
+
+Play Mode uses the saved environment. Ordinary scenery can be moved and saved in Edit Mode. Keep the `HeartLayout` bindings, its shared `Assets/Colossus/HeartGeometry.asset` and the `CyberVeil` object intact. Gate discs, the height map, paths, shrine positions and encounter triggers work together. Moving a visual wall alone leaves the movement boundaries in place. The `Materialize environment` command is for an empty Heart scene with only its campaign component. It refuses to replace an existing layout.
+
+**CyberVeil → Heart → Build Windows x64** builds only the Heart scene to `Build/Heart-Restored` with Mono and restores the previous scripting backend. The original scene list is separate.
+
+The Windows player accepts -cvTest for an unattended route through both chambers, all three names, the spine, the guardian and the first ending. Add -cvEast to reverse the chamber order and select the second ending. Add -cvTrial to exercise a charged attack and deliberately fall to Vesper once before retrying. The test ignores human input, skips save reads and writes, captures camera frames without the HUD in a timestamped CampaignQA folder one level above the player directory, logs the result, and exits. Run from a writable location.
+
+## Credits and licenses
+
+- The original CyberVeil project and Windows player supply the CyberKnight and axe meshes, terrain, mechanical assemblies, ruined structures, vegetation, textures, title, HUD artwork and combat effects. The new campaign adds re-rigging, choreography, material and lighting work, mechanical anatomy, creature adornments, sky, effects and audio. See `Tools/Colossus` for the Blender, recovery and audio tools.
+- MonsterPack3D supplied the Mushroom and Golem rigs, textures and animation clips. The project also uses its original teleport particles from Hovl Studio and MedievalTimes lettering. Keep the source assets private. Verify the original asset and font licenses before external distribution.
+- The recovery inventory identifies [Crystal Bundle by berzerkey](https://sketchfab.com/3d-models/crystal-bundle-e61b1eaa17944a558c2de8aa1d9a78ad), [Sci-fi Building 2 by Scarecrow_original](https://sketchfab.com/3d-models/sci-fi-building-2-3559c3a0038f4c5f94335707ccff8217) and [Ancient Ruins by Maksim Batyrev](https://sketchfab.com/3d-models/ancient-ruins-105c85f4668245208fe71cac4861cf8c) as possible sources. These links are provenance leads. The meshes used here were recovered from the original game.
+- [blocky Rocks](https://sketchfab.com/3d-models/blocky-rocks-cea1b61f14e34588b33196de72af8983) by [DJMaesen / bumstrum](https://sketchfab.com/bumstrum), under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Six parts of the recovered mesh were separated, centered, resized, exported and given new materials.
+- [Rock Wall 03](https://polyhaven.com/a/rock_wall_03) from Poly Haven, [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Diffuse map reused for the masonry and stone.
+- Cinzel © 2020 The Cinzel Project Authors. Rajdhani © 2014 Indian Type Foundry. Both are distributed under the SIL Open Font License 1.1. See cinzel_OFL.txt and rajdhani_OFL.txt.
