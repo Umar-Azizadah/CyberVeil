@@ -1,0 +1,248 @@
+using System.IO;
+using UnityEngine;
+using static UnityEngine.Mathf;
+
+namespace CyberVeil.Colossus
+{
+    // Keep the original FBX silhouette and paint; only the movement is new.
+    // The rig faces local +Z and the root remains under gameplay control.
+    public sealed class CyberKnightRig : MonoBehaviour
+    {
+        static readonly int MainColor = Shader.PropertyToID("_MainColor");
+        static readonly int RimColor = Shader.PropertyToID("_RimColor");
+        static readonly string[] Names = {
+            "Pelvis", "Abdomen", "Chest", "Helmet",
+            "Right shoulder", "Right elbow", "Left shoulder", "Left elbow",
+            "Right hip", "Right knee", "Left hip", "Left knee"
+        };
+        static readonly int[] Parents = { -1,0,1,2, 2,4,2,6, -1,8,-1,10 };
+        readonly Transform[] bone = new Transform[12], axe = new Transform[2];
+        readonly Vector3[] pivot = new Vector3[12];
+        Transform body;
+        Mesh porcelain, arcane;
+        Material armour, metal, handleWrap, core;
+        Color shellTint, edgeTint;
+        float phase, drawn, ready, surgeAmount, charge;
+        bool charging;
+
+        public Vector3 Tip => BladeTip(0);
+        public Vector3 LeftTip => BladeTip(1);
+        Vector3 BladeTip(int index) => axe[index] ? axe[index].TransformPoint(0,1.24f,.07f) : transform.position;
+
+        Transform Joint(string label, Transform parent)
+        {
+            var joint = new GameObject(label) { layer = gameObject.layer }.transform;
+            joint.SetParent(parent,false);
+            return joint;
+        }
+
+        public void Init(Shader lit, Shader unlit)
+        {
+            if (body) return;
+            body = Joint("CyberKnight",transform);
+            var art=Archive.Load();
+            armour = new Material(art.player) { name = "CyberKnight • playerMaterial" };
+            shellTint=armour.GetColor(MainColor);
+            // The original blade and grip use the earlier graph. Keep their
+            // texture mappings and migrate only the two live instances.
+            metal=new Material(art.blade){shader=armour.shader,name="Axe • edge"};
+            handleWrap=new Material(art.haft){shader=armour.shader,name="Axe • haft"};
+            core=new Material(armour){name="Axe • inlay"};
+            core.SetTexture("_MainTex",Texture2D.whiteTexture);
+            core.SetColor(MainColor,new Color(.24f,.025f,.47f));
+            edgeTint=metal.GetColor(MainColor);
+            porcelain = ReadMesh("CyberKnight",true);
+            arcane = ReadMesh("ArcaneAxe",false);
+            var skin = body.gameObject.AddComponent<SkinnedMeshRenderer>();
+            skin.bones = bone;
+            skin.rootBone = body;
+            skin.sharedMesh = porcelain;
+            skin.sharedMaterial = armour;
+            skin.quality = SkinQuality.Bone4;
+            skin.localBounds = new Bounds(Vector3.up, new Vector3(2.8f,2.8f,2.8f));
+            for (int i=0;i<2;i++)
+            {
+                axe[i] = Joint(i==0 ? "Arcane axe R" : "Arcane axe L",body);
+                axe[i].gameObject.AddComponent<MeshFilter>().sharedMesh = arcane;
+                axe[i].gameObject.AddComponent<MeshRenderer>().sharedMaterials = new[]{metal,handleWrap,core};
+            }
+            Pose(0,-1,0,0,0,0,false);
+        }
+
+        // FromPlayer.py retains the complete UV seams and three axe submeshes.
+        static Vector3 XYZ(BinaryReader r) => new Vector3(r.ReadSingle(),r.ReadSingle(),r.ReadSingle());
+        Mesh ReadMesh(string asset,bool skin)
+        {
+            var data = Resources.Load<TextAsset>("Knight/"+asset);
+            using var r = new BinaryReader(new MemoryStream(data.bytes,false));
+            int count = r.ReadInt32(), parts = r.ReadInt32();
+            var mesh = new Mesh { name = asset };
+            if(count>65535)mesh.indexFormat=UnityEngine.Rendering.IndexFormat.UInt32;
+            if (skin)
+            {
+                var inverse = new Matrix4x4[bone.Length];
+                for (int i=0;i<bone.Length;i++)
+                {
+                    int parent = Parents[i];
+                    pivot[i] = XYZ(r);
+                    bone[i] = Joint(Names[i],parent<0 ? body : bone[parent]);
+                    bone[i].localPosition = parent<0 ? pivot[i] : pivot[i]-pivot[parent];
+                    inverse[i] = Matrix4x4.Translate(-pivot[i]);
+                }
+                mesh.bindposes = inverse;
+                body.localScale=XYZ(r);
+            }
+            var vertices = new Vector3[count];
+            var normals = new Vector3[count];
+            var uv = new Vector2[count];
+            var weights = skin ? new BoneWeight[count] : null;
+            for (int i=0;i<count;i++)
+            {
+                vertices[i] = XYZ(r);
+                normals[i] = XYZ(r);
+                uv[i] = new Vector2(r.ReadSingle(),r.ReadSingle());
+                if (!skin) continue;
+                weights[i] = new BoneWeight {
+                    boneIndex0=r.ReadByte(), boneIndex1=r.ReadByte(), boneIndex2=r.ReadByte(), boneIndex3=r.ReadByte(),
+                    weight0=r.ReadByte()/255f, weight1=r.ReadByte()/255f, weight2=r.ReadByte()/255f, weight3=r.ReadByte()/255f
+                };
+            }
+            mesh.vertices = vertices;
+            mesh.normals = normals;
+            mesh.uv = uv;
+            mesh.subMeshCount=parts;
+            for(int j=0;j<parts;j++){
+                var faces=new int[r.ReadInt32()];
+                for(int i=0;i<faces.Length;i++)faces[i]=r.ReadInt32();
+                mesh.SetTriangles(faces,j,false);
+            }
+            if (skin) mesh.boneWeights = weights;
+            mesh.RecalculateBounds();
+            mesh.RecalculateTangents();
+            if (!skin) mesh.UploadMeshData(true);
+            return mesh;
+        }
+
+        static float Ease(float x) => SmoothStep(0,1,x);
+        static Quaternion Turn(float pitch,float yaw,float roll) => Quaternion.Euler(pitch,yaw,roll);
+
+        public void Pose(float speed,float swing,int move,float blink,float hit,float death,bool surge)
+        {
+            if (!body) return;
+            float dt = Min(.055f,Time.deltaTime);
+            speed = Clamp01(speed);
+            hit = Clamp01(hit);
+            blink = Clamp01(blink);
+            float fall = Ease(death);
+            float breath = Sin(Time.time*3.25f);
+            phase = Repeat(phase + dt * speed * 17.4f,2*PI);
+            float stride = Sin(phase)*speed;
+            float spring = Abs(stride);
+            bool heavy = move==2;
+            bool attacking = swing>=0;
+            float t = Clamp01(swing);
+            // A held heavy repeatedly presents the anticipation pose. Keep the
+            // arms there through release until the strike catches up.
+            if (!attacking || !heavy || t>.205f) charging = false;
+            if (heavy && Abs(t-.18f)<.0001f) charging = true;
+            if (charging) t = .18f;
+            charge = MoveTowards(charge,charging ? 1:0,dt*(charging ? 1.6f:6f));
+            surgeAmount = MoveTowards(surgeAmount,surge ? 1:0,dt*4.5f);
+            ready = attacking || surge ? 1.1f : Max(0,ready-dt);
+            drawn = MoveTowards(drawn,ready>0 ? 1:0,dt*(ready>0 ? 13f:3.4f));
+            float draw = Ease(drawn);
+            float weight = Min(Ease(t/.185f),Ease((1-t)/.31f));
+            float impact = weight * Ease(1-Abs(t-.46f)/.14f);
+            float sweep = Ease((t-.25f)/.42f);
+            float direction = move==1 ? -1:1;
+            float yaw = Lerp(8*stride,heavy ? 0 : direction*41*(1-sweep*2),weight);
+            float pitch = speed*10+blink*21-hit*18+
+                weight*(heavy ? Lerp(-10,29,Ease((t-.26f)/.24f)) : 8);
+            float roll = -stride*3-hit*6+weight*(heavy ? 0 : 6*direction*(sweep*2-1));
+            float bend = heavy ? .079f*weight : .041f*weight;
+            float lift = spring*.065f + .012f*breath - .025f*blink;
+            Vector3 shift = new Vector3(-stride*.032f,lift-bend,.14f*impact);
+            body.localPosition = new Vector3(0,fall*.565f,-fall*.13f);
+            body.localRotation = Turn(-88*fall,0,20*fall);
+            bone[0].localPosition = pivot[0]+shift;
+            bone[0].localRotation = Turn(pitch*.35f,yaw*.30f,roll*.34f);
+            bone[1].localRotation = Turn(pitch*.45f,yaw*.35f,roll*.33f);
+            bone[2].localRotation = Turn(pitch*.20f,yaw*.35f,roll*.33f);
+            bone[3].localRotation = Turn(-pitch*.65f+1.5f*breath,-yaw*.70f,-roll*.58f);
+
+            for (int i=0;i<2;i++)
+            {
+                int side = i==0 ? 1:-1;
+                float step = stride*side;
+                float raised = Max(0,side*Cos(phase))*speed;
+                int hip = 8+2*i;
+                float plant = direction*side*(heavy ? 11:25)*weight;
+                float footLift = .046f*raised - spring*spring*.056f - .53f*lift + .29f*bend;
+                bone[hip].localPosition = pivot[hip] + shift*.58f + new Vector3(side*.037f*weight,footLift,.035f*step);
+                bone[hip].localRotation = Turn(-step*49-27*raised-plant-bend*140,side*8,side*(3+8*weight));
+                bone[hip+1].localRotation = Turn(raised*65+8*spring+240*bend+step*8,0,0);
+                float strike = heavy || side==direction ? weight : 0;
+                float brace = weight-strike;
+                float drive = heavy ? Ease((t-.22f)/.25f) : sweep;
+                int arm = 4+2*i;
+                float shoulder = 30*step*(1-weight) + 22*brace - blink*25;
+                shoulder = Lerp(shoulder,heavy ? Lerp(-16,-66,drive) : Lerp(26,-68,drive),strike);
+                float open = Lerp(3*breath+draw*7+surgeAmount*6,heavy ? Lerp(34,6,drive) : Lerp(29,-14,drive),strike);
+                bone[arm].localRotation = Turn(shoulder,-side*(4+drive*13*strike),side*open);
+                bone[arm+1].localRotation = Turn(-15-draw*8-brace*20-10*impact,0,-side*5);
+                HoldAxe(i,side,step,draw,strike,brace,sweep,t,heavy);
+            }
+            armour.SetColor(MainColor,shellTint+new Color(1.15f,.24f,.38f,0)*hit);
+            float energy=impact+charge+surgeAmount*.6f;
+            metal.SetColor(MainColor,edgeTint+new Color(.63f,.09f,1.12f,0)*energy);
+            handleWrap.SetColor(RimColor,new Color(1,1,1,0)+new Color(1,.04f,2,0)*energy);
+        }
+
+        void HoldAxe(int i,int side,float step,float draw,float strike,float brace,float sweep,float t,bool heavy)
+        {
+            // Rotate each handle about its own grip. During traversal the pair
+            // crosses on the lower back, as in the original gameplay footage.
+            var handle = axe[i];
+            int elbow = 5+2*i;
+            var socket = new Vector3(side*.432f,.418f,0);
+            var fist = body.InverseTransformPoint(bone[elbow].TransformPoint(socket-pivot[elbow]));
+            var carry = body.InverseTransformPoint(bone[1].TransformPoint(
+                new Vector3(-side*.205f,.304f,-.245f-side*.037f)-pivot[1]));
+            var sheathed = Quaternion.Inverse(body.rotation)*bone[1].rotation*
+                Turn(0,0,-side*68)*Turn(0,side*90,0);
+            float blend = Max(draw,strike);
+            float idlePitch = 79-6*step-brace*12;
+            float idleYaw = 130+step*14+surgeAmount*17;
+            float pitch, heading, edge;
+            if (heavy)
+            {
+                float down = Ease((t-.23f)/.237f);
+                pitch = Lerp(27,101,down);
+                heading = Lerp(112,8,down)+charge*Sin(Time.time*19)*2;
+                edge = 0;
+            }
+            else
+            {
+                pitch = Lerp(77,100,sweep);
+                heading = Lerp(124,-77,Ease((t-.21f)/.371f));
+                edge = -77;
+            }
+            // Recover around the outside of the helmet. The shortest arc from
+            // the far side of a cut passes through the crown of this large head.
+            var wielded = Turn(Lerp(idlePitch,pitch,strike),side*Lerp(idleYaw,heading,strike),0)
+                * Turn(0,side*Lerp(58,edge,strike),0);
+            handle.localPosition = Vector3.Lerp(carry,fist,blend);
+            handle.localRotation = Quaternion.Slerp(sheathed,wielded,blend);
+        }
+
+        void OnDestroy()
+        {
+            if (porcelain) Destroy(porcelain);
+            if (arcane) Destroy(arcane);
+            if (armour) Destroy(armour);
+            if (metal) Destroy(metal);
+            if (core) Destroy(core);
+            if (handleWrap) Destroy(handleWrap);
+        }
+    }
+}
