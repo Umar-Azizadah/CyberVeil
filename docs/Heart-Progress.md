@@ -50,10 +50,10 @@ The saved Heart layout supplies the campaign. The runtime pass adjusts the Heart
 
 | Final Windows x64 route | Outcome | Time | Gameplay frame time p50 / p95 |
 |---|---|---:|---:|
-| West first | Healed, shield used, saved Aureon | 86.0 s | 8.33 / 8.40 ms |
-| East first | Absorbed, gained 100 Veil, carried the city | 89.4 s | 8.33 / 8.40 ms |
-| Recovery | Left the wound, landed a charged attack, recovered from one death | 109.5 s | 8.33 / 8.39 ms |
+| West first | Healed, shield used, saved Aureon | 87.1 s | 8.33 / 8.47 ms |
+| East first | Absorbed, gained 100 Veil, carried the city | 89.2 s | 8.33 / 8.47 ms |
+| Recovery | Left the wound, landed a charged attack, recovered from one death | 109.9 s | 8.33 / 8.47 ms |
 
-The three automated Windows runs used concurrent hidden 1280 × 720 players capped at 120 fps, including capture frames. Each loaded all 16 original clips, collected three names, passed all four seals and defeated Vesper. The Unity 6000.7.0f1 editor route also finished in 86.4 s. These runs bypass hardware input and save writes. Playtest a cold resume, controller prompts and shadow detail on a second display before release.
+The three automated Windows runs used concurrent hidden 1280 × 720 players capped at 120 fps, including capture frames. Each loaded all 16 original clips, collected three names, passed all four seals and defeated Vesper. The Unity 6000.7.0f1 editor route finished in 86.6 s while recording 918 frames. The final 138-file ZIP matched the tested Windows player. These runs bypass hardware input and save writes. Playtest a cold resume, controller prompts and shadow detail on a second display before release.
 
 For review, set the single-use editor SessionState flags `CyberVeil.TestRoute` and `CyberVeil.Film` before entering Play Mode in Heart. The pilot saves a silent MP4 of selected gameplay intervals under `Build/CampaignQA`. Keep the Game view visible and at a fixed size. Use the standalone routes for performance measurements.
