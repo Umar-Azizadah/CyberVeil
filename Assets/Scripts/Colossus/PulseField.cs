@@ -21,27 +21,32 @@ namespace CyberVeil.Colossus
         readonly Camera camera;
         readonly Cathedral city;
         readonly Vector3[] lastEdge=new Vector3[2];
-        struct Cut { public Vector3 a,b; public float age; public Color tint; }
+        struct Cut { public Vector3 a,b; public float age,width,life; public Color tint; }
         readonly List<Cut> cuts=new(96);
-        readonly Vector3[] dust=new Vector3[330];
-        readonly Color pollen=Masonry.Ink("FFBD69",true);
+        readonly Vector3[] dust=new Vector3[180];
+        readonly Color pollen=Masonry.Ink("D49668",true);
+        static readonly Color orchid=new Color(.73f,.015f,1.24f,1);
+        static readonly Color blue=new Color(.081f,.32f,1.58f,1);
+        static readonly Color ice=new Color(.62f,1.1f,2.45f,1);
         // Limit the white contact flash to one target in a cluster.
         Vector3 glint;
-        float flashAge=1,flashSize;
+        float flashAge=1,flashSize,flashLife;
         public void Contact(Vector3 origin,bool heavy){
             if(flashAge<.04f)return;
-            glint=origin;flashAge=0;flashSize=heavy?1.26f:.76f;
+            glint=origin;flashAge=0;
+            flashSize=heavy?1.02f:.55f;
+            flashLife=heavy?.122f:.085f;
         }
         void Flash(float dt,Vector3 right,Vector3 up){
-            if(flashAge>=.122f)return;
-            float f=1-flashAge/.122f;
+            if(flashAge>=flashLife)return;
+            float f=1-flashAge/flashLife;
             flashAge+=dt;
             var center=glint-camera.transform.forward*.54f;
             for(int i=0;i<3;i++){
                 float a=.33f+i*PI/3;
                 var axis=(Cos(a)*right+Sin(a)*up)*(f*flashSize*(i==0?1.22f:.7f));
-                var cross=(Sin(a)*right-Cos(a)*up)*(.075f*f);
-                Quad(center-axis,center+cross,center+axis,center-cross,new Color(5.5f,2.4f*f,5.7f,1));
+                var cross=(Sin(a)*right-Cos(a)*up)*(.063f*flashSize*f);
+                Quad(center-axis,center+cross,center+axis,center-cross,Color.Lerp(orchid,new Color(3,1.76f,3.6f,1),f*f));
             }
         }
         Vector3 launch;
@@ -97,21 +102,105 @@ namespace CyberVeil.Colossus
         public void Wave(Vector3 p,float radius,Color color,float life=.38f,float width=.15f,Vector3 axis=default,float arc=360,bool inward=false){
             sparks.Add(new Particle{start=p,reach=radius,width=width,life=life,color=color,axis=axis,angle=arc,inward=inward});
         }
+        float draw,emberBudget;
+        public void SurgeEmbers(Vector3 p,float dt){
+            // Fixed rate at 30, 60 or 120 Hz. The original mantle and
+            // transformation remain readable through a fast combo.
+            emberBudget+=dt*34;
+            if(emberBudget<1)return;
+            int count=(int)emberBudget;
+            emberBudget-=count;
+            Spray(p,blue,count,2.7f);
+        }
+        public void Charge(float strength){draw=Clamp01(strength);}
+
+        // The charge lives on the blades. Six short inward sparks converge at
+        // each axe head and sharpen to blue-white tips at full draw.
+        void Gather(Vector3 point,int hand){
+            var side=camera.transform.right;
+            var up=camera.transform.up;
+            var tint=Color.Lerp(hand==0?orchid:blue,ice,SmoothStep(0,1,(draw-.76f)*4.17f));
+            for(int j=0;j<6;j++){
+                float t=Repeat(Time.time*2.8f+j*.37f,1);
+                float angle=j*PI/3+(hand==0?1:-1)*Time.time*2.6f;
+                var axis=Cos(angle)*side+Sin(angle)*up;
+                var p=point+axis*(1-t)*(.23f+.37f*draw);
+                float size=Sin(t*PI)*draw;
+                var cross=Vector3.Cross(axis,camera.transform.forward)*(.023f*size);
+                Quad(p-axis*(.09f*size),p+cross,p+axis*(.16f*size),p-cross,tint);
+            }
+        }
+
         public void Blades(Vector3 right,Vector3 left,float swing,int move,bool surge,float dt){
             for(int i=0;i<2;i++){
                 var p=i==0?right:left;
                 p.y-=city.Height(p.x,p.z);
+                if(draw>0)Gather(p,i);
                 if((move==i||move==2)&&swing>.22f&&swing<.74f&&(lastEdge[i]-p).sqrMagnitude<10)
-                    cuts.Add(new Cut{a=lastEdge[i],b=p,tint=Masonry.Ink(surge?"F79CFF":"F012FF",true)});
+                    cuts.Add(new Cut{a=lastEdge[i],b=p,tint=surge?ice:move==2?i==0?orchid:blue:orchid,
+                        width=surge?.128f:move==2?.105f:.076f,life=surge?.167f:move==2?.145f:.108f});
                 lastEdge[i]=p;
             }
+            draw=0;
             for(int j=cuts.Count-1;j>=0;j--){
                 var trail=cuts[j];trail.age+=dt;
-                if(trail.age>.145f){cuts.RemoveAt(j);continue;}
+                if(trail.age>trail.life){cuts.RemoveAt(j);continue;}
                 cuts[j]=trail;
-                float f=1-trail.age/.145f;
-                var normal=Vector3.Cross(trail.b-trail.a,camera.transform.forward).normalized*(.145f*f);
-                Quad(trail.a-normal,trail.a+normal,trail.b+normal,trail.b-normal,trail.tint);
+                float f=1-trail.age/trail.life;
+                var normal=Vector3.Cross(trail.b-trail.a,camera.transform.forward).normalized*(trail.width*f);
+                Quad(trail.a-normal,trail.a+normal,trail.b+normal,trail.b-normal,Color.Lerp(orchid,trail.tint,f));
+            }
+        }
+
+        Vector3 entry,exit,well;
+        float phaseAge=1,wellAge=1;
+        public void Phantom(Vector3 start,Vector3 finish){
+            entry=start;exit=finish;phaseAge=0;
+        }
+        public void Gravity(Vector3 center){
+            well=center;wellAge=0;
+        }
+
+        // Two crossing axe strokes stitch the takeoff and landing flashes
+        // together. The tails recede toward the actual (collision-limited) exit.
+        void Phase(float dt){
+            if(phaseAge>=.32f)return;
+            float progress=phaseAge/.32f;
+            phaseAge+=dt;
+            var side=Vector3.Cross(Vector3.up,exit-entry).normalized;
+            for(int j=-1;j<=1;j+=2){
+                Vector3 previous=default,edge=default;
+                for(int i=0;i<=18;i++){
+                    float u=i/18f;
+                    float t=Lerp(progress*progress,1,u);
+                    var p=Vector3.Lerp(entry,exit,t)+Vector3.up*(.83f+j*(t-.5f)*.83f)
+                        +side*(j*Sin(t*PI*2)*.45f);
+                    float width=Sin(u*PI)*(.074f*(1-progress));
+                    var n=(Vector3.up+side*j)*width;
+                    if(i!=0)Quad(previous,edge,p+n,p-n,Color.Lerp(j<0?orchid:blue,ice,t*t));
+                    previous=p-n;edge=p+n;
+                }
+            }
+        }
+
+        // Three low, contracting arcs reveal the direction of the pull. Leave
+        // gaps for red attack telegraphs and keep the upper silhouettes clear.
+        void Infall(float dt){
+            if(wellAge>=.52f)return;
+            float t=wellAge/.52f;
+            wellAge+=dt;
+            for(int j=0;j<3;j++){
+                Vector3 previous=default,edge=default;
+                for(int i=0;i<=28;i++){
+                    float u=i/28f;
+                    float angle=j*2*PI/3+u*2.29f+t*3.2f;
+                    var axis=new Vector3(Cos(angle),0,Sin(angle));
+                    float radius=(8.2f-5.9f*u)*(1-t)+.3f;
+                    var p=well+axis*radius+Vector3.up*(.18f+.58f*u*u);
+                    var n=(axis+Vector3.up*.5f)*(.084f*Sin(PI*u)*(1-t*t));
+                    if(i!=0)Quad(previous,edge,p+n,p-n,Color.Lerp(orchid,blue,u));
+                    previous=p-n;edge=p+n;
+                }
             }
         }
         public void Strand(Vector3 start,Vector3 end,Color color,float time){
@@ -141,6 +230,7 @@ namespace CyberVeil.Colossus
         public void Render(float dt,float time,Vector3 center){
             var right=camera.transform.right;var up=camera.transform.up;
             BlinkHighlights(dt,right);Flash(dt,right,up);
+            Phase(dt);Infall(dt);
             for(int j=0;j<dust.Length;j++){
                 var v=dust[j];
                 var p=center+new Vector3(Mathf.Repeat(v.x-center.x+16,32)-16,Mathf.Repeat(v.y+time*.48f,12),Mathf.Repeat(v.z-center.z+16,32)-16);

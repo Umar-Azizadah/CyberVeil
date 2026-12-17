@@ -49,6 +49,8 @@ namespace CyberVeil.Colossus
         private Mesh flashShape;
         private Material flashLight;
         private Transform flash, lens;
+        private SkinnedMeshRenderer trace;
+        private Material traceMaterial;
         private Vector3 takeoff;
         private static readonly int Tint = Shader.PropertyToID("_LightTint");
         private bool Vanished => blinkTime >= .098f && blinkTime < .34f;
@@ -87,6 +89,32 @@ namespace CyberVeil.Colossus
             lightRenderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             lightRenderer.sharedMaterial = flashLight;
             flash.gameObject.SetActive(false);
+            // Share the knight's bone palette. The trace lives outside the player
+            // hierarchy so Blink and Surge never swap its depth-only comparison.
+            var source=player.GetComponentInChildren<SkinnedMeshRenderer>();
+            if(source){
+                trace=new GameObject("Veil trace").AddComponent<SkinnedMeshRenderer>();
+                trace.transform.SetParent(transform,false);
+                trace.enabled=false;
+                trace.sharedMesh=source.sharedMesh;
+                trace.bones=source.bones;
+                trace.rootBone=source.rootBone;
+                trace.localBounds=source.localBounds;
+                trace.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
+                trace.sharedMaterial=traceMaterial=new Material(Resources.Load<Shader>("Effects/VeilTrace"));
+            }
+        }
+
+        public void TrackKnight(bool fighting,Vector3 threat)
+        {
+            if(!trace)return;
+            var towards=lens.position-player.position;
+            towards.y=0;
+            var delta=threat-player.position;
+            delta.y=0;
+            float along=Vector3.Dot(delta,towards.normalized);
+            trace.enabled=fighting&&blinkTime<0&&along>-.55f&&along<towards.magnitude+1.8f
+                &&delta.sqrMagnitude-along*along<8.5f;
         }
 
         // Keep the exact textures, HDR tints and blend state of the built-in pipeline particles.
@@ -185,7 +213,9 @@ namespace CyberVeil.Colossus
             direction.Normalize();
             var facing = Quaternion.LookRotation(direction);
             int kind = surge ? SurgeSlash : First + Mathf.Clamp(move, 0, 2);
-            float size = 1 + .32f * Mathf.Clamp01(charge);
+            // Keep the recorded apertures distinct. Reserve the crossed cut
+            // for a committed release and let the Surge prefab carry its glow.
+            float size = (move==2 ? 1f : .88f) + .22f * Mathf.Clamp01(charge);
             // Legacy SlashAttack offsets, expressed in the attack frame instead of world Z.
             if (move == 0)
                 Play(kind, p + direction + Vector3.up * .8f, facing * Quaternion.Euler(0, -60, 0), size);
@@ -195,7 +225,7 @@ namespace CyberVeil.Colossus
             {
                 Play(kind, p + Vector3.up, facing * Quaternion.Euler(20, -60, 0), size);
                 if (charge > .5f)
-                    Play(kind, p + direction + Vector3.up, facing * Quaternion.Euler(0, 0, 55), size);
+                    Play(kind, p + direction + Vector3.up, facing * Quaternion.Euler(0, 0, 55), size*.81f);
             }
         }
 
@@ -217,10 +247,10 @@ namespace CyberVeil.Colossus
             ApplySkin();
         }
 
-        public void Hit(Vector3 p, bool lethal)
+        public void Hit(Vector3 p, bool lethal, bool heavy)
         {
-            Play(Spark, p, Quaternion.identity, lethal ? 1.35f : 1);
-            Play(Impact, p, Quaternion.identity, lethal ? 1.25f : 1);
+            Play(Spark, p, Quaternion.identity, lethal ? 1.09f : heavy ? .89f : .65f);
+            Play(Impact, p, Quaternion.identity, lethal ? 1.12f : heavy ? .95f : .73f);
         }
 
         public void Tick(float dt)
@@ -268,6 +298,8 @@ namespace CyberVeil.Colossus
                 if (item.particles) Destroy(item.particles.gameObject);
             foreach (var material in adapted.Values) Destroy(material);
             if (dissolve) Destroy(dissolve);
+            if(traceMaterial)Destroy(traceMaterial);
+            if(trace)Destroy(trace.gameObject);
             if (flashShape) Destroy(flashShape);
             if (flashLight) Destroy(flashLight);
             if (flash) Destroy(flash.gameObject);
