@@ -1,0 +1,328 @@
+using UnityEngine;
+using UnityEngine.InputSystem;
+using CyberVeil.Core;
+using System.Collections.Generic;
+using static UnityEngine.Mathf;
+using static UnityEngine.Vector3;
+
+namespace CyberVeil.Colossus
+{
+    public sealed partial class Pilgrimage
+    {
+        sealed class Foe
+        {
+            public BodyRig rig;
+            public int kind,room,pattern;
+            public Vector3 home,p,aim,center,push;
+            public float life,hp,hit,stagger,cooldown,wind,duration,recovery,radius,death;
+            public bool angry;
+            public void Reset(){
+                rig.transform.position=p=home;
+                hp=life;push=zero;hit=stagger=wind=recovery=death=0;pattern=0;angry=false;
+                cooldown=.45f+Abs(home.x%3)*.22f;
+                rig.transform.rotation=Quaternion.Euler(0,180,0);
+                rig.Pose(0,-1,0,0,0,0,false);
+            }
+        }
+        struct Intent
+        {
+            public Vector3 walk;
+            public bool light,heavy,dodge,use,phantom,gravity,power,run,target;
+        }
+        readonly List<Foe> foes=new();
+        readonly List<Foe> choir=new();
+        bool ward;
+        float pulse;
+        Vector3 mark;
+        Foe boss,focus,locked;
+        float hp=100,gauge,dash,blinkCD,invincible,charge,buffer,stun,chain,phantomCD,gravityCD,surge,stride;
+        float swing=-1,duration,force;
+        int combo,move;
+        Vector3 roll,knock;
+        void Populate(){
+            void Spawn(int type,int room,float x,float z){
+                var p=At(x,z);
+                var e=new Foe{home=p,kind=type,room=room,rig=Actor(type,p),life=type==1?64:type==2?210:1720};
+                e.Reset();foes.Add(e);if(type==3)boss=e;
+                if(room==5){choir.Add(e);e.hp=0;e.rig.gameObject.SetActive(false);}
+            }
+            Spawn(1,0,-2,-1);Spawn(1,0,3,1);Spawn(1,0,0,6);
+            Spawn(1,1,-36,6);Spawn(1,1,-29,8);Spawn(2,1,-32,14);
+            Spawn(1,2,28,4);Spawn(1,2,36,6);Spawn(2,2,32,13);Spawn(1,2,34,16);
+            Spawn(2,3,-10,42);Spawn(2,3,10,42);
+            Spawn(3,4,0,109);
+            Spawn(2,5,-10,106);Spawn(2,5,10,106);
+        }
+        void GuardHeart(float dt){
+            bool alive=false;
+            // Lift the shielded guardian out of the camera's orbit while the knights fight below.
+            Vector3 crown=boss.p+up*6.8f;
+            boss.rig.transform.position=MoveTowards(boss.rig.transform.position,crown,dt*16);
+            Vector3 anchor=boss.rig.transform.position+up*2.2f;
+            foreach(var guard in choir){
+                if(guard.hp<=0)continue;
+                alive=true;
+                fx.Strand(anchor,guard.p+up*1.6f,guard.home.x<0?frost:amber,clock);
+            }
+            if(!alive){
+                ward=false;boss.cooldown=1.1f;boss.recovery=.5f;boss.pattern=0;
+                music.Cue("slam");shake=.28f;locked=boss;
+                fx.Spray(boss.p+up*2,amber,130,14);Say("The second pulse. Watch for the twin strike.");
+                return;
+            }
+            boss.rig.Pose(0,.15f,2,0,0,0,true);
+            fx.Ring(boss.p+up*.18f,3.1f,.16f,veil);
+            fx.Strand(anchor,city.heart.position+up*4,veil,clock);
+            float prev=pulse;pulse-=dt;
+            if(prev>1.12f&&pulse<=1.12f){mark=pos;music.Cue("windup");}
+            if(pulse>1.12f)return;
+            fx.Ring(mark+up*.15f,3.5f,.09f,fire);
+            fx.Ring(mark+up*.15f,3.5f*Clamp01(1-pulse/1.12f),.13f,fire);
+            if(pulse>0)return;
+            if(Distance(pos,mark)<3.5f)Hurt(boss);
+            fx.Spray(mark,fire,95,14);music.Cue("slam");pulse=2.65f;
+        }
+        Intent ReadInput(float dt){
+            var gp=Gamepad.current;
+            Vector2 axis=new Vector2(Input.GetAxisRaw("Horizontal"),Input.GetAxisRaw("Vertical"));
+            var look=new Vector2(Input.GetAxisRaw("Mouse X"),Input.GetAxisRaw("Mouse Y"));
+            if(look.sqrMagnitude>.001f||Input.anyKeyDown)pad=false;
+            if(gp!=null){
+                if(gp.leftStick.ReadValue().sqrMagnitude>.05f||gp.rightStick.ReadValue().sqrMagnitude>.05f||gp.buttonWest.isPressed)pad=true;
+                if(pad){axis=gp.leftStick.ReadValue();look=gp.rightStick.ReadValue()*dt*76;}
+            }
+            if(locked==null){yaw+=look.x*sensitivity;pitch=Clamp(pitch-look.y*sensitivity,-8,59);}
+            var cmd=new Intent{walk=Quaternion.Euler(0,yaw,0)*ClampMagnitude(At(axis.x,axis.y),1),
+                light=Input.GetMouseButton(0),heavy=Input.GetMouseButton(1),run=Input.GetKey(KeyCode.LeftShift),
+                dodge=Input.GetKeyDown(KeyCode.Space),use=Input.GetKeyDown(KeyCode.E),target=Input.GetMouseButtonDown(2)||Input.GetKeyDown(KeyCode.F),
+                phantom=Input.GetKeyDown(KeyCode.Q),gravity=Input.GetKeyDown(KeyCode.R),power=Input.GetKeyDown(KeyCode.X)};
+            if(gp!=null){
+                cmd.light|=gp.buttonWest.isPressed;cmd.heavy|=gp.rightTrigger.isPressed;cmd.run|=gp.leftTrigger.isPressed;
+                cmd.dodge|=gp.buttonSouth.wasPressedThisFrame;cmd.use|=gp.buttonNorth.wasPressedThisFrame;
+                cmd.target|=gp.rightStickButton.wasPressedThisFrame;cmd.phantom|=gp.leftShoulder.wasPressedThisFrame;
+                cmd.gravity|=gp.rightShoulder.wasPressedThisFrame;cmd.power|=gp.buttonEast.wasPressedThisFrame;
+            }
+            return cmd;
+        }
+        bool Available(Foe e)=>e.hp>0&&(e!=boss||awakeBoss&&!ward);
+        Foe Closest(float range){
+            Foe best=null;
+            foreach(var e in foes){
+                if(!Available(e))continue;
+                float d=Distance(e.p,pos);
+                if(d<range){range=d;best=e;}
+            }
+            return best;
+        }
+        void PlayerStep(Intent cmd,float dt){
+            dash-=dt;blinkCD-=dt;invincible-=dt;phantomCD-=dt;gravityCD-=dt;stun-=dt;
+            chain-=dt;buffer-=dt;surge-=dt;hurt-=dt;foot-=dt;
+            if(cmd.target)locked=locked!=null?null:Closest(17);
+            focus=locked!=null&&Available(locked)&&Distance(locked.p,pos)<6?locked:Closest(6);
+            Transform body=knight.transform;
+            var heading=cmd.walk.sqrMagnitude>.05f?cmd.walk.normalized:body.forward;
+            if(cmd.light)buffer=.18f;
+            if(cmd.power&&gauge>=100&&surge<=0){
+                surge=7;gauge=0;hp=Min(MaxHealth,hp+32);invincible=1;
+                fx.Wave(pos+up*.25f,10,veil);fx.Spray(pos,veil,110,13);music.Cue("surge");shake=.2f;
+            }
+            if(cmd.dodge&&blinkCD<=0&&stun<=0){
+                dash=.22f;blinkCD=.72f;invincible=.34f;roll=heading;charge=0;buffer=0;swing=-1;
+                fx.Blink(pos);effects.Blink(city.Surface(pos));music.Cue("blink");
+            }
+            if(dash>0){
+                pos=city.Move(pos,roll*dt*23);
+                state.ChangeState(CharacterState.Dashing);return;
+            }
+            if(stun>0){
+                pos=city.Move(pos,knock*dt);knock*=Exp(-11*dt);state.ChangeState(CharacterState.Damaged);return;
+            }
+            if(cmd.phantom&&found[0]&&phantomCD<=0){
+                phantomCD=3.4f;music.Cue("phantom");invincible=.48f;
+                if(city.Closed(0)&&Distance(pos,Cathedral.Seals[0])<7)Unseal(0);
+                var target=Closest(9);
+                var dir=target!=null?(target.p-pos).normalized:heading;
+                if(dir==zero)dir=heading;
+                float reach=target!=null?Distance(target.p,pos)+1.85f:6;
+                var start=pos;pos=city.Move(pos,dir*reach);
+                foreach(var e in foes){
+                    if(!Available(e))continue;
+                    var nearest=start+dir*Clamp(Dot(e.p-start,dir),0,Distance(start,pos));
+                    if(Distance(nearest,e.p)<2.1f)Damage(e,64,veil,zero,true);
+                }
+                for(int i=0;i<15;i++)fx.Spray(Lerp(start,pos,i/14f)+up,veil,5,3);
+                fx.Blink(start);effects.Blink(city.Surface(start));
+                effects.Cut(city.Surface(start),dir,1,.5f);
+                fx.Wave(pos+up,3,veil,.3f,.24f);charge=0;swing=-1;
+                Feed(16);
+            }
+            if(cmd.gravity&&found[1]&&gravityCD<=0){
+                gravityCD=5;music.Cue("gravity");shake=.22f;
+                if(city.Closed(1)&&Distance(pos,Cathedral.Seals[1])<7)Unseal(1);
+                var center=city.Move(pos,body.forward*2);
+                foreach(var e in foes)if(Available(e)&&Distance(e.p,pos)<9){
+                    Damage(e,44,veil,(center-e.p)*7,true);
+                    if(e.kind<3)e.stagger=.98f;
+                }
+                for(int k=0;k<4;k++)fx.Wave(center+up*(.18f+k*.38f),8-k*1.5f,k%2==0?veil:frost,.5f,.18f,inward:true);
+                fx.Spray(center,veil,90,12);effects.Hit(city.Surface(center+up),true);Feed(18);
+            }
+            if(swing<0){
+                if(cmd.heavy){
+                    if(charge<=0)music.Cue("charge");
+                    charge=Min(1,charge+dt*1.15f);
+                    fx.Ring(pos+up*.12f,charge*2,.08f,veil);
+                    fx.Spray(knight.Tip-up*city.Height(pos.x,pos.z),veil,2,2);
+                    fx.Spray(knight.LeftTip-up*city.Height(pos.x,pos.z),frost,2,2);
+                }else if(charge>0||buffer>0){
+                    if(chain<=0)combo=0;
+                    move=charge>0?2:combo%3==2?2:combo%2;
+                    force=charge>0?Lerp(40,115,charge):move==2?49:28;
+                    duration=(charge>0?.56f:move==2?.49f:.34f)*(surge>0?.74f:1);
+                    if(charge>0)combo=0;else combo++;
+                    swing=0;charge=buffer=0;chain=.93f;
+                    var aim=focus!=null?(focus.p-pos).normalized:heading;
+                    if(aim!=zero)body.forward=aim;
+                    music.Cue(move==2?"heavy":"swing");
+                }
+            }
+            bool attack=swing>=0;
+            float speed=attack?2.4f:charge>0?3:cmd.run?9.8f:6.2f;
+            stride=MoveTowards(stride,cmd.walk.magnitude*speed/9,dt*8);
+            state.ChangeState(attack?CharacterState.Attacking:stride<.05f?CharacterState.Idle:cmd.run?CharacterState.Sprinting:CharacterState.Moving);
+            if(!attack&&cmd.walk.sqrMagnitude>.05f){
+                body.forward=Slerp(body.forward,heading,1-Exp(-21*dt));
+                if(foot<=0){music.Cue("step");foot=cmd.run?.24f:.33f;}
+            }
+            pos=city.Move(pos,cmd.walk*speed*dt);
+            if(attack){
+                float old=swing;swing+=dt/duration;
+                if(old<.46f&&(focus==null||Distance(focus.p,pos)>2.15f))pos=city.Move(pos,body.forward*dt*4);
+                if(old<.46f&&swing>=.46f){
+                    bool heavy=move==2;
+                    var c=surge>0?frost:veil;
+                    float reach=heavy?4.45f:3.67f;
+                    effects.Cut(city.Surface(pos),body.forward,move,Clamp01((force-40)/75));
+                    if(heavy)fx.Wave(pos+up*.19f,reach,c,.25f,.15f,body.forward,300);
+                    fx.Spray(pos+body.forward*1.75f+up,c,17);
+                    bool hit=false;
+                    foreach(var e in foes){
+                        if(!Available(e))continue;
+                        var d=e.p-pos;
+                        if(d.magnitude>reach+(e==boss?1:0)||(!heavy&&Dot(body.forward,d.normalized)<-.17f&&d.magnitude>1.45f))continue;
+                        Damage(e,force*(surge>0?1.64f:1),c,d.normalized*(heavy?14:3),heavy);hit=true;
+                    }
+                    if(hit){
+                        if(testing&&trial&&heavy&&force>100)chargedHit=true;
+                        music.Cue("hit");stop.DoHitstop(heavy?.07f:.038f);shake=heavy?.19f:.09f;
+                    }
+                }
+                if(swing>.24f&&swing<.69f)fx.Spray((move==1?knight.LeftTip:knight.Tip)-up*city.Height(pos.x,pos.z),veil,3,2.6f);
+                if(swing>=1)swing=-1;
+            }
+            if(surge>0)fx.Spray(pos+up,veil,2,3);
+            if(awakeBoss&&pos.z<91)pos.z=91;
+        }
+        void Feed(float value){if(surge<=0)gauge=Min(100,gauge+value);}
+        void Damage(Foe e,float amount,Color color,Vector3 impulse,bool crush){
+            e.hp-=amount;e.hit=.2f;Feed(7);
+            effects.Hit(city.Surface(e.p)+up*(e==boss?1.85f:.93f),e.hp<=0);
+            fx.Spray(e.p+up*(e==boss?2:1),color,crush?40:19);
+            if(e.kind!=3){
+                e.push=impulse;
+                if(e.kind==1||crush&&e.wind<=0)e.stagger=.27f;
+                if(e.kind==1)e.wind=0;
+            }
+            if(e.hp>0)return;
+            music.Cue("kill");fx.Spray(e.p+up,fire,58,9);Feed(10);
+            hp=Min(MaxHealth,hp+7);
+            if(e!=boss)return;
+            awakeBoss=false;finished=true;locked=null;music.Cue("win");
+            fx.Wave(e.p,16,amber,1.2f,.36f);Say("The guard falls. Only your hand stands between two beats.",6);
+            Camp(5);
+        }
+        void Hurt(Foe e){
+            if(invincible>0||hp<=0)return;
+            hp-=e==boss?e.angry?28:23:e.kind==2?19:11;
+            invincible=.77f;hurt=.36f;stun=.17f;knock=(pos-e.p).normalized*18;
+            charge=buffer=0;swing=-1;shake=.23f;music.Cue("hurt");fx.Spray(pos+up,fire);
+            if(hp<=0){hp=0;fallen=0;SetPage(Page.Dead);music.Cue("death");}
+        }
+        void EnemyStep(float dt){
+            engaged=false;
+            foreach(var e in foes){
+                if(e.hp<=0){
+                    if(!e.rig.gameObject.activeSelf)continue;
+                    e.death+=dt*(e==boss?.58f:1.85f);
+                    e.rig.Pose(0,-1,0,0,0,e.death,false);
+                    if(e.death>=1)e.rig.gameObject.SetActive(false);
+                    continue;
+                }
+                bool king=e==boss,small=e.kind==1;
+                var delta=pos-e.p;
+                float d=delta.magnitude;
+                if(king?!awakeBoss:d>(e.room==5?45:e.room==1||e.room==2?10:14)&&e.wind<=0)continue;
+                engaged=true;
+                if(king&&e.hp<=e.life*.5f&&!e.angry){
+                    e.angry=ward=true;e.wind=0;locked=null;pulse=2;
+                    music.Cue("slam");shake=.28f;
+                    foreach(var guard in choir){
+                        guard.rig.gameObject.SetActive(true);guard.Reset();fx.Spray(guard.p,veil,80);
+                    }
+                    fx.Wave(e.p+up*.16f,13,veil,.78f,.23f);
+                    Say("The heart shields Vesper. Kill the two keepers to break their bond.");
+                }
+                if(king&&ward){GuardHeart(dt);continue;}
+                e.cooldown-=dt;e.hit-=dt;e.stagger-=dt;e.recovery-=dt;
+                float speed=0,phase=-1;
+                if(e.push.sqrMagnitude>.01f){e.p=city.Move(e.p,e.push*dt);e.push*=Exp(-8*dt);}
+                if(e.stagger<=0&&e.wind<=0&&e.recovery<=0){
+                    if(d>.01f)e.rig.transform.forward=Slerp(e.rig.transform.forward,delta.normalized,dt*10);
+                    float distance=king?4.45f:small?1.55f:2.7f;
+                    if(d>distance&&!(king&&e.cooldown<=0&&e.pattern%3==1)){
+                        speed=king?4.2f:small?4.3f:3.1f;
+                        e.p=city.Move(e.p,delta.normalized*speed*dt);
+                    }else if(e.cooldown<=0){
+                        e.pattern++;
+                        e.duration=king?(e.angry?.72f:1.04f):small?.59f:.98f;
+                        e.wind=e.duration;e.aim=delta.normalized;
+                        e.center=king&&e.pattern%3==2?pos:e.p;
+                        e.radius=king?e.pattern%3==1?6.9f:e.pattern%3==2?4.5f:5.8f:small?2.2f:3.9f;
+                        music.Cue("windup");
+                    }
+                }
+                if(e.wind>0){
+                    e.wind-=dt;
+                    float t=1-e.wind/e.duration;
+                    phase=t*.46f;
+                    var p=e.center+up*.135f;
+                    fx.Ring(p,e.radius,.087f,fire);fx.Ring(p,e.radius*t,.16f,fire);
+                    if(king&&t>.63f)fx.Spray(p,fire,3,5);
+                    if(e.wind<=0){
+                        if(king&&e.pattern%3==2){
+                            fx.Spray(e.p+up,fire,50,10);
+                            var landing=city.Move(e.center,-e.aim*1.7f);
+                            e.p=landing;
+                        }
+                        if(Distance(pos,e.center)<e.radius)Hurt(e);
+                        fx.Wave(p,e.radius,fire,.31f,.32f);
+                        fx.Spray(p,fire,king?80:22,king?13:6);
+                        music.Cue(small?"swing":"slam");
+                        if(king)shake=.2f;
+                        e.recovery=king&&e.angry?.32f:.55f;
+                        e.cooldown=king?(e.angry&&e.pattern%2==1?.34f:1.3f):small?1.5f:1.95f;
+                    }
+                }else if(e.recovery>0)phase=1-.54f*e.recovery/(king&&e.angry?.32f:.55f);
+                float space=king?2.25f:small?1.05f:1.4f;
+                var sep=e.p-pos;
+                if(sep.magnitude<space)e.p=city.Move(e.p,(sep==zero?back:sep.normalized)*Min(space-sep.magnitude,dt*9));
+                foreach(var other in foes){
+                    if(other==e||other.hp<=0)continue;
+                    var v=e.p-other.p;if(v.sqrMagnitude<1.96f)e.p=city.Move(e.p,v.normalized*dt*2.4f);
+                }
+                e.rig.transform.position=king?MoveTowards(e.rig.transform.position,e.p,dt*26):e.p;
+                e.rig.Pose(speed/4,phase,e.pattern%3,0,e.hit*5,0,e.angry);
+            }
+        }
+    }
+}

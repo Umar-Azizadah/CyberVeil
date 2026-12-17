@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0fbd6db340a574a42935bb35ec0efd5a, type: 3}
+  m_Name: Archive
+  m_EditorClassIdentifier: Assembly-CSharp::CyberVeil.Colossus.Archive
+  title: {fileID: 2800000, guid: a1e65c4d94b6b9c488ce8c3c5a1ca7fa, type: 3}
+  emblem: {fileID: 2800000, guid: 70ed9521d71b62545a2e0feaff091b3f, type: 3}
+  healthBack: {fileID: 2800000, guid: 8443e1b46985e104684c4a0542a98fad, type: 3}
+  healthFill: {fileID: 2800000, guid: df339f136704ad2408fa1eae9fb03f39, type: 3}
+  healthRim: {fileID: 2800000, guid: 6b061df9903776c45bb4426e90d845d3, type: 3}
+  meter: {fileID: 2800000, guid: 981bbc3fd4beeaf4d8850f9935c9271d, type: 3}
+  lettering: {fileID: 12800000, guid: 516c98dd8a965934288dea274298275c, type: 3}
+  steel: {fileID: 2800000, guid: 3316da019330af24883a760f95996bee, type: 3}
+  rock: {fileID: 2800000, guid: 8a20c97f9cf0b3e4da52fd6107cbf6e8, type: 3}
+  crystal: {fileID: 2800000, guid: c2b38dbce3354cc4fa1fc8a636b93053, type: 3}
+  lamp: {fileID: 2800000, guid: 58de86bb58bf64443afab95c2d20f862, type: 3}
+  plate: {fileID: 2800000, guid: 6007c3f5741b54142b6530cd344cc1b2, type: 3}
+  player: {fileID: 2100000, guid: cf0ff68832b83844092b975d9dba2aa1, type: 2}
+  mushroom: {fileID: 2100000, guid: 92745c535025ff24f8c4bc9d283a3216, type: 2}
+  golem: {fileID: 2100000, guid: eaba8290399b44644b1fc71f4b08572a, type: 2}
+  golemPlate: {fileID: 2100000, guid: 3c0977c261e0928458d4f0cfc664fcfd, type: 2}
+  blade: {fileID: 2100000, guid: 8d435ed32e23fb740afb2435b8a9fe79, type: 2}
+  haft: {fileID: 2100000, guid: aea8ba07669e28549a4182ef83f950d5, type: 2}

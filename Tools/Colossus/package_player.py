@@ -1,0 +1,45 @@
+"""Package a verified Heart player. Keep Unity's separate debug output local."""
+from pathlib import Path
+from zipfile import ZipFile, ZIP_DEFLATED
+from shutil import copyfile
+import sys
+
+root = Path(__file__).resolve().parents[2] / "Build"
+player = root / "Heart-Restored"
+required = (
+    "CyberVeil.exe", "UnityPlayer.dll", "CyberVeil_Data/level0",
+    "CyberVeil_Data/Managed/Assembly-CSharp.dll", "Colossus.md",
+    "cinzel_OFL.txt", "rajdhani_OFL.txt",
+)
+
+def main():
+    for name in required:
+        if not (player / name).is_file():
+            sys.exit(f"Incomplete Windows build: {name}")
+    logs = [f for f in root.glob("Test-*.log") if f.stat().st_mtime > (player / required[3]).stat().st_mtime]
+    if not logs:
+        sys.exit("Test the new player with -cvTest first.")
+    latest = max(logs, key=lambda f: f.stat().st_mtime)
+    text = latest.read_text(encoding="utf-8", errors="replace")
+    if "QA PASS" not in text or any(x in text for x in ("Exception:", "QA FAIL", "Shader error")):
+        sys.exit(f"Check {latest.name} before packaging.")
+    archive = root / "CyberVeil-Windows-x64.zip"
+    folder = "CyberVeil/"
+    # Unity includes existing TextMesh Pro resources even in the isolated scene.
+    for source in (root.parent / "Assets" / "TextMesh Pro").rglob("*.txt"):
+        if not source.name.startswith("LineBreaking"):
+            copyfile(source, player / source.name)
+    files = [p for p in player.iterdir() if p.is_file() and p.suffix.lower() in {".exe",".dll",".md",".txt"}]
+    for directory in ("CyberVeil_Data", "MonoBleedingEdge", "D3D12"):
+        files.extend(p for p in (player / directory).rglob("*") if p.is_file() and p.suffix.lower() != ".pdb")
+    with ZipFile(archive, "w", compression=ZIP_DEFLATED, compresslevel=4) as package:
+        for file in sorted(files):
+            package.write(file, folder + file.relative_to(player).as_posix())
+    with ZipFile(archive) as package:
+        assert package.testzip() is None
+        for name in required:
+            assert folder + name in package.namelist()
+    print(f"Checked {len(files)} files, {archive.stat().st_size / 1048576:.1f} MiB in {archive}")
+
+if __name__ == "__main__":
+    main()
