@@ -29,7 +29,9 @@ def main():
     for source in (root.parent / "Assets" / "TextMesh Pro").rglob("*.txt"):
         if not source.name.startswith("LineBreaking"):
             copyfile(source, player / source.name)
-    files = [p for p in player.iterdir() if p.is_file() and p.suffix.lower() in {".exe",".dll",".md",".txt"}]
+    # A reused build folder may still contain old developer notes.
+    files = [p for p in player.iterdir() if p.is_file() and
+             (p.name == "Colossus.md" or p.suffix.lower() in {".exe", ".dll", ".txt"})]
     for directory in ("CyberVeil_Data", "MonoBleedingEdge", "D3D12"):
         files.extend(p for p in (player / directory).rglob("*") if p.is_file() and p.suffix.lower() != ".pdb")
     with ZipFile(archive, "w", compression=ZIP_DEFLATED, compresslevel=4) as package:
