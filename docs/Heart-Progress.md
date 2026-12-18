@@ -57,3 +57,19 @@ The saved Heart layout supplies the campaign. The runtime pass adjusts the Heart
 The three automated Windows runs used concurrent hidden 1280 × 720 players capped at 120 fps, including capture frames. Each loaded all 16 original clips, collected three names, passed all four seals and defeated Vesper. The Unity 6000.7.0f1 editor route finished in 86.6 s while recording 918 frames. The final 138-file ZIP matched the tested Windows player. These runs bypass hardware input and save writes. Playtest a cold resume, controller prompts and shadow detail on a second display before release.
 
 For review, set the single-use editor SessionState flags `CyberVeil.TestRoute` and `CyberVeil.Film` before entering Play Mode in Heart. The pilot saves a silent MP4 of selected gameplay intervals under `Build/CampaignQA`. Keep the Game view visible and at a fixed size. Use the standalone routes for performance measurements.
+
+## The Living Colossus and Combat 2.0 • 18 December 2026
+
+A Perfect Blink inside an actual attack during its last 160 ms earns one riposte. The axe reveal now finishes before contact. The Red Lung press shares the same timing. Dodge through the impact to restore circulation, quiet the press and earn up to 24 Veil. A successful reversal of Vesper’s unguarded pulse fractures both keepers. The north gate still opens when both powers reach it.
+
+The knight stays visible behind the jaws and cannot be knocked beyond the arena boundary. Menus consume the confirmation press and ask before replacing a save. The eight-step virtual gamepad test canceled replacement, chose Continue, confirmed Map and Pause, then triggered a deliberate Blink. It uses a synthetic save slot. Physical controls and a cold resume with a real save still need hands-on testing.
+
+| Windows route | Result | Time | Median / p95 frame time |
+|---|---|---|---|
+| Recovery | Took the press hit, landed a charged strike, died and retried once | 108.9 s | 8.33 / 8.44 ms |
+| East first | Absorbed the wound, restored the lung, reversed Vesper’s pulse and carried the city | 85.0 s | 8.33 / 8.44 ms |
+| West first | Healed the keeper, used its shield and saved Aureon | 84.8 s | 8.33 / 8.38 ms |
+
+These are separate hidden 1280 × 720 runs capped at 120 fps with capture frames included. All three verified the four seals, three names, 16 original audio clips, final encounter and shutdown. Use `--all-routes` when packaging. Local review is in `Build/PressReview/Review.html`.
+
+Built in an isolated copy of the saved Heart project on Unity 6000.7.0f1 to preserve unrelated unsaved edits. All 101 campaign assets matched the source. The clean import flagged 29 older prefabs with unresolved references. Their contents match the previous archive and none appeared in the dependencies of the Heart scene or any Resources folder under Assets. The editor scan found no missing scripts, broken prefab instances or shader errors in Heart. Keep the local source backup for owner-only art and audio.
