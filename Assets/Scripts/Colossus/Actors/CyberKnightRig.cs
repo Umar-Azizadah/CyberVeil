@@ -23,6 +23,8 @@ namespace CyberVeil.Colossus
         Material armour, metal, handleWrap, core;
         Color shellTint, edgeTint;
         float phase, drawn, ready, surgeAmount, charge;
+        float bank, traction, recoil, preload;
+        Vector3 previousPosition, previousFacing;
         bool charging;
 
         public Vector3 Tip => BladeTip(0);
@@ -70,6 +72,8 @@ namespace CyberVeil.Colossus
                 axe[i].gameObject.AddComponent<MeshFilter>().sharedMesh = arcane;
                 axe[i].gameObject.AddComponent<MeshRenderer>().sharedMaterials = new[]{metal,handleWrap,core};
             }
+            previousPosition=transform.position;
+            previousFacing=transform.forward;
             Pose(0,-1,0,0,0,0,false);
         }
 
@@ -139,9 +143,21 @@ namespace CyberVeil.Colossus
             blink = Clamp01(blink);
             float fall = Ease(death);
             float breath = Sin(Time.time*3.25f);
-            phase = Repeat(phase + dt * speed * 17.4f,2*PI);
-            float stride = Sin(phase)*speed;
-            float spring = Abs(stride);
+            // Root movement belongs to gameplay. Do not keep running at a wall
+            // or wind the legs through an entire step on teleport / respawn.
+            var travel=transform.position-previousPosition;
+            travel.y=0;
+            var facing=transform.forward;
+            float turn=Vector3.Cross(previousFacing,facing).y;
+            previousFacing=facing;
+            previousPosition=transform.position;
+            float moving=travel.sqrMagnitude>.0000001f && travel.sqrMagnitude<1 && blink<=0 ? speed : 0;
+            traction=MoveTowards(traction,moving,dt*12);
+            bank=Lerp(bank,Clamp(turn/Max(.001f,dt*7),-1,1)*traction,1-Exp(-12*dt));
+            phase=Repeat(phase+dt*(7+11*traction)*Clamp01(traction*4),2*PI);
+            float cycle=Sin(phase);
+            float stride=cycle*traction;
+            float airborne=cycle*stride;
             bool heavy = move==2;
             bool attacking = swing>=0;
             float t = Clamp01(swing);
@@ -149,52 +165,57 @@ namespace CyberVeil.Colossus
             // arms there through release until the strike catches up.
             if (!attacking || !heavy || t>.205f) charging = false;
             if (heavy && Abs(t-.18f)<.0001f) charging = true;
-            if (charging) t = .18f;
-            charge = MoveTowards(charge,charging ? 1:0,dt*(charging ? 1.6f:6f));
+            preload=charging ? Min(1,preload+dt*10) : 0;
+            if (charging) t=.18f*preload;
+            if(charging) charge=MoveTowards(charge,1,dt*1.15f);
+            else if(!heavy||!attacking||t>.53f)charge=MoveTowards(charge,0,dt*7);
             surgeAmount = MoveTowards(surgeAmount,surge ? 1:0,dt*4.5f);
             ready = attacking || surge ? 1.1f : Max(0,ready-dt);
             drawn = MoveTowards(drawn,ready>0 ? 1:0,dt*(ready>0 ? 13f:3.4f));
             float draw = Ease(drawn);
-            float weight = Min(Ease(t/.185f),Ease((1-t)/.31f));
+            float weight = Min(Ease(t/.18f),Ease((1-t)/(heavy?.28f:.35f)));
             float impact = weight * Ease(1-Abs(t-.46f)/.14f);
-            float sweep = Ease((t-.25f)/.42f);
+            float sweep = Ease((t-.28f)/.36f);
             float direction = move==1 ? -1:1;
-            float yaw = Lerp(8*stride,heavy ? 0 : direction*41*(1-sweep*2),weight);
-            float pitch = speed*10+blink*21-hit*18+
-                weight*(heavy ? Lerp(-10,29,Ease((t-.26f)/.24f)) : 8);
-            float roll = -stride*3-hit*6+weight*(heavy ? 0 : 6*direction*(sweep*2-1));
-            float bend = heavy ? .079f*weight : .041f*weight;
-            float lift = spring*.065f + .012f*breath - .025f*blink;
-            Vector3 shift = new Vector3(-stride*.032f,lift-bend,.14f*impact);
+            // Hips turn first. The chest unwinds into contact at .46, then
+            // the axes carry past it. Leave time for a heavy to settle low.
+            float drive=heavy ? Ease((t-.263f)/.233f) : sweep;
+            float load=weight*(1-drive);
+            float follow=weight*drive;
+            float settle=heavy ? Ease(1-Abs(t-.58f)/.205f) : 0;
+            float yaw=Lerp(9*stride,heavy ? 6-12*drive : direction*(44-94*sweep),weight);
+            float hipLead=heavy ? 0 : -8*direction*Ease(1-Abs(t-.36f)/.16f);
+            recoil=MoveTowards(recoil,hit,dt*(hit>recoil?33:6));
+            float pitch=traction*10+blink*21-recoil*19 + (heavy ? -(10+6*charge)*load+25*follow+5*settle : 4*load+11*follow);
+            float roll=-stride*3-recoil*6-9*bank+weight*(heavy ? 0 : 9*direction*(sweep*2-1));
+            float bend=heavy ? .059f*load+.072f*follow+.028f*settle : .035f*weight;
+            float lift=airborne*.063f+.011f*breath-.035f*blink;
+            float sideShift=heavy ? 0 : direction*(.045f*load-.053f*follow);
+            Vector3 shift = new Vector3(-stride*.031f+sideShift+bank*.026f,lift-bend,
+                -.057f*load+.092f*follow+.045f*impact-.062f*recoil);
             body.localPosition = new Vector3(0,fall*.565f,-fall*.13f);
             body.localRotation = Turn(-88*fall,0,20*fall);
             bone[0].localPosition = pivot[0]+shift;
-            bone[0].localRotation = Turn(pitch*.35f,yaw*.30f,roll*.34f);
+            bone[0].localRotation = Turn(pitch*.35f,yaw*.30f+hipLead,roll*.34f);
             bone[1].localRotation = Turn(pitch*.45f,yaw*.35f,roll*.33f);
-            bone[2].localRotation = Turn(pitch*.20f,yaw*.35f,roll*.33f);
-            bone[3].localRotation = Turn(-pitch*.65f+1.5f*breath,-yaw*.70f,-roll*.58f);
+            bone[2].localRotation = Turn(pitch*.20f,yaw*.35f-hipLead,roll*.33f);
+            bone[3].localRotation = Turn(-pitch*.63f+1.5f*breath,-yaw*.73f+bank*9,-roll*.6f);
 
             for (int i=0;i<2;i++)
             {
                 int side = i==0 ? 1:-1;
                 float step = stride*side;
-                float raised = Max(0,side*Cos(phase))*speed;
-                int hip = 8+2*i;
-                float plant = direction*side*(heavy ? 11:25)*weight;
-                float footLift = .046f*raised - spring*spring*.056f - .53f*lift + .29f*bend;
-                bone[hip].localPosition = pivot[hip] + shift*.58f + new Vector3(side*.037f*weight,footLift,.035f*step);
-                bone[hip].localRotation = Turn(-step*49-27*raised-plant-bend*140,side*8,side*(3+8*weight));
-                bone[hip+1].localRotation = Turn(raised*65+8*spring+240*bend+step*8,0,0);
+                float raised = Max(0,side*Cos(phase))*traction;
+                PlaceBoot(8+2*i,side,step,raised,airborne,shift,bend,weight,direction,heavy);
                 float strike = heavy || side==direction ? weight : 0;
                 float brace = weight-strike;
-                float drive = heavy ? Ease((t-.22f)/.25f) : sweep;
                 int arm = 4+2*i;
-                float shoulder = 30*step*(1-weight) + 22*brace - blink*25;
-                shoulder = Lerp(shoulder,heavy ? Lerp(-16,-66,drive) : Lerp(26,-68,drive),strike);
-                float open = Lerp(3*breath+draw*7+surgeAmount*6,heavy ? Lerp(34,6,drive) : Lerp(29,-14,drive),strike);
+                float shoulder = 30*step*(1-weight) + 22*brace - blink*25 + 16*recoil;
+                shoulder = Lerp(shoulder,heavy ? Lerp(-16-10*charge,-69,drive)+14*settle : Lerp(26,-68,drive),strike);
+                float open = Lerp(3*breath+draw*7+surgeAmount*6,heavy ? Lerp(37,6,drive) : Lerp(29,-14,drive),strike);
                 bone[arm].localRotation = Turn(shoulder,-side*(4+drive*13*strike),side*open);
                 bone[arm+1].localRotation = Turn(-15-draw*8-brace*20-10*impact,0,-side*5);
-                HoldAxe(i,side,step,draw,strike,brace,sweep,t,heavy);
+                HoldAxe(i,side,step,draw,strike,brace,sweep,t,heavy,settle);
             }
             armour.SetColor(MainColor,shellTint+new Color(1.15f,.24f,.38f,0)*hit);
             float energy=impact+charge+surgeAmount*.6f;
@@ -202,7 +223,26 @@ namespace CyberVeil.Colossus
             handleWrap.SetColor(RimColor,new Color(1,1,1,0)+new Color(1,.04f,2,0)*energy);
         }
 
-        void HoldAxe(int i,int side,float step,float draw,float strike,float brace,float sweep,float t,bool heavy)
+        void PlaceBoot(int hip,int side,float step,float raised,float airborne,Vector3 shift,float bend,
+                       float weight,float direction,bool heavy)
+        {
+            float lead=side*direction*weight*(heavy?8:17);
+            float flex=raised*67+10*airborne+350*bend;
+            var thigh=Turn(-step*43-flex*.52f-lead,side*8-bank*6,side*(3+7*weight));
+            var knee=Turn(flex,0,0);
+            // These short boots share the shin bone. Project the heel and toe
+            // from bind space to keep the low edge close to the walk surface.
+            var boot=thigh*knee;
+            var lower=thigh*(pivot[hip+1]-pivot[hip])+boot*new Vector3(0,-pivot[hip+1].y,0);
+            float sole=lower.y-.056f*Abs((boot*Vector3.forward).y);
+            var seat=pivot[hip]+new Vector3(shift.x*.62f+side*.033f*weight,shift.y*.65f,.035f*step+shift.z*.24f);
+            float clearance=.067f*raised+.073f*airborne;
+            seat.y+=Clamp(clearance-seat.y-sole,-.057f,.064f);
+            bone[hip].SetLocalPositionAndRotation(seat,thigh);
+            bone[hip+1].localRotation=knee;
+        }
+
+        void HoldAxe(int i,int side,float step,float draw,float strike,float brace,float sweep,float t,bool heavy,float settle)
         {
             // Rotate each handle about its own grip. During traversal the pair
             // crosses on the lower back, as in the original gameplay footage.
@@ -220,16 +260,19 @@ namespace CyberVeil.Colossus
             float pitch, heading, edge;
             if (heavy)
             {
-                float down = Ease((t-.23f)/.237f);
-                pitch = Lerp(27,101,down);
-                heading = Lerp(112,8,down)+charge*Sin(Time.time*19)*2;
+                float down = Ease((t-.276f)/.199f);
+                // Clear the crown on the draw. As the knees compress on
+                // landing, lever the edge back so it rests at ground level.
+                pitch = Lerp(42-3*charge,95,down)-3*settle;
+                heading = Lerp(117,8,down)+charge*Sin(Time.time*19)*2*(1-down)+17*settle;
                 edge = 0;
             }
             else
             {
-                pitch = Lerp(77,100,sweep);
-                heading = Lerp(124,-77,Ease((t-.21f)/.371f));
-                edge = -77;
+                // Right axe cuts down, left rises through the return.
+                pitch = 87+side*Lerp(-15,14,sweep);
+                heading = Lerp(124,-77,Ease((t-.26f)/.298f));
+                edge = -77+side*9;
             }
             // Recover around the outside of the helmet. The shortest arc from
             // the far side of a cut passes through the crown of this large head.

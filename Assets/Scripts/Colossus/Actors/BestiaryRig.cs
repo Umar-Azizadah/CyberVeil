@@ -21,6 +21,8 @@ namespace CyberVeil.Colossus
         bool small, king;
         Quaternion crownBind;
         float phase, clock, blend, scale, clockAngle;
+        Vector3 previousPosition;
+        float previousHit, recoilSide, recoilWeight;
         public bool Ready { get; private set; }
 
         public void Init(int kind, Shader lit, Shader unlit)
@@ -152,7 +154,7 @@ namespace CyberVeil.Colossus
             }
             clip.SampleAnimation(skeleton.gameObject,seconds);
             if (blend>=1) return;
-            blend=Min(1,blend+Time.deltaTime*10);
+            blend=Min(1,blend+Time.deltaTime*(clip==hurt ? 26 : clip==down ? 16 : 10));
             float u=SmoothStep(0,1,blend);
             for (int i=0;i<joints.Length;i++)
             {
@@ -171,6 +173,8 @@ namespace CyberVeil.Colossus
             bool moving=speed>.08f;
             bool striking=swing>=0;
             float wind=striking ? Clamp01(swing/.46f) : 0;
+            float recover=Clamp01((swing-.46f)/.54f);
+            bool hammer=!small && move!=0;
             float t=Time.time+phase;
             float breath=Sin(2.82f*t);
             if (death>0) Sample(down,Min(death*(small ? 2.4f : 1.7f),down.length-.01f));
@@ -180,8 +184,11 @@ namespace CyberVeil.Colossus
                 // Headbutt crosses the centre at 1.25s, the two fists land
                 // at 1.83s. Keep contact at .46 across difficulty and surge.
                 float contact=small ? 1.25f : action==slam ? 1.83f : .49f;
-                float time=swing<=.46f ? wind*contact :
-                    Lerp(contact,action.length-.01f,(swing-.46f)/.54f);
+                // Hang briefly at the top, then accelerate into contact. The
+                // hammer takes longer to lift back out of the floor.
+                float draw=wind+(hammer?.135f:.095f)*Sin(2*PI*wind);
+                float lift=hammer ? recover*(.55f+.45f*recover) : recover;
+                float time=swing<=.46f ? draw*contact : Lerp(contact,action.length-.01f,lift);
                 Sample(action,time);
             }
             else if (hit>.05f && !king) Sample(hurt,Min(.75f*(1-hit),hurt.length-.01f));
@@ -192,10 +199,25 @@ namespace CyberVeil.Colossus
                 Sample(loop,Repeat(clock,loop.length));
             }
             float anticipation=wind*(1-SmoothStep(0,1,(swing-.38f)/.13f));
-            float impact=striking ? Max(0,1-Abs(swing-.46f)*8) : 0;
+            float impact=SmoothStep(0,1,(wind-.74f)/.26f)*(1-SmoothStep(0,1,recover/(hammer?.54f:.36f)));
+            float crouch=SmoothStep(0,1,wind/.68f)*(1-SmoothStep(0,1,(wind-.72f)/.28f));
+            // Capture the first frame of knockback in the creature's own
+            // space. Keep an uninterrupted attack readable through chip hits.
+            if (hit>previousHit+.16f)
+            {
+                Vector3 push=transform.InverseTransformDirection(transform.position-previousPosition);
+                push.y=0;
+                recoilSide=king ? 0 : push.normalized.x;
+                recoilWeight=king ? .28f : Lerp(.72f,1.28f,InverseLerp(3,13,push.magnitude/Max(.001f,Time.deltaTime)));
+            }
+            previousPosition=transform.position;
+            previousHit=hit;
+            float kick=recoilWeight*(striking?.57f:1)*hit*(1-.51f*Sin(2*PI*hit));
             frame.localScale=Vector3.one*scale*Max(.001f,1-SmoothStep(0,1,(death-.63f)/.37f));
-            frame.localPosition=new Vector3(0,0,(small ? .39f : .15f)*impact-.12f*hit);
-            frame.localRotation=Quaternion.Euler(-hit*(king ? 2 : 9),0,hit*4);
+            frame.localPosition=new Vector3(recoilSide*.08f*kick,0,
+                (small ? .39f : .15f)*impact-(small?.12f:.065f)*crouch-.10f*kick);
+            frame.localRotation=Quaternion.Euler((small?6:3)*impact-4*crouch-9*kick,
+                (hammer?5:-4)*crouch+recoilSide*6*kick,-recoilSide*9*kick);
             Color fire=surge ? new Color(3.45f,.29f,.035f) :
                 king ? new Color(2.13f,.09f,1.42f) : new Color(2.2f,.63f,.08f);
             fire*=1+breath*.1f+.58f*anticipation+.31f*impact;
