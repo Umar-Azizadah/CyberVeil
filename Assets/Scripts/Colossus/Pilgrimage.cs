@@ -115,7 +115,7 @@ namespace CyberVeil.Colossus
                 revealed=gateFired=checkpointIndex>=4;finished=boss.hp<=0;
             }else Camp(0);
             Respawn();
-            Say(resume?"The bell remembers where you fell.":"Aureon carried our city for a thousand years. Tonight, his heart is failing.",6);
+            Say(resume?"Aureon remembers your footsteps.":"Aureon carried our city for a thousand years. Tonight, his heart is failing.",6);
         }
         void Respawn(){
             pos=checkpoint;pan=zero;fallen=0;hp=MaxHealth;invincible=1;gauge=0;
@@ -171,7 +171,7 @@ namespace CyberVeil.Colossus
             if(page==Page.Run&&strideScene.Tick(pos,dt)&&!gateFired){
                 gateFired=true;
                 Kick(back,.105f,.26f,4,.68f);
-                music.Cue("slam");Say("The city bells swing together. Aureon has taken a step.",4);
+                music.Cue("slam");Say("The horizon tilts. Aureon has taken a step.",4);
             }
             GardenLife(effectsDelta);
             Direct(raw);
@@ -271,8 +271,8 @@ namespace CyberVeil.Colossus
                         0=>"Phantom   /   "+Key("Q","LB")+"   •   Cross a foe in a flash. Split the orchard seal.",
                         1=>"Gravity   /   "+Key("R","RB")+"   •   Drag enemies together. Shatter the amber seal.",
                         2=>"LYS   /   She grew a forest in his lungs so we could breathe.     +15 life",
-                        3=>"ORIN   /   He melted the city bells to mend a single valve.     +15 life",
-                        _=>"ENN   /   A child rang the first bell. Aureon knelt to listen.     +15 life"
+                        3=>"ORIN   /   He gave his shield to patch a torn lung.     +15 life",
+                        _=>"ENN   /   A child laid a hand on iron. It breathed.     +15 life"
                     },6);
                     Camp(j<2?j+1:checkpointIndex);
                 }
@@ -287,7 +287,7 @@ namespace CyberVeil.Colossus
             if(city.Closed(2)&&Distance(pos,Cathedral.Seals[2])<6)hint="Barred from the upper crossing";
             if(city.Closed(3)&&Distance(pos,Cathedral.Seals[3])<7){
                 if(found[0]&&found[1]){
-                    Unseal(3);Camp(3);Say("The last bell tolls for the city on his back.");
+                    Unseal(3);Camp(3);Say("Two currents meet. The spine flexes beneath your feet.");
                 }else hint="Both powers must answer";
             }
             if(TendGarden(input))return;

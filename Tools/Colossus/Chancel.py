@@ -163,6 +163,6 @@ if __name__=='__main__':
         raise RuntimeError('Use --factory-startup in an empty session')
     f.OUT=f.OUT.parent/'Chancel'
     f.OUT.mkdir(parents=True,exist_ok=True)
-    for name,recipe in (('Belfry',buttress),('Vault',vault),('Escapement',cam),
+    for name,recipe in (('Buttress',buttress),('Vault',vault),('Escapement',cam),
                         ('Piston',plunger),('Coupler',crank),('Gantry',housing)):
         f.forge(name,recipe,.035,True)
