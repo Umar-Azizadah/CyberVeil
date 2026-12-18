@@ -126,17 +126,20 @@ namespace CyberVeil.Colossus
             focus=locked!=null&&Available(locked)&&Distance(locked.p,pos)<6?locked:Closest(6);
             Transform body=knight.transform;
             var heading=cmd.walk.sqrMagnitude>.05f?cmd.walk.normalized:body.forward;
-            if(cmd.light)buffer=.22f;
+            if(cmd.light)buffer=counterTime>0?.3f:.22f;
             heavyBuffer-=dt;dodgeBuffer-=dt;
-            if(cmd.dodge)dodgeBuffer=.12f;
+            TickCounter(dt);
+            if(cmd.dodge)dodgeBuffer=DodgeQueue;
             if(cmd.heavy && swing>.62f)heavyBuffer=.18f;
             if(cmd.power&&gauge>=100&&surge<=0){
                 surge=7;gauge=0;hp=Min(MaxHealth,hp+32);invincible=1;
                 fx.Wave(pos+up*.16f,8,frost,.48f,.115f);fx.Spray(pos,veil,54,10);music.Cue("surge");shake=.2f;
             }
             if(dodgeBuffer>0&&blinkCD<=0&&stun<=0){
+                BeginBlink();
                 heavyBuffer=dodgeBuffer=0;
                 dash=.22f;blinkCD=.72f;invincible=.34f;roll=heading;charge=0;buffer=0;swing=-1;
+                if(cmd.light&&counterTime>0)buffer=.3f;
                 fx.Blink(pos);effects.Blink(city.Surface(pos));music.Cue("blink");
             }
             if(dash>0){
@@ -200,6 +203,7 @@ namespace CyberVeil.Colossus
                     duration=(charge>0?.56f:move==2?.49f:.34f)*(surge>0?.74f:1);
                     if(charge>0)combo=0;else combo++;
                     contactPower=charge;swing=0;charge=buffer=0;chain=.93f;
+                    CommitCounter();
                     var aim=focus!=null?(focus.p-pos).normalized:heading;
                     if(aim!=zero)body.forward=aim;
                     music.Attack(move,contactPower,duration*.46f);
@@ -219,7 +223,7 @@ namespace CyberVeil.Colossus
                 if(old<.46f&&(focus==null||Distance(focus.p,pos)>2.15f))pos=city.Move(pos,body.forward*dt*4);
                 if(old<.46f&&swing>=.46f){
                     bool heavy=move==2;
-                    var c=surge>0?frost:veil;
+                    var c=counterSwing?counterBlue:surge>0?frost:veil;
                     float reach=heavy?4.45f:3.67f;
                     effects.Cut(city.Surface(pos),body.forward,move,contactPower);
                     if(heavy)fx.Wave(pos+up*.19f,reach,c,.25f,.085f+.064f*contactPower,body.forward,235+65*contactPower);
@@ -231,13 +235,16 @@ namespace CyberVeil.Colossus
                         if(d.magnitude>reach+(e==boss?1:0)||(!heavy&&Dot(body.forward,d.normalized)<-.17f&&d.magnitude>1.45f))continue;
                         float amplified=heavy&&e.fracture>0?1.45f:1;
                         if(heavy)Fracture(e);
-                        Damage(e,force*(surge>0?1.64f:1)*amplified,c,d.normalized*(heavy?12+contactPower*5:3),heavy);
+                        float damage=force*(surge>0?1.64f:1)*amplified+(counterSwing?36:0);
+                        Damage(e,damage,c,d.normalized*(heavy?12+contactPower*5:3),heavy);
                         hit=true;lethal|=e.hp<=0;giant|=e.kind>1;
                     }
                     if(hit){
                         if(testing&&trial&&heavy&&force>100)chargedHit=true;
+                        if(counterSwing)LandCounter(body.forward);
                         LandBlow(body.forward,move,contactPower,lethal,giant);
                     }
+                    counterSwing=false;
                 }
                 if(swing>=1)swing=-1;
             }
@@ -266,6 +273,7 @@ namespace CyberVeil.Colossus
         }
         void Hurt(Foe e){
             if(invincible>0||hp<=0)return;
+            ResetCounter();
             hp-=e==boss?e.angry?28:23:e.kind==2?19:11;
             invincible=.77f;hurt=.36f;stun=.17f;knock=(pos-e.p).normalized*18;
             charge=buffer=0;swing=-1;shake=.23f;music.Cue("hurt");fx.Spray(pos+up,fire);

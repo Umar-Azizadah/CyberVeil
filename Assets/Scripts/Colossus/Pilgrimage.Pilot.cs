@@ -27,6 +27,7 @@ namespace CyberVeil.Colossus
             foreach(var sample in soundSamples)peak=Mathf.Max(peak,Mathf.Abs(sample));
         }
         void Profile(){
+            Debug.Log($"QA perfect blinks {perfectBlinks}, ripostes {counterHits}");
             frameTimes.Sort();
             int n=frameTimes.Count;
             if(n==0)return;
@@ -121,7 +122,7 @@ namespace CyberVeil.Colossus
                     if(elapsed>.45f)Snap("13_End");
                     if(elapsed>1.45f){
                         Profile();
-                        bool pass=gardenStep==4&&gardenChoice==Treatment&&gateFired&&hitCount>0&&
+                        bool pass=(trial||counterHits>0)&&gardenStep==4&&gardenChoice==Treatment&&gateFired&&hitCount>0&&
                             (gardenChoice!=1||!mercyReady)&&resoundingHits>0&&shots.Contains("27_Choice")&&shots.Contains("29_VesperArrival")&&Names==3&&finished&&found[0]&&found[1]&&!city.Closed(3)&&spare!=east&&
                             !city.Closed(0)&&!city.Closed(1)&&!city.Closed(2)&&shots.Contains("14_Bond")&&
                             (!trial||chargedHit&&retries==1&&shots.Contains("15_Fallen")&&shots.Contains("23_Crush"));
@@ -140,6 +141,8 @@ namespace CyberVeil.Colossus
                 // Remain in danger to verify player death and the last refuge without editing HP.
                 return default;
             }
+            if(counterFlash>0)Snap("32_Riposte");
+            else if(counterTime>0&&dash<.13f)Snap("31_Perfect");
             if(pos.z> -16&&step==1)Snap("02_Nave");
             if(step==1&&swing>.46f)Snap("03_Slash");
             if(pos.z>6&&step==(east?12:3))Snap("04_Orchard");
@@ -208,7 +211,16 @@ namespace CyberVeil.Colossus
                     input.gravity=found[1]&&step>(east?7:16);
                     input.phantom=found[0]&&step>(east?16:7)&&(!input.gravity||gravityCD>0);
                 }
-                foreach(var e in foes)if(e.hp>0&&e.wind>0&&e.wind<.165f&&Vector3.Distance(pos,e.center)<e.radius+.45f){
+                // Let the first attack land on a real Blink, then answer with the axes.
+                if(!trial&&step==1&&perfectBlinks==0&&runtime<13){
+                    input.light=false;
+                    foreach(var e in foes)if(e.hp>0&&e.wind>0&&e.wind<=.12f&&Vector3.Distance(pos,e.center)<e.radius){
+                        input.dodge=true;break;
+                    }
+                    input.walk=d.magnitude>1.3f||input.dodge?d.normalized:Vector3.zero;
+                    return input;
+                }
+                foreach(var e in foes)if(counterTime<=0&&e.hp>0&&e.wind>0&&e.wind<.12f&&Vector3.Distance(pos,e.center)<e.radius+.45f){
                     input.dodge=true;d=Vector3.Cross(Vector3.up,d.normalized)*4;break;
                 }
             }

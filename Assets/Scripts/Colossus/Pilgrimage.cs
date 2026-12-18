@@ -84,6 +84,7 @@ namespace CyberVeil.Colossus
         }
         void OnDestroy(){
             if(curtain)Destroy(curtain);
+            DisposeCounter();
             chancel?.Dispose();wayside?.Dispose();garden?.Dispose();strideScene?.Dispose();
             if(!testing){Cursor.lockState=CursorLockMode.None;Cursor.visible=true;}
             Shader.SetGlobalInteger(contactCount,0);
@@ -121,6 +122,7 @@ namespace CyberVeil.Colossus
             dash=blinkCD=surge=charge=buffer=phantomCD=gravityCD=stun=hurt=chain=0;
             swing=-1;combo=0;awakeBoss=false;locked=null;focus=null;engaged=false;
             ward=false;arrival=0;impulseAge=1;heavyBuffer=dodgeBuffer=0;
+            ResetCounter();
             mercyReady=gardenChoice==1;
             foreach(var guard in choir){guard.hp=0;guard.rig.gameObject.SetActive(false);}
             yaw=0;pitch=14;knight.transform.rotation=Quaternion.identity;

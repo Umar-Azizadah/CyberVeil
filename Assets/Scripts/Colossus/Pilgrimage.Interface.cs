@@ -195,9 +195,11 @@ namespace CyberVeil.Colossus
             if(startedAt<0)startedAt=clock;
             float age=clock-startedAt;
             string message=hint;
+            if(counterFlash>0)message="Riposte";
+            else if(counterTime>0)message=Key("Perfect Blink    ·    Left click","Perfect Blink    ·    X");
             if(message.Length==0&&!awakeBoss&&!finished){
                 if(engaged&&hitCount==0&&district==1)message=Key("Left click    ·    Slash","X    ·    Slash");
-                else if(engaged&&hitCount>0&&age<11&&blinkCD<=0)message=Key("Space    ·    Blink","A    ·    Blink");
+                else if(engaged&&hitCount>0&&age<11&&blinkCD<=0)message=Key("Space    ·    Blink as the rings meet","A    ·    Blink as the rings meet");
                 else if(!engaged&&age>7&&age<14&&notice<=0)message=Key("Tab    ·    Map","View    ·    Map");
             }
             if(message!=lastHint){lastHint=message;hintAt=clock;}
@@ -350,7 +352,7 @@ namespace CyberVeil.Colossus
                 var tips=pad?gamepadTips:keyboardTips;
                 for(int j=0;j<tips.Length;j++)Label(tips[j],r,219+j*41,605,21,paper);
                 Label("Strike to build corruption. Surge to heal.",r,523,565,21,purple);
-                Label("Blink as the red rings meet.",r,564,565,21,rose);
+                Label("Blink as the rings meet, then strike.",r,564,565,21,rose);
             }else if(page==Page.Dead){
                 Box(0,0,width,720,Fade(ink,elapsed));Center("A beat missed",274,54,paper,true);
                 Center("The bell calls you back.",345,23,dim);
