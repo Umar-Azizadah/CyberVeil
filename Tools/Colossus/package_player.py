@@ -2,6 +2,7 @@
 from pathlib import Path
 from zipfile import ZipFile, ZIP_DEFLATED
 from shutil import copyfile
+import re
 import sys
 
 root = Path(__file__).resolve().parents[2] / "Build"
@@ -12,6 +13,31 @@ required = (
     "cinzel_OFL.txt", "rajdhani_OFL.txt",
 )
 
+def verify_runs(logs, all_routes=False):
+    """Check the entire log, including scene teardown after the gameplay verdict."""
+    pending = {0, 1, 2}
+    for path in sorted(logs, key=lambda p: p.stat().st_mtime, reverse=True):
+        text = path.read_text(encoding="utf-8", errors="replace")
+        route = re.search(r"^QA profile .* treatment ([012]),", text, re.M)
+        if route and int(route[1]) not in pending:
+            continue
+        faults = ("Exception:", "QA FAIL", "Shader error", "Missing Colossus audio",
+                  "QA failed to progress", "remaining Allocations on the JobTempAlloc")
+        if "QA PASS" not in text or any(fault in text for fault in faults):
+            sys.exit(f"Check {path.name} before packaging.")
+        if not all_routes:
+            return
+        if not route or "CodeReloadManager destroyed" not in text:
+            sys.exit(f"Missing profile or shutdown in {path.name}.")
+        if "16/16 original combat clips" not in text:
+            sys.exit(f"Check audio in {path.name}.")
+        pending.remove(int(route[1]))
+        print(f"Verified {path.name} through player shutdown.")
+        if not pending:
+            return
+    sys.exit(f"Missing route treatments {sorted(pending)} in this build.")
+
+
 def main():
     for name in required:
         if not (player / name).is_file():
@@ -19,10 +45,7 @@ def main():
     logs = [f for f in root.glob("Test-*.log") if f.stat().st_mtime > (player / required[3]).stat().st_mtime]
     if not logs:
         sys.exit("Test the new player with -cvTest first.")
-    latest = max(logs, key=lambda f: f.stat().st_mtime)
-    text = latest.read_text(encoding="utf-8", errors="replace")
-    if "QA PASS" not in text or any(x in text for x in ("Exception:", "QA FAIL", "Shader error")):
-        sys.exit(f"Check {latest.name} before packaging.")
+    verify_runs(logs, "--all-routes" in sys.argv)
     archive = root / "CyberVeil-Windows-x64.zip"
     folder = "CyberVeil/"
     # Unity includes existing TextMesh Pro resources even in the isolated scene.
