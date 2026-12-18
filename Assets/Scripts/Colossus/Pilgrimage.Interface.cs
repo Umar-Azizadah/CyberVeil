@@ -196,7 +196,7 @@ namespace CyberVeil.Colossus
             float age=clock-startedAt;
             string message=hint;
             if(counterFlash>0)message="Riposte";
-            else if(counterTime>0)message=Key("Perfect Blink    ·    Left click","Perfect Blink    ·    X");
+            else if(counterTime>0)message=!engaged?"Perfect Blink":Key("Perfect Blink    ·    Left click","Perfect Blink    ·    X");
             if(message.Length==0&&!awakeBoss&&!finished){
                 if(engaged&&hitCount==0&&district==1)message=Key("Left click    ·    Slash","X    ·    Slash");
                 else if(engaged&&hitCount>0&&age<11&&blinkCD<=0)message=Key("Space    ·    Blink as the rings meet","A    ·    Blink as the rings meet");

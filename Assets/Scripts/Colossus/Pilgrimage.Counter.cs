@@ -65,6 +65,7 @@ namespace CyberVeil.Colossus
             counterSwing=counterTime>0;
             if(!counterSwing)return;
             counterTime=0;
+            effects.RevealAxes();
             if(move!=2){
                 move=2;
                 duration=.395f*(surge>0?.74f:1);

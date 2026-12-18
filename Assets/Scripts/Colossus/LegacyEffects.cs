@@ -206,6 +206,15 @@ namespace CyberVeil.Colossus
             ApplySkin();
         }
 
+        // A buffered riposte can land before the normal Blink reappearance.
+        // Advance to the landing flare so the blades are visible at contact.
+        public void RevealAxes()
+        {
+            if (!bank || blinkTime < 0 || blinkTime >= .425f) return;
+            blinkTime = .425f;
+            ApplySkin();
+        }
+
         public void Cut(Vector3 p, Vector3 direction, int move, float charge)
         {
             direction.y = 0;
