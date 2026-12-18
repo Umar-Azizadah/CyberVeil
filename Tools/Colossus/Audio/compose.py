@@ -70,10 +70,13 @@ def place(x, t, y, pan=0):
     x[a:a+len(y)] += y[:, None]*np.sqrt([1-pan, 1+pan])
 
 
-def chime(f, sec, decay):
+def reed(f, sec, decay):
+    # A low, breathing reed with a slow attack and gentle pitch movement.
     t = clock(sec)
-    return (sin(f*t) + .44*sin(f*2.007*t)*np.exp(-2*t) +
-            .2*sin(3.93*f*t)*np.exp(-4*t) + .09*sin(6.13*f*t)*np.exp(-9*t)) * shape(t,.003,decay,.18)
+    breath = 1 - np.exp(-t * 7)
+    phase = .5*f*t + .016*breath*sin(t*4.6) - .06*(1-np.exp(-t*17))
+    tone = sin(phase) + .16*sin(2*phase) + .29*sin(3*phase) + .08*sin(5*phase)
+    return tone * shape(t, min(.115, sec*.19), decay*1.24, min(.32,sec*.32))
 
 
 def drum(f, t):
@@ -103,8 +106,8 @@ def compose():
               (13,67),(15,64),(16,69),(17.5,65),(18.5,64),(20,62),(22,70),
               (24,67),(25.5,62),(26,58),(28,60),(29.5,64),(31,57)]
     for b, note in melody:
-        place(glass, b*BEAT, chime(hz(note), 3.4, .76), rng.uniform(-.48,.48))
-        place(glass, (b+.75)*BEAT, .22*chime(hz(note+12), 1.5, .45), .61)
+        place(glass, b*BEAT, reed(hz(note), 3.4, .76), rng.uniform(-.48,.48))
+        place(glass, (b+.75)*BEAT, .22*reed(hz(note+12), 1.5, .45), .61)
     for bar,(bass,*chord) in enumerate(harmony):
         start = bar*4*BEAT
         t = clock(4.2)
@@ -146,7 +149,7 @@ def effects():
                 v = sin(start*t + (end-start)*t*t/(2*length))
             place(x,offset,v*shape(t,attack,decay)*gain,pan)
         for offset, note, gain in chord:
-            place(x,offset,chime(hz(note),sec-offset,min(.84,sec*.35))*gain,rng.uniform(-.28,.28))
+            place(x,offset,reed(hz(note),sec-offset,min(.84,sec*.35))*gain,rng.uniform(-.28,.28))
         write(name,chamber(x, min(2,sec*.74),wet), peak)
 
     # Offset, length, gain, initial pitch (negative means filtered air), final pitch, attack, decay, pan.
