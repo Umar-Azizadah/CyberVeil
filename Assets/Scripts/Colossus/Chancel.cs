@@ -146,14 +146,15 @@ namespace CyberVeil.Colossus
             drives.Add(drive);
         }
 
-        public void Tick(Vector3 pos,float time)
+        public void Tick(Vector3 pos,float time,float contraction=0,float oxygen=0)
         {
             bool interior=pos.z<86,exterior=pos.z>14;
             if(inside.gameObject.activeSelf!=interior)inside.gameObject.SetActive(interior);
             if(skyline.gameObject.activeSelf!=exterior)skyline.gameObject.SetActive(exterior);
             if(!interior)return;
             foreach(var drive in drives)drive.Step(time);
-            artery.SetColor("_BaseColor",new Color(1.83f,.047f,.088f)*(1+.36f*Pow(Max(0,Cos(time*5)),5)));
+            var blood=Color.Lerp(new Color(1.62f,.047f,.088f),new Color(.29f,.19f,1.31f),oxygen);
+            artery.SetColor("_BaseColor",blood*(1+.49f*contraction));
             if(!lens)return;
             var anchor=pos+Vector3.up*2;
             var gap=lens.position-anchor;

@@ -66,6 +66,7 @@ namespace CyberVeil.Colossus
             effects=gameObject.AddComponent<LegacyEffects>();effects.Init(unlit,knight.transform,eye);
             Populate();InitGarden();
             wayside=new Wayside(city,surface);chancel=new Chancel(lit,unlit);
+            lung=new LungPress(city,surface);
             strideScene=new ColossusStep(lit,unlit);InitType();SetPage(Page.Title);
             if(testing)InitPilot();
         }
@@ -84,7 +85,7 @@ namespace CyberVeil.Colossus
         }
         void OnDestroy(){
             if(curtain)Destroy(curtain);
-            DisposeCounter();
+            DisposeCounter();lung?.Dispose();
             chancel?.Dispose();wayside?.Dispose();garden?.Dispose();strideScene?.Dispose();
             if(!testing){Cursor.lockState=CursorLockMode.None;Cursor.visible=true;}
             Shader.SetGlobalInteger(contactCount,0);
@@ -99,6 +100,7 @@ namespace CyberVeil.Colossus
             for(int i=0;i<4;i++)if(!city.Closed(i))g|=1<<i;
             for(int i=0;i<foes.Count;i++)if(foes[i].hp<=0)k|=1<<i;
             PlayerPrefs.SetInt(SaveKey+"garden",gardenChoice);
+            PlayerPrefs.SetInt(SaveKey+"lung",vented?1:0);
             PlayerPrefs.SetInt(SaveKey+"checkpoint",index);PlayerPrefs.SetInt(SaveKey+"relics",f);
             PlayerPrefs.SetInt(SaveKey+"seals",g);PlayerPrefs.SetInt(SaveKey+"fallen",k);
             PlayerPrefs.Save();
@@ -112,6 +114,7 @@ namespace CyberVeil.Colossus
                 for(int i=0;i<5;i++)if((flags&(1<<i))!=0){found[i]=true;city.shrines[i].gameObject.SetActive(false);}
                 for(int i=0;i<4;i++)if((g&(1<<i))!=0)city.Open(i);
                 for(int i=0;i<foes.Count;i++)if((k&(1<<i))!=0){foes[i].hp=0;foes[i].rig.gameObject.SetActive(false);}
+                vented=PlayerPrefs.GetInt(SaveKey+"lung",0)!=0;
                 revealed=gateFired=checkpointIndex>=4;finished=boss.hp<=0;
             }else Camp(0);
             Respawn();
@@ -122,7 +125,7 @@ namespace CyberVeil.Colossus
             dash=blinkCD=surge=charge=buffer=phantomCD=gravityCD=stun=hurt=chain=0;
             swing=-1;combo=0;awakeBoss=false;locked=null;focus=null;engaged=false;
             ward=false;arrival=0;impulseAge=1;heavyBuffer=dodgeBuffer=0;
-            ResetCounter();
+            ResetCounter();pressure=-1;music.StopPress();
             mercyReady=gardenChoice==1;
             foreach(var guard in choir){guard.hp=0;guard.rig.gameObject.SetActive(false);}
             yaw=0;pitch=14;knight.transform.rotation=Quaternion.identity;
@@ -154,6 +157,7 @@ namespace CyberVeil.Colossus
                 var input=testing?Pilot(dt):arrival>0?default:ReadInput(dt);
                 if(arrival<=0)PlayerStep(input,dt);
                 else{invincible=.4f;stride=0;swing=-1;charge=0;}
+                if(page==Page.Run)TickPress(dt);
                 if(page==Page.Run)EnemyStep(dt);
                 if(page==Page.Run)Explore(input);
             }else if(page==Page.Dead)fallen=Min(1,fallen+dt);
@@ -166,7 +170,8 @@ namespace CyberVeil.Colossus
                 knight.Pose(page==Page.Run?stride:0,charge>0?.18f:swing,charge>0?2:move,dash*5,hurt*4,fallen,surge>0);
                 if(page==Page.Run)fx.Blades(knight.Tip,knight.LeftTip,swing,move,surge>0,dt);
             }
-            city.Animate(pos,clock);
+            VitalSigns(dt);
+            city.Animate(pos,clock,contraction,oxygen);
             float effectsDelta=page==Page.Pause||page==Page.Map||page==Page.Triage?0:dt;
             if(page==Page.Run&&strideScene.Tick(pos,dt)&&!gateFired){
                 gateFired=true;
@@ -175,7 +180,7 @@ namespace CyberVeil.Colossus
             }
             GardenLife(effectsDelta);
             Direct(raw);
-            chancel.Tick(pos,clock);
+            chancel.Tick(pos,clock,contraction,oxygen);DrawPress();
             UpdateContacts();
             effects.Tick(effectsDelta);
             effects.TrackKnight(page==Page.Run&&awakeBoss&&!ward&&arrival<=0&&boss.hp>0,boss.p);
@@ -290,6 +295,8 @@ namespace CyberVeil.Colossus
                     Unseal(3);Camp(3);Say("Two currents meet. The spine flexes beneath your feet.");
                 }else hint="Both powers must answer";
             }
+            if(pressure>=0&&pressure<PressAt&&Distance(pos,LungPress.Center)<7.7f)
+                hint=Key("Space    ·    Blink as the rings meet","A    ·    Blink as the rings meet");
             if(TendGarden(input))return;
             if(!revealed&&pos.z>58){revealed=true;music.Cue("reveal");Say("His crown breaks the cloud line. The city is still asleep.",6);}
             if(!finished&&pos.z>84&&checkpointIndex!=4){hp=MaxHealth;Camp(4);Say("Last refuge   /   Life restored");}
@@ -308,7 +315,8 @@ namespace CyberVeil.Colossus
             var p=Cathedral.Seals[i];fx.Spray(p+up*3,i==0?frost:amber,120,13);
             if(i<2){
                 Camp(checkpointIndex);
-                if(found[0]&&found[1])Say("Gravity fractures a target. Strike the violet mark with Phantom or a heavy.",6);
+                if(i==1)Say("The press is seizing. A perfect Blink can free it.",3.4f);
+                else if(found[1])Say("Gravity fractures a target. Strike the violet mark with Phantom or a heavy.",6);
             }
         }
     }

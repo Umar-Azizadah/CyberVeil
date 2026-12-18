@@ -129,18 +129,20 @@ namespace CyberVeil.Colossus
             color.contrast.Override(3);
             if(grade.TryGet(out Vignette edge))edge.intensity.Override(.21f);
         }
-        public void Animate(Vector3 pos,float time)
+        public void Animate(Vector3 pos,float time,float contraction=0,float oxygen=0)
         {
             Dawn=Mathf.SmoothStep(0,1,Mathf.InverseLerp(49,65,pos.z));
 
             float west=Mathf.InverseLerp(9,28,-pos.x),east=Mathf.InverseLerp(9,28,pos.x);
             Color amb=Color.Lerp(new Color(.17f,.115f,.245f),new Color(.16f,.132f,.33f),west);
             amb=Color.Lerp(amb,new Color(.31f,.12f,.17f),east);
+            amb=Color.Lerp(amb,new Color(.195f,.14f,.32f),east*oxygen);
             RenderSettings.ambientSkyColor=Color.Lerp(amb,new Color(.36f,.29f,.45f),Dawn);
             RenderSettings.ambientEquatorColor=amb*.64f;
             RenderSettings.ambientGroundColor=new Color(.084f,.025f,.052f);
             var mist=Color.Lerp(new Color(.159f,.034f,.103f),new Color(.069f,.041f,.182f),west);
             mist=Color.Lerp(mist,new Color(.248f,.052f,.086f),east);
+            mist=Color.Lerp(mist,new Color(.151f,.064f,.201f),east*oxygen);
             RenderSettings.fogColor=Color.Lerp(mist,new Color(.46f,.144f,.229f),Dawn);
             RenderSettings.fogDensity=Mathf.Lerp(.033f,.0078f,Dawn);
             sky.SetFloat("_Dawn",Dawn);
@@ -149,7 +151,7 @@ namespace CyberVeil.Colossus
             for(int j=0;j<wheels.Count;j++)
                 wheels[j].localRotation=Quaternion.Euler(0,wheels[j].position.x<0?90:-90,time*(j%2==0?6:-8));
             head.position=P(22,169,Mathf.Sin(time*.34f)*1.6f-3);
-            heart.localScale=Vector3.one*(1.23f+.061f*Mathf.Pow(Mathf.Max(0,Mathf.Cos(time*5)),5));
+            heart.localScale=Vector3.one*(1.21f+.112f*contraction);
             heart.position=P(0,122,2.3f+.45f*Mathf.Sin(time*2));
         }
         // The combat plane uses XZ. Reproject both the actors and their contact effects

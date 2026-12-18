@@ -7,7 +7,7 @@ namespace CyberVeil.Colossus
     public sealed partial class Pilgrimage
     {
         // Opt-in integration run. No warp, invulnerability, direct damage or save writes.
-        bool testing,east,trial,charged,chargedHit;
+        bool testing,east,trial,charged,chargedHit,pressHit,pulseTurned;
         readonly HashSet<string> shots=new();
         string capturePath,frame;
         float runtime,progressTime,reportTime;
@@ -27,7 +27,7 @@ namespace CyberVeil.Colossus
             foreach(var sample in soundSamples)peak=Mathf.Max(peak,Mathf.Abs(sample));
         }
         void Profile(){
-            Debug.Log($"QA perfect blinks {perfectBlinks}, ripostes {counterHits}");
+            Debug.Log($"QA perfect blinks {perfectBlinks}, ripostes {counterHits}, press restored {vented}, press damage {pressHit}, pulse returned {pulseTurned}");
             frameTimes.Sort();
             int n=frameTimes.Count;
             if(n==0)return;
@@ -40,6 +40,9 @@ namespace CyberVeil.Colossus
         };
         TrialMix trialMix;
         void InitPilot(){
+            if(!IsPerfectBlink(.16f,0,3.99f,2)||IsPerfectBlink(.1f,.07f,1,2)||
+                IsPerfectBlink(.1f,0,4,2)||IsPerfectBlink(0,0,0,2))
+                throw new System.InvalidOperationException("Perfect Blink boundary check failed");
             if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-cvMix")>=0)
                 trialMix=eye.gameObject.AddComponent<TrialMix>();
             east=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-cvEast")>=0;
@@ -122,7 +125,8 @@ namespace CyberVeil.Colossus
                     if(elapsed>.45f)Snap("13_End");
                     if(elapsed>1.45f){
                         Profile();
-                        bool pass=(trial||counterHits>0)&&gardenStep==4&&gardenChoice==Treatment&&gateFired&&hitCount>0&&
+                        bool pass=(trial?pressHit&&!vented:vented&&!pressHit&&counterHits>0)&&(!east||pulseTurned)&&
+                            gardenStep==4&&gardenChoice==Treatment&&gateFired&&hitCount>0&&
                             (gardenChoice!=1||!mercyReady)&&resoundingHits>0&&shots.Contains("27_Choice")&&shots.Contains("29_VesperArrival")&&Names==3&&finished&&found[0]&&found[1]&&!city.Closed(3)&&spare!=east&&
                             !city.Closed(0)&&!city.Closed(1)&&!city.Closed(2)&&shots.Contains("14_Bond")&&
                             (!trial||chargedHit&&retries==1&&shots.Contains("15_Fallen")&&shots.Contains("23_Crush"));
@@ -141,7 +145,10 @@ namespace CyberVeil.Colossus
                 // Remain in danger to verify player death and the last refuge without editing HP.
                 return default;
             }
-            if(counterFlash>0)Snap("32_Riposte");
+            if(pressure>.32f&&pressure<.67f)Snap("33_Press");
+            if(pressure>=PressAt&&pressure<1.1f)Snap("34_Impact");
+            if(pressure>1.47f&&pressure<2.8f)Snap("35_Breath");
+            if(counterFlash>0&&counterFlash<.19f)Snap("32_Riposte");
             else if(counterTime>0&&dash<.13f)Snap("31_Perfect");
             if(pos.z> -16&&step==1)Snap("02_Nave");
             if(step==1&&swing>.46f)Snap("03_Slash");
@@ -181,6 +188,15 @@ namespace CyberVeil.Colossus
             }
             if(step==(east?16:7)&&pos.z>22&&city.Closed(0))input.phantom=true;
             if(step==(east?7:16)&&pos.z>22&&city.Closed(1))input.gravity=true;
+            if(pressure>0&&pressure<PressAt&&step==(east?8:17)){
+                yaw=Mathf.LerpAngle(yaw,0,dt*9);
+                return new Intent{walk=Vector3.forward,run=true,dodge=!trial&&PressThreat(0)&&pressure>PressAt-.12f};
+            }
+            if(east&&ward&&!pulseTurned){
+                if(pulse<.12f&&pulse>0)return new Intent{walk=Vector3.right,dodge=true};
+                return default;
+            }
+            if(pulseTurned&&counterTime>0)Snap("36_Reversal");
             var foe=Closest(awakeBoss?30:10.5f);
             if(step==10&&gardenStep<4&&foe==null){
                 if(gardenStep==3&&runtime-progressTime<1.23f){

@@ -20,6 +20,7 @@ namespace CyberVeil.Colossus
         bool InDanger(float queued)
         {
             if(invincible>0||hp<=0)return false;
+            if(PressThreat(queued))return true;
             if(ward&&!mercyReady&&IsPerfectBlink(pulse,queued,(pos-mark).sqrMagnitude,3.5f))return true;
             foreach(var e in foes){
                 if(Available(e)&&IsPerfectBlink(e.wind,queued,(pos-e.center).sqrMagnitude,e.radius))
@@ -32,7 +33,9 @@ namespace CyberVeil.Colossus
         {
             // One answer per Blink, even when multiple windups overlap.
             ResetCounter();
-            if(!InDanger(Max(0,DodgeQueue-dodgeBuffer)))return;
+            float queued=Max(0,DodgeQueue-dodgeBuffer);
+            if(!InDanger(queued))return;
+            AnswerPulse(queued);
             perfectBlinks++;
             counterTime=CounterWindow;
             LeaveEcho();

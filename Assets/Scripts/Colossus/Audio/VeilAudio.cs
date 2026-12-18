@@ -9,9 +9,9 @@ namespace CyberVeil.Colossus
         private static readonly string[] Stems = { "Vault", "Glass", "Choir", "March", "Furnace" };
         private static readonly string[] Effects = {
             "step", "swing", "heavy", "charge", "blink", "hit", "hurt", "kill", "windup",
-            "slam", "phantom", "gravity", "surge", "interact", "reveal", "secret", "death", "win", "ui"
+            "heartbeat", "press", "slam", "phantom", "gravity", "surge", "interact", "reveal", "secret", "death", "win", "ui"
         };
-        //                  Air   Bells   Voices  Rhythm   Bass
+        //                  Air   Reeds   Voices  Rhythm   Bass
         private static readonly float[,] Score = {
             { .65f, .72f, .60f, .00f, .08f }, // title
             { .85f, .40f, .19f, .00f, .20f }, // cathedral
@@ -31,7 +31,7 @@ namespace CyberVeil.Colossus
         private readonly AudioSource[] music = new AudioSource[Stems.Length];
         // Keep dedicated lanes for cues that should survive multi-target attacks.
         private const int Warning = 0, Story = 1, Feet = 2, Charge = 3, SurgeStart = 4, SurgeBed = 5;
-        private const int FirstPooled = 6, VoiceCount = 22;
+        private const int Press = 6, Heart = 7, FirstPooled = 8, VoiceCount = 24;
         private readonly AudioSource[] voices = new AudioSource[VoiceCount];
         private readonly float[] trims = new float[VoiceCount];
         private readonly Effect[] impacts = new Effect[3];
@@ -151,6 +151,21 @@ namespace CyberVeil.Colossus
             }
         }
 
+        public void Beat(float strength)
+        {
+            if (ready && level > 0 && strength > 0) Play(effects["heartbeat"], gain:strength, lane:Heart);
+        }
+
+        public void StopPress()
+        {
+            if (ready) voices[Press].Stop();
+        }
+
+        public void SyncPress(bool running)
+        {
+            if (ready) voices[Press].pitch = running ? Time.timeScale : 0;
+        }
+
         public void SetSurge(bool enabled)
         {
             if (!enabled) surged = false;
@@ -252,6 +267,7 @@ namespace CyberVeil.Colossus
                 case "heavy": Attack(2, 1, .258f); break;
                 case "blink": Play(fx, Range(.97f, 1.05f), offset:.09f); break;
                 case "hurt": Play(fx, Range(.89f, 1.02f), offset:.064f); break;
+                case "press": Play(fx, gain:1.18f, lane:Press); break;
                 case "windup": Play(fx, .98f, lane:Warning); break;
                 case "slam": Play(fx, .91f, offset:.073f); break;
                 case "mushroom": Play(fx, Range(.94f,1.08f), offset:.33f); break;

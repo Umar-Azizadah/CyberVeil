@@ -271,11 +271,12 @@ namespace CyberVeil.Colossus
             fx.Wave(e.p,16,amber,1.2f,.36f);Say("The guard falls. Only your hand stands between two beats.",6);
             Camp(5);
         }
-        void Hurt(Foe e){
+        void Hurt(Foe e)=>Wound(e==boss?e.angry?28:23:e.kind==2?19:11,(pos-e.p).normalized);
+        void Wound(float amount,Vector3 direction){
             if(invincible>0||hp<=0)return;
             ResetCounter();
-            hp-=e==boss?e.angry?28:23:e.kind==2?19:11;
-            invincible=.77f;hurt=.36f;stun=.17f;knock=(pos-e.p).normalized*18;
+            hp-=amount;
+            invincible=.77f;hurt=.36f;stun=.17f;knock=direction*18;
             charge=buffer=0;swing=-1;shake=.23f;music.Cue("hurt");fx.Spray(pos+up,fire);
             if(hp<=0){hp=0;fallen=0;SetPage(Page.Dead);music.Cue("death");}
         }

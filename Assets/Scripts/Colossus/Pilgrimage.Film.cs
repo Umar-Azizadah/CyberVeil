@@ -28,7 +28,7 @@ namespace CyberVeil.Colossus
                 yield return end;
                 bool shot=runtime<8.7f || runtime>=10&&runtime<16 ||
                     page==Page.Triage || InGarden&&page==Page.Run ||
-                    runtime>=42&&runtime<46 || step>=19&&runtime<68 || awakeBoss&&runtime>=70&&runtime<76;
+                    pressure>0 || counterFlash>0 || runtime>=42&&runtime<46 || step>=19&&runtime<68 || awakeBoss&&runtime>=70&&runtime<76;
                 if(!shot){next=runtime;continue;}
                 if(runtime<next)continue;
                 next=Mathf.Max(runtime-.02f,next)+1f/fps;
