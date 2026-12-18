@@ -80,7 +80,7 @@ namespace CyberVeil.Colossus
         }
         void Decide(int choice){
             if(page!=Page.Triage||elapsed<.36f)return;
-            justAnswered=true;SetPage(Page.Run);pan=zero;hint="";
+            SetPage(Page.Run);pan=zero;hint="";
             if(choice==0){Say("The mender takes up its work again.");return;}
             gardenChoice=choice;decidedAt=clock;
             mercyReady=choice==1;

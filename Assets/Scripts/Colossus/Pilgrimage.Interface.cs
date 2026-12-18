@@ -16,16 +16,35 @@ namespace CyberVeil.Colossus
         void InitType(){serif=Resources.Load<Font>("Cinzel");sans=Resources.Load<Font>("Rajdhani");}
         string Key(string keyboard,string gamepad)=>pad?gamepad:keyboard;
         string Interact(string s)=>Key("E","Y")+"     "+s;
+        void SelectPrompts(Gamepad gp){
+            // Legacy anyKeyDown also fires on joystick buttons.
+            if(gp==null||Keyboard.current?.anyKey.wasPressedThisFrame==true||
+               Input.GetMouseButtonDown(0)||Input.GetMouseButtonDown(1)||Input.GetMouseButtonDown(2))pad=false;
+            if(gp!=null&&(gp.leftStick.ReadValue().sqrMagnitude>.05f||gp.rightStick.ReadValue().sqrMagnitude>.05f||
+               gp.buttonSouth.wasPressedThisFrame||gp.buttonEast.wasPressedThisFrame||
+               gp.buttonNorth.wasPressedThisFrame||gp.buttonWest.wasPressedThisFrame||
+               gp.startButton.wasPressedThisFrame||gp.selectButton.wasPressedThisFrame||
+               gp.leftShoulder.wasPressedThisFrame||gp.rightShoulder.wasPressedThisFrame||
+               gp.leftTrigger.wasPressedThisFrame||gp.rightTrigger.wasPressedThisFrame||
+               gp.rightStickButton.wasPressedThisFrame||gp.dpad.ReadValue().sqrMagnitude>.05f))pad=true;
+        }
+        bool replaceRun;
         void Menus(){
             var gp=Gamepad.current;
             bool ok=Input.GetKeyDown(KeyCode.Return)||gp!=null&&gp.buttonSouth.wasPressedThisFrame;
             bool back=Input.GetKeyDown(KeyCode.Escape)||gp!=null&&gp.startButton.wasPressedThisFrame;
             bool map=Input.GetKeyDown(KeyCode.Tab)||gp!=null&&gp.selectButton.wasPressedThisFrame;
-            if(gp!=null&&(gp.buttonSouth.wasPressedThisFrame||gp.startButton.wasPressedThisFrame||gp.selectButton.wasPressedThisFrame))pad=true;
+            SelectPrompts(gp);
             if(page==Page.Triage){ChooseTreatment(gp,back);return;}
             if(page==Page.Title){
-                if(ok)Begin(HasSave);else if(Input.GetKeyDown(KeyCode.N))Begin(false);
-                else if(back)Quit();
+                if(replaceRun){
+                    if(back||gp!=null&&gp.buttonEast.wasPressedThisFrame)replaceRun=false;
+                    else if(ok){replaceRun=false;Begin(false);}
+                }else if(ok)Begin(HasSave);
+                else if(Input.GetKeyDown(KeyCode.N)||gp!=null&&gp.buttonWest.wasPressedThisFrame){
+                    if(HasSave)replaceRun=true;
+                    else Begin(false);
+                }else if(Input.GetKeyDown(KeyCode.Escape))Quit();
             }else if(page==Page.Pause){
                 if(back||ok)ResumeGame();
                 else if(Input.GetKeyDown(KeyCode.Z))Respawn();
@@ -43,7 +62,12 @@ namespace CyberVeil.Colossus
             }else if(page==Page.End&&elapsed>1&&ok)Restart();
         }
         void ResumeGame(){
-            PlayerPrefs.SetFloat(SaveKey+"volume",volume);PlayerPrefs.SetFloat(SaveKey+"look",sensitivity);PlayerPrefs.Save();SetPage(Page.Run);
+            if(!testing){
+                PlayerPrefs.SetFloat(SaveKey+"volume",volume);
+                PlayerPrefs.SetFloat(SaveKey+"look",sensitivity);
+                PlayerPrefs.Save();
+            }
+            SetPage(Page.Run);
         }
         void Quit(){
             #if UNITY_EDITOR
@@ -326,13 +350,21 @@ namespace CyberVeil.Colossus
                 GUI.DrawTexture(new Rect(x-65,12,570,380),archive.title,ScaleMode.ScaleToFit);
                 Label("A dying god. A city asleep on his shoulders.",x,324,614,22,dim);
                 Box(x,359,85,1,Fade(gold,.78f));Gem(x+91,359,4,gold);
-                var original=small.font;
-                if(archive.lettering)small.font=archive.lettering;
-                if(Button(HasSave?"Continue":"Enter",x,427,254))Begin(HasSave);
-                if(HasSave&&Button("New pilgrimage",x,485,254))Begin(false);
-                if(Button("Leave",x,HasSave?543:485,254))Quit();
-                small.font=original;
-                Label(Key("Enter    Begin       /       Esc    Leave","A    Begin"),x,664,500,18,dim);
+                if(replaceRun){
+                    Label("Replace your saved pilgrimage?",x,411,620,25,paper,true);
+                    Label("Your refuge, powers and choices will be lost.",x,455,590,21,dim);
+                    if(Button(Key("Esc    Keep save","B    Keep save"),x,518))replaceRun=false;
+                    if(Button(Key("Enter    Start over","A    Start over"),x,577)){replaceRun=false;Begin(false);}
+                }else{
+                    var original=small.font;
+                    if(archive.lettering)small.font=archive.lettering;
+                    if(Button(HasSave?"Continue":"Enter",x,427,254))Begin(HasSave);
+                    if(HasSave&&Button("New pilgrimage",x,485,254))replaceRun=true;
+                    if(Button("Leave",x,HasSave?543:485,254))Quit();
+                    small.font=original;
+                    Label(HasSave?Key("Enter    Continue       /       N    New","A    Continue       /       X    New"):
+                        Key("Enter    Begin       /       Esc    Leave","A    Begin"),x,664,500,18,dim);
+                }
             }else if(page==Page.Run)ShowHUD();
             else if(page==Page.Map)ShowMap();
             else if(page==Page.Triage)DrawTreatment();

@@ -38,7 +38,7 @@ namespace CyberVeil.Colossus
         const string SaveKey="CyberVeil.Heart.v1.";
         int Names=>(found[2]?1:0)+(found[3]?1:0)+(found[4]?1:0);
         float MaxHealth=>100+Names*15;
-        bool HasSave=>!testing&&PlayerPrefs.HasKey(SaveKey+"checkpoint");
+        bool HasSave=>padProbe!=null||!testing&&PlayerPrefs.HasKey(SaveKey+"checkpoint");
         static Vector3 At(float x,float z)=>new Vector3(x,0,z);
         static readonly Vector3[] camps={At(0,-18),At(-32,18),At(32,18),At(0,43),At(0,87),At(0,110)};
         static readonly string[] areas={"","The Hollow Nave","Orchard of Glass","The Red Lung","The Spinal Walk","Chamber of the Last Beat","The Forgotten Garden"};
@@ -75,6 +75,8 @@ namespace CyberVeil.Colossus
             o.transform.position=city.Surface(where);var rig=o.AddComponent<BodyRig>();rig.Init(kind,lit,unlit);return rig;
         }
         void SetPage(Page p){
+            // A menu confirm and Blink share a button. Consume the whole transition frame.
+            if(p==Page.Run&&page!=Page.Run)justAnswered=true;
             page=p;elapsed=0;
             if(testing)return;
             Cursor.lockState=p==Page.Run?CursorLockMode.Locked:CursorLockMode.None;
@@ -85,6 +87,7 @@ namespace CyberVeil.Colossus
         }
         void OnDestroy(){
             if(curtain)Destroy(curtain);
+            ReleasePad();
             DisposeCounter();lung?.Dispose();
             chancel?.Dispose();wayside?.Dispose();garden?.Dispose();strideScene?.Dispose();
             if(!testing){Cursor.lockState=CursorLockMode.None;Cursor.visible=true;}
@@ -106,7 +109,7 @@ namespace CyberVeil.Colossus
             PlayerPrefs.Save();
         }
         void Begin(bool resume){
-            if(resume){
+            if(resume&&!testing){
                 gardenChoice=Clamp(PlayerPrefs.GetInt(SaveKey+"garden",0),0,2);
                 int flags=PlayerPrefs.GetInt(SaveKey+"relics"),g=PlayerPrefs.GetInt(SaveKey+"seals"),k=PlayerPrefs.GetInt(SaveKey+"fallen");
                 checkpointIndex=Clamp(PlayerPrefs.GetInt(SaveKey+"checkpoint"),0,camps.Length-1);
@@ -149,12 +152,12 @@ namespace CyberVeil.Colossus
             float dt=Min(Time.deltaTime,.05f);
             elapsed+=raw;
             justAnswered=false;
-            if(testing)Monitor(raw);
-            if(!testing)Menus();
+            if(testing&&padProbe==null)Monitor(raw);
+            else Menus();
             fx.Clear();
             if(page==Page.Run&&!justAnswered){
                 clock+=dt;notice-=dt;areaTime-=dt;
-                var input=testing?Pilot(dt):arrival>0?default:ReadInput(dt);
+                var input=testing&&padProbe==null?Pilot(dt):arrival>0?default:ReadInput(dt);
                 if(arrival<=0)PlayerStep(input,dt);
                 else{invincible=.4f;stride=0;swing=-1;charge=0;}
                 // Includes dash and hit reactions, which return early from PlayerStep.
@@ -164,6 +167,7 @@ namespace CyberVeil.Colossus
                 if(page==Page.Run)Explore(input);
             }else if(page==Page.Dead)fallen=Min(1,fallen+dt);
             else if(page==Page.Title||page==Page.End||page==Page.Choice)clock+=dt;
+            if(padProbe!=null)CheckPad(raw);
             knight.transform.position=city.Surface(pos);
             effects.Surge(surge>0&&hp>0);
             music.SetSurge(surge>0&&hp>0);

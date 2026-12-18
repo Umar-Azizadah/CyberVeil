@@ -49,6 +49,8 @@ namespace CyberVeil.Colossus
             trial=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-cvTrial")>=0;
             capturePath=Path.GetFullPath(Path.Combine(Application.dataPath,"..",Application.isEditor?"Build":"..","CampaignQA",System.DateTime.Now.ToString("yyyyMMdd-HHmmss")));
             Directory.CreateDirectory(capturePath);Debug.Log("QA   "+capturePath);
+            if(!Application.isEditor&&System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-cvPad")>=0)
+                padProbe=UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.Gamepad>();
             #if UNITY_EDITOR
             if(UnityEditor.SessionState.GetBool("CyberVeil.Film",false)){
                 UnityEditor.SessionState.EraseBool("CyberVeil.Film");
@@ -94,11 +96,11 @@ namespace CyberVeil.Colossus
         }
         void Monitor(float raw){
             runtime+=raw;Measure();
-            if(runtime>reportTime){
-                Debug.Log($"QA {runtime:F1}s  {page}  waypoint {step}  {pos}  health {hp}  names {Names}  boss {boss.hp}  fps {Time.frameCount/Time.realtimeSinceStartup:F1}");
             if(awakeBoss&&pos.z<90.99f){
                 Debug.LogError("QA escaped Vesper's arena");FinishTest(4);return;
             }
+            if(runtime>reportTime){
+                Debug.Log($"QA {runtime:F1}s  {page}  waypoint {step}  {pos}  health {hp}  names {Names}  boss {boss.hp}  fps {Time.frameCount/Time.realtimeSinceStartup:F1}");
                 reportTime=runtime+4;
             }
             if(runtime>190||retries>2||runtime-progressTime>45){Debug.LogError("QA failed to progress");Snap("Stuck");FinishTest(2);return;}

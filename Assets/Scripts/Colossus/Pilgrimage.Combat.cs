@@ -91,10 +91,10 @@ namespace CyberVeil.Colossus
             var gp=Gamepad.current;
             Vector2 axis=new Vector2(Input.GetAxisRaw("Horizontal"),Input.GetAxisRaw("Vertical"));
             var look=new Vector2(Input.GetAxisRaw("Mouse X"),Input.GetAxisRaw("Mouse Y"));
-            if(look.sqrMagnitude>.001f||Input.anyKeyDown)pad=false;
-            if(gp!=null){
-                if(gp.leftStick.ReadValue().sqrMagnitude>.05f||gp.rightStick.ReadValue().sqrMagnitude>.05f||gp.buttonWest.isPressed)pad=true;
-                if(pad){axis=gp.leftStick.ReadValue();look=gp.rightStick.ReadValue()*dt*76;}
+            if(look.sqrMagnitude>.001f)pad=false;
+            if(gp!=null&&pad){
+                axis=gp.leftStick.ReadValue();
+                look=gp.rightStick.ReadValue()*dt*76;
             }
             if(locked==null){yaw+=look.x*sensitivity;pitch=Clamp(pitch-look.y*sensitivity,-8,59);}
             var cmd=new Intent{walk=Quaternion.Euler(0,yaw,0)*ClampMagnitude(At(axis.x,axis.y),1),
