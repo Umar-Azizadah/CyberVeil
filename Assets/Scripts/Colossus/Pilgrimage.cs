@@ -157,6 +157,8 @@ namespace CyberVeil.Colossus
                 var input=testing?Pilot(dt):arrival>0?default:ReadInput(dt);
                 if(arrival<=0)PlayerStep(input,dt);
                 else{invincible=.4f;stride=0;swing=-1;charge=0;}
+                // Includes dash and hit reactions, which return early from PlayerStep.
+                if(awakeBoss&&pos.z<91)pos.z=91;
                 if(page==Page.Run)TickPress(dt);
                 if(page==Page.Run)EnemyStep(dt);
                 if(page==Page.Run)Explore(input);
@@ -183,7 +185,9 @@ namespace CyberVeil.Colossus
             chancel.Tick(pos,clock,contraction,oxygen);DrawPress();
             UpdateContacts();
             effects.Tick(effectsDelta);
-            effects.TrackKnight(page==Page.Run&&awakeBoss&&!ward&&arrival<=0&&boss.hp>0,boss.p);
+            bool jaws=pressure>=.78f&&pressure<1.92f&&(pos-LungPress.Center).sqrMagnitude<36;
+            bool duel=awakeBoss&&!ward&&arrival<=0&&boss.hp>0;
+            effects.TrackKnight(page==Page.Run&&(jaws||duel),jaws?LungPress.Center:boss.p);
             fx.Render(effectsDelta,clock,pos);
             music.Mix(page==Page.Title?0:page==Page.End?5:awakeBoss?4:revealed?3:InGarden||pos.x< -15?2:1,engaged,hp/MaxHealth,
                 volume*(page==Page.Pause?.5f:1));

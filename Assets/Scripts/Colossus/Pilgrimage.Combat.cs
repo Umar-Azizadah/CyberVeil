@@ -249,7 +249,6 @@ namespace CyberVeil.Colossus
                 if(swing>=1)swing=-1;
             }
             if(surge>0)fx.SurgeEmbers(pos+up,dt);
-            if(awakeBoss&&pos.z<91)pos.z=91;
         }
         void Feed(float value){if(surge<=0)gauge=Min(100,gauge+value*(gardenChoice==2?1.5f:1));}
         void Damage(Foe e,float amount,Color color,Vector3 impulse,bool crush){

@@ -96,6 +96,9 @@ namespace CyberVeil.Colossus
             runtime+=raw;Measure();
             if(runtime>reportTime){
                 Debug.Log($"QA {runtime:F1}s  {page}  waypoint {step}  {pos}  health {hp}  names {Names}  boss {boss.hp}  fps {Time.frameCount/Time.realtimeSinceStartup:F1}");
+            if(awakeBoss&&pos.z<90.99f){
+                Debug.LogError("QA escaped Vesper's arena");FinishTest(4);return;
+            }
                 reportTime=runtime+4;
             }
             if(runtime>190||retries>2||runtime-progressTime>45){Debug.LogError("QA failed to progress");Snap("Stuck");FinishTest(2);return;}
