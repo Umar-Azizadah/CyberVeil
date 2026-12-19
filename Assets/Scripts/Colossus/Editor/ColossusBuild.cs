@@ -33,7 +33,7 @@ namespace CyberVeil.Colossus.Editor
             var lit = RequireShader("Universal Render Pipeline/Lit");
             var unlit = RequireShader("Universal Render Pipeline/Unlit");
             var sky = RequireShader("CyberVeil/Firmament");
-            var surface = RequireShader("CyberVeil/Aureon");
+            var surface = RequireShader("CyberVeil/Veymar");
 
             var previous = SceneManager.GetActiveScene();
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
@@ -67,7 +67,7 @@ namespace CyberVeil.Colossus.Editor
                 throw new BuildFailedException("Wait for Edit Mode and compilation to finish before building.");
             MakeScene();
             RequireShader("CyberVeil/Firmament");
-            RequireShader("CyberVeil/Aureon");
+            RequireShader("CyberVeil/Veymar");
             if (!Resources.Load<UnityEngine.Rendering.VolumeProfile>("HeartAtmosphere"))
                 throw new BuildFailedException("The HeartAtmosphere volume profile is missing.");
             Directory.CreateDirectory(Output);

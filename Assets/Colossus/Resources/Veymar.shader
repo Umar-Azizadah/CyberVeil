@@ -1,4 +1,4 @@
-Shader "CyberVeil/Aureon" {
+Shader "CyberVeil/Veymar" {
 Properties{_BaseMap("Weathering",2D)="white"{}}
 SubShader{
 Tags{"RenderPipeline"="UniversalPipeline" "RenderType"="Opaque" "Queue"="Geometry"}

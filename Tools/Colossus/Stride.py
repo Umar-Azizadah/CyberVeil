@@ -1,4 +1,4 @@
-"""Aureon's left gauntlet. Blender 5.2, factory startup. Uses only authored geometry.
+"""Veymar's left gauntlet. Blender 5.2, factory startup. Uses only authored geometry.
 Run blender --background --factory-startup --python-exit-code 1 --python Tools/Colossus/Stride.py
 Each part pivots at the bearing below it. Local Y points toward the fingertips.
 """

@@ -46,11 +46,11 @@ namespace CyberVeil.Colossus
                     (key=="Boulder" && (At(-16.31f,27.14f)||At(-21.07f,31.72f))) ||
                     (key=="Lung" && At(-18,34))) f.gameObject.SetActive(false);
             }
-            marrow = MaterialFor(Resources.Load<Shader>("Aureon"),"Stem and vein",Color.white);
+            marrow = MaterialFor(Resources.Load<Shader>("Veymar"),"Stem and vein",Color.white);
             metal = MaterialFor(lit,"Torn silver",new Color(.64f,.55f,.73f));
             metal.SetFloat("_Metallic",.65f);
             metal.SetFloat("_Smoothness",.61f);
-            blood = MaterialFor(unlit,"Aureon's sap",new Color(3,.03f,.37f));
+            blood = MaterialFor(unlit,"Veymar's sap",new Color(3,.03f,.37f));
             Graft(floor);
             Backdrop();
 

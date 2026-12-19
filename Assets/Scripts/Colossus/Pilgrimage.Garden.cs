@@ -107,7 +107,7 @@ namespace CyberVeil.Colossus
             float x=width*.064f;
             Label("F O R G O T T E N    G A R D E N",x,124,540,17,gold);
             Label("A stitch in the dark",x,183,625,40,paper,true);
-            Label("The red creatures are Aureon’s immune system.",x,250,635,23,paper);
+            Label("The red creatures are Veymar’s immune system.",x,250,635,23,paper);
             Label("You saw enemies. They saw an open wound.",x,284,635,22,dim);
             if(Button(Key("E","Y")+"     Give life",x,366,296))Decide(1);
             Label("Give up to 20 life. The mender shields you from Vesper’s first pulse.",x,409,690,19,gold);

@@ -1,4 +1,4 @@
-"""CyberVeil • The organs of Aureon. Blender 5.2, no add-ons or external inputs.
+"""CyberVeil • The organs of Veymar. Blender 5.2, no add-ons or external inputs.
 
 blender --background --factory-startup --python-exit-code 1 --python Tools/Colossus/Forge.py
 Optional arguments after -- are the names of individual models to regenerate.

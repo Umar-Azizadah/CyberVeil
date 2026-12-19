@@ -1,10 +1,10 @@
 # CyberVeil
 
-Aureon is dying. His sleeping city has one night left. Cross the chambers inside the mechanical god, steal two powers from the corruption and decide who carries the city into morning.
+Veymar is dying. His sleeping city has one night left. Cross the chambers inside the mechanical god, steal two powers from the corruption and decide who carries the city into morning.
 
 ## Play on Windows x64
 
-Extract the entire folder and launch CyberVeil.exe. Keep the data folder and supporting files beside it. Progress is saved locally when you claim a relic, recover a name, open a seal, reach a refuge or defeat Vesper. Choose **New pilgrimage** with N or controller X. If you have a save, confirm with Enter or A to start over. Esc or B keeps your existing progress. Finishing the story closes that run.
+Extract the entire folder and launch CyberVeil.exe. Keep the data folder and supporting files beside it. Progress is saved locally when you claim a relic, recover a memory, open a seal, reach a refuge or defeat Vesper. Choose **New pilgrimage** with N or controller X. If you have a save, confirm with Enter or A to start over. Esc or B keeps your existing progress. Finishing the story closes that run.
 
 | Action | Keyboard and mouse | Xbox-style controller |
 |---|---|---|
@@ -14,7 +14,7 @@ Extract the entire folder and launch CyberVeil.exe. Keep the data folder and sup
 | Heavy strike | Hold and release right mouse | Right trigger |
 | Dash through danger | Space | A |
 | Lock or release | F or middle mouse | Press right stick |
-| Claim a relic or name | E | Y |
+| Claim a relic or memory | E | Y |
 | Phantom, Gravity | Q, R | Left and right bumpers |
 | Veil Surge | X | B |
 | Map, pause | Tab, Esc | View, Start |
@@ -26,7 +26,7 @@ A red silhouette means your axes connected. The first two cuts sweep in opposite
 
 **Perfect Blink** rewards timing. Stay inside a red attack ring and Blink just as the rings meet. A blue echo marks the dodge. Press Slash as you reappear to cut back with both axes. You have 1.45 seconds to start one empowered strike. A miss spends it. You can also release a charged strike in that window.
 
-The western orchard holds Phantom. The eastern lung holds Gravity. Defeat each chamber's keepers and approach its shrine. Use the matching power at the seal beyond it. The upper crossing opens a shortcut to the nave. Recovering names increases your life. Attack to fill the Veil gauge and spend it on Surge to restore health and strengthen your cuts. A red ring marks a coming strike. Dash as the rings meet.
+The western orchard holds Phantom. The eastern lung holds Gravity. Defeat each chamber's keepers and approach its shrine. Use the matching power at the seal beyond it. The upper crossing opens a shortcut to the nave. Recovering memories increases your life. Attack to fill the Veil gauge and spend it on Surge to restore health and strengthen your cuts. A red ring marks a coming strike. Dash as the rings meet.
 
 A violet mark under an enemy's health shows a fracture. Hit the group with Gravity, then cross it with Phantom or release a heavy before the mark fades. A combo finisher also works. Each fracture breaks once.
 
@@ -38,19 +38,19 @@ After the upper shortcut opens, follow the small red mender into the west wall o
 
 ## Development
 
-Open `Assets/Scenes/CyberVeil_Heart.unity` by itself in Unity 6000.7.0f1. Select **CyberVeil → Heart → Frame the entrance** to look out of the service tunnel in Scene view. Expand **Aureon / the walking city** in the Hierarchy to select individual environment pieces. Double-click an object or select it and press F to frame it. Press Play for the characters, encounters, camera, interface and moving machinery. Play Mode also applies the final lighting, terrain edges, service pipes and skyline. The Game view shows their combined appearance.
+Open `Assets/Scenes/CyberVeil_Heart.unity` by itself in Unity 6000.7.0f1. Select **CyberVeil → Heart → Frame the entrance** to look out of the service tunnel in Scene view. Expand **Veymar / the walking city** in the Hierarchy to select individual environment pieces. Double-click an object or select it and press F to frame it. Press Play for the characters, encounters, camera, interface and moving machinery. Play Mode also applies the final lighting, terrain edges, service pipes and skyline. The Game view shows their combined appearance.
 
 Play Mode uses the saved environment. Ordinary scenery can be moved and saved in Edit Mode. Keep the `HeartLayout` bindings, its shared `Assets/Colossus/HeartGeometry.asset` and the `CyberVeil` object intact. Gate discs, the height map, paths, shrine positions and encounter triggers work together. Moving a visual wall alone leaves the movement boundaries in place. The `Materialize environment` command is for an empty Heart scene with only its campaign component. It refuses to replace an existing layout.
 
 **CyberVeil → Heart → Build Windows x64** builds only the Heart scene to `Build/Heart-Restored` with Mono and restores the previous scripting backend. The original scene list is separate.
 
-The lung press, Garden and Aureon's articulated hand appear in Play Mode. They reuse the saved terrain and existing scene composition. The scene and several recovered resources stay in the owner's local backup. A clean Git checkout alone cannot recreate this Windows build. See `docs/Heart-Progress.md` in the source project.
+The lung press, Garden and Veymar's articulated hand appear in Play Mode. They reuse the saved terrain and existing scene composition. The scene and several recovered resources stay in the owner's local backup. A clean Git checkout alone cannot recreate this Windows build. See `docs/Heart-Progress.md` in the source project.
 
 Use `-cvTest -cvImpact` for the opening three cuts or add `-cvTrial` for a charged release. Add `-cvThirty` to cap the review at 30 fps. Add `-cvReel` to save camera JPEGs named by elapsed listener milliseconds and a matching Combat.wav. Recording adds frame time. Keep these short checks separate from the full campaign logs.
 
 Use `-batchmode -cvTest -cvPad` for an unattended Windows input smoke test. A hidden window launched without batch mode can lose the first virtual button press. This creates a virtual controller and a simulated Continue slot, cancels a new game, resumes from the map and pause menu and checks that only a deliberate Blink spends its cooldown. Keep its log separate from the campaign runs.
 
-The Windows player accepts -cvTest for an unattended route through both chambers, all three names, the spine, the guardian and the first ending. Add -cvEast to reverse the chamber order and select the second ending. Add -cvTrial to exercise a charged attack and deliberately fall to Vesper once before retrying. The normal route heals the keeper, the eastern route absorbs and attempts the heart pulse reversal, and the retry trial walks away. The first two routes use Perfect Blink to stabilize the lung. The retry trial takes a direct hit from the press. Add -cvMix to capture up to 17 seconds of the listener's game audio to Combat.wav for local review. The test ignores human input, skips save reads and writes, captures camera frames without the HUD in a timestamped CampaignQA folder one level above the player directory, logs the result, and exits. Run from a writable location. Use a separate `Build/Test-*.log` for each route. After all three players have closed, `python Tools/Colossus/package_player.py --all-routes` checks the logs through shutdown and verifies the Windows archive.
+The Windows player accepts -cvTest for an unattended route through both chambers, all three memories, the spine, the guardian and the first ending. Add -cvEast to reverse the chamber order and select the second ending. Add -cvTrial to exercise a charged attack and deliberately fall to Vesper once before retrying. The normal route heals the keeper, the eastern route absorbs and attempts the heart pulse reversal, and the retry trial walks away. The first two routes use Perfect Blink to stabilize the lung. The retry trial takes a direct hit from the press. Add -cvMix to capture up to 17 seconds of the listener's game audio to Combat.wav for local review. The test ignores human input, skips save reads and writes, captures camera frames without the HUD in a timestamped CampaignQA folder one level above the player directory, logs the result, and exits. Run from a writable location. Use a separate `Build/Test-*.log` for each route. After all three players have closed, `python Tools/Colossus/package_player.py --all-routes` checks the logs through shutdown and verifies the Windows archive.
 
 ## Credits and licenses
 

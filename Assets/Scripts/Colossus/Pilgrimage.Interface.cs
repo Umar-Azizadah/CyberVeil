@@ -301,7 +301,7 @@ namespace CyberVeil.Colossus
             Gem(X(pos.x),Z(pos.z),18,Fade(aqua,.42f+.18f*Sin(Time.unscaledTime*4)));
             Gem(X(pos.x),Z(pos.z),10,paper);
             Box(x-38,88,1,540,Fade(dim,.31f));
-            Label("Aureon",x,115,365,39,paper,true);
+            Label("Veymar",x,115,365,39,paper,true);
             int mapSize=width<1100?17:20;
             Label(areas[district],x,178,410,mapSize+1,gold,true);
             Label(Task(),x,210,450,mapSize,paper);
@@ -310,7 +310,7 @@ namespace CyberVeil.Colossus
             Label(Key("West    /    Phantom   ·   Q","West    /    Phantom   ·   LB"),x,344,365,19,aqua);
             Label(Key("East    /    Gravity   ·   R","East    /    Gravity   ·   RB"),x,375,365,19,purple);
             if(!city.Closed(2))Label("Garden    /    West of the shortcut",x,406,400,19,dim);
-            Label("Names recovered     "+Names+" / 3",x,476,365,21,paper);
+            Label("Memories found     "+Names+" / 3",x,476,365,21,paper);
             if(gardenChoice!=0)Label(Oath(),x,509,390,19,gardenChoice==2?rose:aqua);
             if(Button(Key("Tab     Return","View     Return"),x,603,240))SetPage(Page.Run);
         }
@@ -391,17 +391,17 @@ namespace CyberVeil.Colossus
                 if(elapsed>.6f&&Button(Key("Z    Rise again","A    Rise again"),width/2-150,444))Respawn();
             }else if(page==Page.Choice){
                 Shade();Label("One beat left",x,191,675,54,paper,true);
-                Label("The city needs a new heart. Aureon needs rest.",x,277,678,23,gold);
+                Label("The city needs a new heart. Veymar needs rest.",x,277,678,23,gold);
                 Label("Whose life will sustain the heart?",x,318,680,22,paper);
-                if(Button(Key("E","Y")+"     Give him yours",x,421,335))End(true);
-                if(Button(Key("X","B")+"     Take his place",x,483,335))End(false);
+                if(Button(Key("E","Y")+"     Save Veymar",x,421,335))End(true);
+                if(Button(Key("X","B")+"     Carry the City",x,483,335))End(false);
             }else{
                 Box(0,0,width,720,new Color(.05f,.026f,.083f,.79f));
                 Center(spare?"The gift":"The bearer",190,55,gold,true);
-                Center(spare?"Your little heart starts the great one. At dawn, Aureon takes a step.":"Aureon closes his eyes. The weight of a city settles on your shoulders.",294,24,paper);
-                Center(Names==3?"Lys. Orin. Enn. The city remembers them by name.":"Somewhere above, a child takes a breath.",340,22,dim);
+                Center(spare?"Your little heart starts the great one. At dawn, Veymar takes a step.":"Veymar closes his eyes. The weight of a city settles on your shoulders.",294,24,paper);
+                Center(Names==3?"A forest. A shield. A hand on iron. The city remembers.":"Somewhere above, a child takes a breath.",340,22,dim);
                 if(gardenChoice!=0)Center(gardenChoice==1?"In the garden a keeper rises. A little red hand waves.":"The wound closes around your name. The red hands keep searching.",386,20,purple);
-                Center("C Y B E R V E I L     /     "+Names+"   O F   3   N A M E S",442,18,gold);
+                Center("C Y B E R V E I L     /     "+Names+"   O F   3   M E M O R I E S",442,18,gold);
                 if(Button("Return to title",width/2-150,541))Restart();
             }
             if(current!=Page.Run&&current!=Page.Dead&&elapsed<.24f){

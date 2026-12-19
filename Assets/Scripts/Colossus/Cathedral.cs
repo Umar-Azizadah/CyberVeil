@@ -42,7 +42,7 @@ namespace CyberVeil.Colossus
             }
             old=new Anatomy(Archive.Load());
             relief=old.height;
-            root=new GameObject("Aureon   /   the walking city").transform;
+            root=new GameObject("Veymar   /   the walking city").transform;
             var state=Random.state; Random.InitState(45);
             sky=new Material(owner.sky);
             RenderSettings.skybox=sky; RenderSettings.ambientMode=AmbientMode.Trilight;

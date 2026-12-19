@@ -18,7 +18,7 @@ namespace CyberVeil.Colossus
         public Chancel(Shader lit, Shader unlit)
         {
             lens=Camera.main.transform;
-            root=new GameObject("Aureon   /   the thoracic vault").transform;
+            root=new GameObject("Veymar   /   the thoracic vault").transform;
             inside=Assembly("Thoracic vaults",root);
             skyline=Assembly("Cathedral district",root);
 

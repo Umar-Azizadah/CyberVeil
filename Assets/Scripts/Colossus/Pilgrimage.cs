@@ -121,7 +121,7 @@ namespace CyberVeil.Colossus
                 revealed=gateFired=checkpointIndex>=4;finished=boss.hp<=0;
             }else Camp(0);
             Respawn();
-            Say(resume?"Aureon remembers your footsteps.":"Aureon carried our city for a thousand years. Tonight, his heart is failing.",6);
+            Say(resume?"Veymar remembers your footsteps.":"Veymar carried our city for a thousand years. Tonight, his heart is failing.",6);
         }
         void Respawn(){
             pos=checkpoint;pan=zero;fallen=0;hp=MaxHealth;invincible=1;gauge=0;
@@ -191,7 +191,7 @@ namespace CyberVeil.Colossus
             if(page==Page.Run&&strideScene.Tick(pos,dt)&&!gateFired){
                 gateFired=true;
                 Kick(back,.105f,.26f,4,.68f);
-                music.Cue("slam");Say("The horizon tilts. Aureon has taken a step.",4);
+                music.Cue("slam");Say("The horizon tilts. Veymar has taken a step.",4);
             }
             GardenLife(effectsDelta);
             Direct(raw);
@@ -286,7 +286,7 @@ namespace CyberVeil.Colossus
                 if(Distance(pos,p)>3.4f)continue;
                 bool guard=false;
                 foreach(var e in foes)if(e.hp>0&&e.room==j+1&&j<2)guard=true;
-                hint=guard?"Defeat the keepers":Interact(j==0?"Take Phantom":j==1?"Take Gravity":"Recover a name");
+                hint=guard?"Defeat the keepers":Interact(j==0?"Take Phantom":j==1?"Take Gravity":"Recover a memory");
                 if(!guard&&input.use){
                     found[j]=true;city.shrines[j].gameObject.SetActive(false);
                     music.Cue(j<2?"interact":"secret");fx.Wave(p+up*.15f,7,c);fx.Spray(p+up,c,85);
@@ -294,9 +294,9 @@ namespace CyberVeil.Colossus
                     Say(j switch{
                         0=>"Phantom   /   "+Key("Q","LB")+"   •   Cross a foe in a flash. Split the orchard seal.",
                         1=>"Gravity   /   "+Key("R","RB")+"   •   Drag enemies together. Shatter the amber seal.",
-                        2=>"LYS   /   She grew a forest in his lungs so we could breathe.     +15 life",
-                        3=>"ORIN   /   He gave his shield to patch a torn lung.     +15 life",
-                        _=>"ENN   /   A child laid a hand on iron. It breathed.     +15 life"
+                        2=>"ROOTS   /   Someone grew a forest in his lungs so we could breathe.     +15 life",
+                        3=>"IRON   /   A shield still patches a torn lung.     +15 life",
+                        _=>"TOUCH   /   A child laid a hand on iron. It breathed.     +15 life"
                     },6);
                     Camp(j<2?j+1:checkpointIndex);
                 }

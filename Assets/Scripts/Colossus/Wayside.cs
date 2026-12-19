@@ -21,7 +21,7 @@ namespace CyberVeil.Colossus
         public Wayside(Cathedral city,Shader surface)
         {
             this.city=city;
-            root=new GameObject("Aureon   /   processional road").transform;
+            root=new GameObject("Veymar   /   processional road").transform;
             alloy=new Material(surface){name="Ancient silver and shale"};
             alloy.SetTexture("_BaseMap",Resources.Load<Texture2D>("Rock"));
             detail=new Masonry(alloy,root);

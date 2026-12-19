@@ -16,7 +16,7 @@ namespace CyberVeil.Colossus
 
         public LungPress(Cathedral city,Shader surface)
         {
-            var lung=root=new GameObject("Aureon   /   costal press").transform;
+            var lung=root=new GameObject("Veymar   /   costal press").transform;
             root.position=city.Surface(Center);
             alloy=new Material(surface){name="Iron lungs"};
             alloy.SetTexture("_BaseMap",Resources.Load<Texture2D>("Rock"));
