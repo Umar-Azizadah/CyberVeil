@@ -11,14 +11,16 @@ namespace CyberVeil.Colossus
     {
         sealed class Foe
         {
+            public string id;
             public BodyRig rig;
             public int kind,room,pattern;
             public Vector3 home,p,aim,center,push;
             public float life,hp,hit,hitStart,fracture,stagger,cooldown,wind,duration,recovery,radius,death;
             public bool angry;
+            public float frenzy;
             public void Reset(){
                 rig.transform.position=p=home;
-                hp=life;push=zero;hitStart=-1;hit=fracture=stagger=wind=recovery=death=0;pattern=0;angry=false;
+                hp=life;push=zero;hitStart=-1;hit=fracture=stagger=wind=recovery=death=frenzy=0;pattern=0;angry=false;
                 cooldown=.45f+Abs(home.x%3)*.22f;
                 rig.transform.rotation=Quaternion.Euler(0,180,0);
                 rig.Pose(0,-1,0,0,0,0,false);
@@ -40,18 +42,18 @@ namespace CyberVeil.Colossus
         int combo,move;
         Vector3 roll,knock;
         void Populate(){
-            void Spawn(int type,int room,float x,float z){
+            void Spawn(string id,int type,int room,float x,float z){
                 var p=At(x,z);
-                var e=new Foe{home=p,kind=type,room=room,rig=Actor(type,p),life=type==1?64:type==2?210:1720};
+                var e=new Foe{id=id,home=p,kind=type,room=room,rig=Actor(type,p),life=type==1?64:type==2?210:1720};
                 e.Reset();foes.Add(e);if(type==3)boss=e;
                 if(room==5){choir.Add(e);e.hp=0;e.rig.gameObject.SetActive(false);}
             }
-            Spawn(1,0,-2,-1);Spawn(1,0,3,1);Spawn(1,0,0,6);
-            Spawn(1,1,-36,6);Spawn(1,1,-29,8);Spawn(2,1,-32,14);
-            Spawn(1,2,28,4);Spawn(1,2,36,6);Spawn(2,2,32,13);Spawn(1,2,34,16);
-            Spawn(2,3,-10,42);Spawn(2,3,10,42);
-            Spawn(3,4,0,109);
-            Spawn(2,5,-10,106);Spawn(2,5,10,106);
+            Spawn("f0",1,0,-2,-1);Spawn("f1",1,0,3,1);Spawn("f2",1,0,0,6);
+            Spawn("f3",1,1,-36,6);Spawn("f4",1,1,-29,8);Spawn("f5",2,1,-32,14);
+            Spawn("f6",1,2,28,4);Spawn("f7",1,2,36,6);Spawn("f8",2,2,32,13);Spawn("f9",1,2,34,16);
+            Spawn("f10",2,3,-10,42);Spawn("f11",2,3,10,42);
+            Spawn("f12",3,4,0,109);
+            Spawn("f13",2,5,-10,106);Spawn("f14",2,5,10,106);
         }
         void GuardHeart(float dt){
             bool alive=false;
@@ -122,6 +124,7 @@ namespace CyberVeil.Colossus
         void PlayerStep(Intent cmd,float dt){
             dash-=dt;blinkCD-=dt;invincible-=dt;phantomCD-=dt;gravityCD-=dt;stun-=dt;
             chain-=dt;buffer-=dt;surge-=dt;hurt-=dt;foot-=dt;
+            TickAfterimage(dt);
             if(cmd.target)locked=locked!=null?null:Closest(17);
             focus=locked!=null&&Available(locked)&&Distance(locked.p,pos)<6?locked:Closest(6);
             Transform body=knight.transform;
@@ -132,7 +135,8 @@ namespace CyberVeil.Colossus
             if(cmd.dodge)dodgeBuffer=DodgeQueue;
             if(cmd.heavy && swing>.62f)heavyBuffer=.18f;
             if(cmd.power&&gauge>=100&&surge<=0){
-                surge=7;gauge=0;hp=Min(MaxHealth,hp+32);invincible=1;
+                surge=7;gauge=0;hp=Min(MaxHealth,hp+12);invincible=1;
+                if(run.corruption>=2)FractureOnSurge();
                 fx.Wave(pos+up*.16f,8,frost,.48f,.115f);fx.Spray(pos,veil,54,10);music.Cue("surge");shake=.2f;
             }
             if(dodgeBuffer>0&&blinkCD<=0&&stun<=0){
@@ -149,19 +153,20 @@ namespace CyberVeil.Colossus
             if(stun>0){
                 pos=city.Move(pos,knock*dt);knock*=Exp(-11*dt);state.ChangeState(CharacterState.Damaged);return;
             }
-            if(cmd.phantom&&found[0]&&phantomCD<=0){
+            if(cmd.phantom&&Learned(0)&&phantomCD<=0){
                 phantomCD=3.4f;music.Cue("phantom");invincible=.48f;
-                if(city.Closed(0)&&Distance(pos,Cathedral.Seals[0])<7)Unseal(0);
+                if(found[0]&&city.Closed(0)&&Distance(pos,Cathedral.Seals[0])<7)Unseal(0);
                 var target=Closest(9);
                 var dir=target!=null?(target.p-pos).normalized:heading;
                 if(dir==zero)dir=heading;
                 float reach=target!=null?Distance(target.p,pos)+1.85f:6;
                 var start=pos;pos=city.Move(pos,dir*reach);
+                bool crossed=false;
                 foreach(var e in foes){
                     if(!Available(e))continue;
                     var nearest=start+dir*Clamp(Dot(e.p-start,dir),0,Distance(start,pos));
                     if(Distance(nearest,e.p)<2.1f){
-                        float damage=e.fracture>0?108:64;Fracture(e);
+                        float damage=e.fracture>0?108:64;ConsumeMark(e);crossed=true;
                         Damage(e,damage,veil,dir*3,Strike.Phantom);
                     }
                 }
@@ -169,19 +174,21 @@ namespace CyberVeil.Colossus
                 fx.Blink(start);effects.Blink(city.Surface(start));
                 effects.Cut(city.Surface(start),dir,1,.5f);
                 fx.Spray(pos+up,frost,12,4);charge=0;swing=-1;
-                Feed(16);
+                if(crossed){Feed(16);TransferMark();}
             }
-            if(cmd.gravity&&found[1]&&gravityCD<=0){
+            if(cmd.gravity&&Learned(1)&&gravityCD<=0){
                 gravityCD=5;music.Cue("gravity");
-                if(city.Closed(1)&&Distance(pos,Cathedral.Seals[1])<7)Unseal(1);
+                if(found[1]&&city.Closed(1)&&Distance(pos,Cathedral.Seals[1])<7)Unseal(1);
                 var center=city.Move(pos,body.forward*2);
+                bool pulled=false;
                 foreach(var e in foes)if(Available(e)&&Distance(e.p,pos)<9){
-                    e.fracture=2.45f;
+                    e.fracture=2.45f;pulled=true;
                     Damage(e,44,veil,ClampMagnitude((center-e.p)*7,44),Strike.Gravity);
                     if(e.kind<3)e.stagger=.98f;
                 }
                 fx.Gravity(center);
-                fx.Spray(center,frost,18,5);effects.Hit(city.Surface(center+up),false,true);Feed(18);
+                fx.Spray(center,frost,18,5);effects.Hit(city.Surface(center+up),false,true);
+                if(pulled)Feed(18);
             }
             if(swing<0){
                 if(cmd.heavy||heavyBuffer>0){
@@ -195,6 +202,7 @@ namespace CyberVeil.Colossus
                     force=charge>0?Lerp(40,115,charge):move==2?49:28;
                     duration=(charge>0?.56f:move==2?.49f:.34f)*(surge>0?.74f:1);
                     if(charge>0)combo=0;else combo++;
+                    chargeReleased=charge>0;
                     contactPower=charge;swing=0;charge=buffer=0;chain=.93f;
                     CommitCounter();
                     var aim=focus!=null?(focus.p-pos).normalized:heading;
@@ -224,17 +232,25 @@ namespace CyberVeil.Colossus
                     Strike strike=counterSwing?Strike.Riposte:contactPower>0?Strike.Charge:
                         heavy?Strike.Finish:move==0?Strike.Forehand:Strike.Return;
                     bool hit=false;
+                    Foe bellTarget=null;
+                    bool charged=chargeReleased;
+                    if(charged&&(run.awakened&LodestoneBit)!=0)SnareRepairer();
                     foreach(var e in foes){
                         if(!Available(e))continue;
                         var d=e.p-pos;
                         if(d.magnitude>reach+(e==boss?1:0)||(!heavy&&Dot(body.forward,d.normalized)<-.17f&&d.magnitude>1.45f))continue;
                         float amplified=heavy&&e.fracture>0?1.45f:1;
-                        if(heavy)Fracture(e);
+                        if(heavy)ConsumeMark(e);
                         float damage=force*(surge>0?1.64f:1)*amplified+(counterSwing?36:0);
                         Damage(e,damage,c,d.normalized*(heavy?12+contactPower*5:3),strike);
+                        if(e.hp>0&&(bellTarget==null||e.life>bellTarget.life))bellTarget=e;
                         hit=true;
                     }
+                    TransferMark();
+                    if(charged)ReleaseAfterimage();
                     if(hit){
+                        if(charged&&(run.relics&LodestoneBit)!=0)GatherBiters(body.forward);
+                        if(!charged&&combo%3==0&&bellTarget!=null&&(run.relics&BellBit)!=0)RingBell(bellTarget);
                         if(testing&&trial&&heavy&&force>100)chargedHit=true;
                         if(counterSwing)LandCounter(body.forward);
                         pinAxes=true;
@@ -248,9 +264,13 @@ namespace CyberVeil.Colossus
             if(surge>0)fx.SurgeEmbers(pos+up,dt);
         }
         void Feed(float value){if(surge<=0)gauge=Min(100,gauge+value*(gardenChoice==2?1.5f:1));}
-        void Damage(Foe e,float amount,Color color,Vector3 impulse,Strike strike){
-            e.hp-=amount;e.hitStart=clock;Feed(7);
-            RegisterImpact(e,strike,impulse,color);
+        void Damage(Foe e,float amount,Color color,Vector3 impulse,Strike strike,bool secondary=false){
+            e.hp-=amount;e.hitStart=clock;
+            if(!secondary){
+                Feed(7);
+                RegisterImpact(e,strike,impulse,color);
+            }else fx.Spray(e.p+up,color,9,5);
+            if(e==stitcher)BreakTether();
             bool crush=strike!=Strike.Forehand&&strike!=Strike.Return;
             if(e.kind!=3){
                 e.push=impulse;
@@ -259,24 +279,30 @@ namespace CyberVeil.Colossus
                 if(e.wind<=0)e.stagger=crush?.36f:e.kind==1?.21f:.065f;
             }
             if(e.hp>0)return;
-            music.Cue("kill");fx.Spray(e.p+up,fire,28,7);Feed(10);
-            hp=Min(MaxHealth,hp+7);
+            music.Cue("kill");fx.Spray(e.p+up,fire,28,7);
+            if(!secondary)Feed(10);
+            if(e.room<4&&RoomCleared(e.room))hp=Min(MaxHealth,hp+6);
             if(e!=boss)return;
             awakeBoss=false;finished=true;locked=null;music.Cue("win");
             fx.Wave(e.p,16,amber,1.2f,.36f);Say("The guard falls. Only your hand stands between two beats.",6);
             Camp(5);
         }
-        void Hurt(Foe e)=>Wound(e==boss?e.angry?28:23:e.kind==2?19:11,(pos-e.p).normalized);
-        void Wound(float amount,Vector3 direction){
+        void Hurt(Foe e){
+            string attack=e==boss?ward?"Heart pulse":e.pattern%3==2?"Vesper’s leap":
+                e.angry?"Paired strike":"Vesper’s hammer":e.kind==2?"Hammer blow":"Headbutt";
+            Wound(e==boss?e.angry?32:26:e.kind==2?23:e.frenzy>0?22:15,(pos-e.p).normalized,attack);
+        }
+        void Wound(float amount,Vector3 direction,string attack="Lung press"){
             if(invincible>0||hp<=0)return;
             ResetCounter();
             hp-=amount;
             invincible=.77f;hurt=.36f;stun=.17f;knock=direction*18;
             charge=buffer=0;swing=-1;shake=.23f;music.Cue("hurt");fx.Spray(pos+up,fire);
-            if(hp<=0){hp=0;fallen=0;SetPage(Page.Dead);music.Cue("death");}
+            if(hp<=0){deathCause=attack;hp=0;fallen=0;SetPage(Page.Dead);music.Cue("death");}
         }
         void EnemyStep(float dt){
             engaged=false;
+            TickImmunity(dt);
             foreach(var e in foes){
                 bool recovering=e.hit>0;
                 e.hit=Clamp01(1-(clock-e.hitStart)/.218f);
@@ -288,6 +314,10 @@ namespace CyberVeil.Colossus
                     continue;
                 }
                 bool king=e==boss,small=e.kind==1;
+                if(e.frenzy>0){
+                    e.frenzy-=dt;
+                    fx.Ring(e.p+up*1.45f,.59f,.075f,fire,e.rig.transform.forward,255,.24f);
+                }
                 if(king&&arrival>0){Entry(dt);continue;}
                 if(e.fracture>0){
                     e.fracture-=dt;
@@ -295,7 +325,12 @@ namespace CyberVeil.Colossus
                 }
                 var delta=pos-e.p;
                 float d=delta.magnitude;
-                if(king?!awakeBoss:d>(e.room==5?45:e.room==1||e.room==2?10:14)&&e.wind<=0){
+                if(e==stitcher||e==runner){
+                    engaged=true;
+                    e.rig.Pose(0,.27f,2,0,e.hit,0,false);
+                    continue;
+                }
+                if(king?!awakeBoss:d>(e.room==5?45:e.frenzy>0?20:e.room==1||e.room==2?10:14)&&e.wind<=0){
                     if(recovering||e.hit>0)e.rig.Pose(0,-1,0,0,e.hit,0,e.angry);
                     continue;
                 }
@@ -318,9 +353,10 @@ namespace CyberVeil.Colossus
                     float distance=king?4.45f:small?1.55f:2.7f;
                     if(d>distance&&!(king&&e.cooldown<=0&&e.pattern%3==1)){
                         speed=king?4.2f:small?4.3f:3.1f;
+                        if(e.frenzy>0)speed*=1.65f;
                         if(gardenChoice==2&&(!king||e.angry))speed*=1.14f;
                         e.p=city.Move(e.p,delta.normalized*speed*dt);
-                    }else if(e.cooldown<=0){
+                    }else if(e.cooldown<=0&&CanCommit(e)){
                         e.pattern++;
                         e.duration=king?(e.angry?.72f:1.04f):small?.59f:.98f;
                         e.wind=e.duration;e.aim=delta.normalized;
@@ -348,7 +384,7 @@ namespace CyberVeil.Colossus
                         music.Cue(small?"mushroom":"slam");
                         if(king)shake=.2f;
                         e.recovery=king&&e.angry?.32f:.55f;
-                        e.cooldown=king?(e.angry&&e.pattern%2==1?.34f:1.3f):small?1.5f:1.95f;
+                        e.cooldown=king?(e.angry&&e.pattern%2==1?.34f:1.3f):small?e.frenzy>0?.58f:1.28f:1.74f;
                     }
                 }else if(e.recovery>0)phase=1-.54f*e.recovery/(king&&e.angry?.32f:.55f);
                 float space=king?2.25f:small?1.05f:1.4f;

@@ -11,7 +11,7 @@ namespace CyberVeil.Colossus
     public sealed partial class Pilgrimage : MonoBehaviour
     {
         public Shader lit,unlit,sky,surface;
-        enum Page { Title, Run, Pause, Map, Dead, Choice, End, Triage }
+        enum Page { Title, Run, Pause, Map, Dead, Choice, End, Triage, Draft }
         Page page;
         Camera eye;
         ColossusStep strideScene;
@@ -38,7 +38,6 @@ namespace CyberVeil.Colossus
         const string SaveKey="CyberVeil.Heart.v1.";
         int Names=>(found[2]?1:0)+(found[3]?1:0)+(found[4]?1:0);
         float MaxHealth=>100+Names*15;
-        bool HasSave=>padProbe!=null||!testing&&PlayerPrefs.HasKey(SaveKey+"checkpoint");
         static Vector3 At(float x,float z)=>new Vector3(x,0,z);
         static readonly Vector3[] camps={At(0,-18),At(-32,18),At(32,18),At(0,43),At(0,87),At(0,110)};
         static readonly string[] areas={"","The Hollow Nave","Orchard of Glass","The Red Lung","The Spinal Walk","Chamber of the Last Beat","The Forgotten Garden"};
@@ -68,7 +67,9 @@ namespace CyberVeil.Colossus
             wayside=new Wayside(city,surface);chancel=new Chancel(lit,unlit);
             lung=new LungPress(city,surface);
             strideScene=new ColossusStep(lit,unlit);InitType();SetPage(Page.Title);
+            InitConduit();
             if(testing)InitPilot();
+            LoadProfile();
         }
         BodyRig Actor(int kind,Vector3 where){
             var o=new GameObject(kind==0?"CyberKnight":kind==1?"Mushroom":kind==2?"Golem":"Vesper");
@@ -78,6 +79,7 @@ namespace CyberVeil.Colossus
             // A menu confirm and Blink share a button. Consume the whole transition frame.
             if(p==Page.Run&&page!=Page.Run)justAnswered=true;
             page=p;elapsed=0;
+            if(p==Page.Dead)RecordDeath();
             if(testing)return;
             Cursor.lockState=p==Page.Run?CursorLockMode.Locked:CursorLockMode.None;
             Cursor.visible=p!=Page.Run;
@@ -87,6 +89,7 @@ namespace CyberVeil.Colossus
         }
         void OnDestroy(){
             if(curtain)Destroy(curtain);
+            DisposeConduit();
             ReleasePad();
             DisposeCounter();lung?.Dispose();
             chancel?.Dispose();wayside?.Dispose();garden?.Dispose();strideScene?.Dispose();
@@ -95,34 +98,6 @@ namespace CyberVeil.Colossus
             if(stop)stop.Release();
         }
         void Say(string s,float seconds=4){story=s;notice=seconds;}
-        void Camp(int index){
-            checkpointIndex=index;checkpoint=camps[index];
-            if(testing)return;
-            int f=0,k=0,g=0;
-            for(int i=0;i<5;i++)if(found[i])f|=1<<i;
-            for(int i=0;i<4;i++)if(!city.Closed(i))g|=1<<i;
-            for(int i=0;i<foes.Count;i++)if(foes[i].hp<=0)k|=1<<i;
-            PlayerPrefs.SetInt(SaveKey+"garden",gardenChoice);
-            PlayerPrefs.SetInt(SaveKey+"lung",vented?1:0);
-            PlayerPrefs.SetInt(SaveKey+"checkpoint",index);PlayerPrefs.SetInt(SaveKey+"relics",f);
-            PlayerPrefs.SetInt(SaveKey+"seals",g);PlayerPrefs.SetInt(SaveKey+"fallen",k);
-            PlayerPrefs.Save();
-        }
-        void Begin(bool resume){
-            if(resume&&!testing){
-                gardenChoice=Clamp(PlayerPrefs.GetInt(SaveKey+"garden",0),0,2);
-                int flags=PlayerPrefs.GetInt(SaveKey+"relics"),g=PlayerPrefs.GetInt(SaveKey+"seals"),k=PlayerPrefs.GetInt(SaveKey+"fallen");
-                checkpointIndex=Clamp(PlayerPrefs.GetInt(SaveKey+"checkpoint"),0,camps.Length-1);
-                checkpoint=camps[checkpointIndex];
-                for(int i=0;i<5;i++)if((flags&(1<<i))!=0){found[i]=true;city.shrines[i].gameObject.SetActive(false);}
-                for(int i=0;i<4;i++)if((g&(1<<i))!=0)city.Open(i);
-                for(int i=0;i<foes.Count;i++)if((k&(1<<i))!=0){foes[i].hp=0;foes[i].rig.gameObject.SetActive(false);}
-                vented=PlayerPrefs.GetInt(SaveKey+"lung",0)!=0;
-                revealed=gateFired=checkpointIndex>=4;finished=boss.hp<=0;
-            }else Camp(0);
-            Respawn();
-            Say(resume?"Veymar remembers your footsteps.":"Veymar carried our city for a thousand years. Tonight, his heart is failing.",6);
-        }
         void Respawn(){
             pos=checkpoint;pan=zero;fallen=0;hp=MaxHealth;invincible=1;gauge=0;
             dash=blinkCD=surge=charge=buffer=phantomCD=gravityCD=stun=hurt=chain=0;
@@ -133,7 +108,7 @@ namespace CyberVeil.Colossus
             mercyReady=gardenChoice==1;
             foreach(var guard in choir){guard.hp=0;guard.rig.gameObject.SetActive(false);}
             yaw=0;pitch=14;knight.transform.rotation=Quaternion.identity;
-            foreach(var e in foes)if(e.hp>0)e.Reset();
+
             SetPage(Page.Run);music.Cue("interact");
         }
         void Restart(){
@@ -146,7 +121,9 @@ namespace CyberVeil.Colossus
         }
         void End(bool saveGod){
             spare=saveGod;SetPage(Page.End);music.Cue("win");
-            if(!testing){PlayerPrefs.DeleteKey(SaveKey+"checkpoint");PlayerPrefs.Save();}
+            profile.endings|=saveGod?1:2;
+            profile.run=null;
+            CommitProfile();
         }
         void Update(){
             float raw=Min(Time.unscaledDeltaTime,.08f);
@@ -160,7 +137,7 @@ namespace CyberVeil.Colossus
                 clock+=dt;notice-=dt;areaTime-=dt;
                 var input=testing&&padProbe==null?Pilot(dt):arrival>0?default:ReadInput(dt);
                 if(!stop.Holding)pinAxes=false;
-                if(arrival<=0){
+                if(page==Page.Run&&arrival<=0){
                     PlayerStep(input,dt);
                     ResolveImpact();
                 }
@@ -178,7 +155,7 @@ namespace CyberVeil.Colossus
             effects.Surge(surge>0&&hp>0);
             music.SetSurge(surge>0&&hp>0);
             foreach(var e in foes)if(e.hp>0&&(!ward||e!=boss))e.rig.transform.position=city.Surface(e.p);
-            if(page!=Page.Pause&&page!=Page.Map&&page!=Page.Triage){
+            if(page!=Page.Pause&&page!=Page.Map&&page!=Page.Triage&&page!=Page.Draft){
                 // Pin the authored contact pose through hitstop without discarding
                 // fractional swing time or closing the next input window.
                 float poseSwing=pinAxes&&swing>=ContactPhase?ContactPhase:swing;
@@ -187,7 +164,7 @@ namespace CyberVeil.Colossus
             }
             VitalSigns(dt);
             city.Animate(pos,clock,contraction,oxygen);
-            float effectsDelta=page==Page.Pause||page==Page.Map||page==Page.Triage?0:dt;
+            float effectsDelta=page==Page.Pause||page==Page.Map||page==Page.Triage||page==Page.Draft?0:dt;
             if(page==Page.Run&&strideScene.Tick(pos,dt)&&!gateFired){
                 gateFired=true;
                 Kick(back,.105f,.26f,4,.68f);
@@ -195,6 +172,7 @@ namespace CyberVeil.Colossus
             }
             GardenLife(effectsDelta);
             Direct(raw);
+            DrawConduit(effectsDelta);
             chancel.Tick(pos,clock,contraction,oxygen);DrawPress();
             UpdateContacts();
             effects.Tick(effectsDelta);
@@ -290,7 +268,7 @@ namespace CyberVeil.Colossus
                 if(!guard&&input.use){
                     found[j]=true;city.shrines[j].gameObject.SetActive(false);
                     music.Cue(j<2?"interact":"secret");fx.Wave(p+up*.15f,7,c);fx.Spray(p+up,c,85);
-                    hp=MaxHealth;
+                    hp=Min(MaxHealth,hp+(j<2?8:15));
                     Say(j switch{
                         0=>"Phantom   /   "+Key("Q","LB")+"   •   Cross a foe in a flash. Split the orchard seal.",
                         1=>"Gravity   /   "+Key("R","RB")+"   •   Drag enemies together. Shatter the amber seal.",
@@ -298,7 +276,8 @@ namespace CyberVeil.Colossus
                         3=>"IRON   /   A shield still patches a torn lung.     +15 life",
                         _=>"TOUCH   /   A child laid a hand on iron. It breathed.     +15 life"
                     },6);
-                    Camp(j<2?j+1:checkpointIndex);
+                    TakeShrine(j);
+                    return;
                 }
             }
             for(int i=0;i<2;i++){
@@ -306,7 +285,7 @@ namespace CyberVeil.Colossus
                 hint=!found[i]?"Its power sleeps inside the chamber":i==0?Key("Q","LB")+"    Split the seal":Key("R","RB")+"    Break the seal";
             }
             if(city.Closed(2)&&pos.z>35&&Abs(pos.x)<6){
-                Unseal(2);Camp(3);Say("The nave opens below. A red creature slips into a crack in the west wall.");
+                Unseal(2);hp=Min(MaxHealth,hp+20);Camp(3);Say("The nave opens below. A red creature slips into a crack in the west wall.");
             }
             if(city.Closed(2)&&Distance(pos,Cathedral.Seals[2])<6)hint="Barred from the upper crossing";
             if(city.Closed(3)&&Distance(pos,Cathedral.Seals[3])<7){
@@ -316,9 +295,9 @@ namespace CyberVeil.Colossus
             }
             if(pressure>=0&&pressure<PressAt&&Distance(pos,LungPress.Center)<7.7f)
                 hint=Key("Space    ·    Blink as the rings meet","A    ·    Blink as the rings meet");
-            if(TendGarden(input))return;
+            if(ReturnCurrent(input)||TendGarden(input))return;
             if(!revealed&&pos.z>58){revealed=true;music.Cue("reveal");Say("His crown breaks the cloud line. The city is still asleep.",6);}
-            if(!finished&&pos.z>84&&checkpointIndex!=4){hp=MaxHealth;Camp(4);Say("Last refuge   /   Life restored");}
+            if(!awakeBoss&&!finished&&pos.z>84&&checkpointIndex!=4){Camp(4);Say("Last refuge   /   The heart remembers every wound.");}
             if(!awakeBoss&&!finished&&pos.z>92){
                 awakeBoss=true;music.Cue("reveal");boss.cooldown=.86f;locked=boss;
                 arrival=1.62f;

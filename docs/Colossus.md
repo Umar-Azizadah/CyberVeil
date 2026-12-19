@@ -4,7 +4,7 @@ Veymar is dying. His sleeping city has one night left. Cross the chambers inside
 
 ## Play on Windows x64
 
-Extract the entire folder and launch CyberVeil.exe. Keep the data folder and supporting files beside it. Progress is saved locally when you claim a relic, recover a memory, open a seal, reach a refuge or defeat Vesper. Choose **New pilgrimage** with N or controller X. If you have a save, confirm with Enter or A to start over. Esc or B keeps your existing progress. Finishing the story closes that run.
+Extract the entire folder and launch CyberVeil.exe. Keep the data folder and supporting files beside it. Progress is saved locally when you claim a relic, recover a memory, open a seal, reach a refuge or defeat Vesper. Choose **New expedition** with N or controller X. If you have a save, confirm with Enter or A to start over. Esc or B keeps your existing progress. Finishing the story closes that run.
 
 | Action | Keyboard and mouse | Xbox-style controller |
 |---|---|---|
@@ -18,7 +18,26 @@ Extract the entire folder and launch CyberVeil.exe. Keep the data folder and sup
 | Phantom, Gravity | Q, R | Left and right bumpers |
 | Veil Surge | X | B |
 | Map, pause | Tab, Esc | View, Start |
-| Retry after death | Z | A |
+| Select a relic | A/D, 1–3, arrows or click | D-pad, stick or bumpers |
+| Take / awaken | Enter / X | A / Y |
+| Repair instead, when offered | R | X |
+| Reconstruct | Enter or Z | A |
+| Suspend from pause | S | Y |
+| Abandon from pause, then confirm | T, Enter | X, A |
+
+## Expedition preview
+
+Choose a relic at the cradle, then at each of the two organ shrines. Take it freely, or awaken it by drawing power from the city. On later drafts, if wounded, you can forgo a relic for up to 24 life. Open pause to read your current effects.
+
+- **Split Bell** marks a surviving target on the third cut. Break its fracture with a heavy or Phantom. Awaken it to pass the mark once to another nearby enemy.
+- **Afterimage** leaves a cutting echo on Perfect Blink. When awakened, start charging a heavy immediately after the dodge to make the echo repeat the charge at your old position.
+- **Lodestone** pulls nearby biters toward a charged hit. Awaken it to drag the healer into axe range on release.
+
+Each awakened relic extinguishes one lamp. At one notch, red couriers call another biter into a frenzy. Kill the courier before the ring closes. At two, Surge fractures nearby foes but a gold tether can heal a wounded enemy. Hit the crowned source to interrupt. At the upper junction, approach the lamp just west of the shortcut and press E or Y to return power once. You lose one notch and the latest awakening or wound benefit. The base relic stays.
+
+Death ends the expedition. Learned moves, permanent memories, remembrances and endings survive. You must claim the two currents again even if you already know the moves. Memory life bonuses last one expedition. Remembrances are recorded for the later unlock system. The Orchard changes formation between fresh attempts.
+
+When clear of danger, suspend from pause to preserve the current expedition at its latest refuge. Quitting directly rolls back to the last autosave. New expedition and confirmed abandonment discard only the active run. The first launch imports supported old progress without deleting the old keys. A migrated run resumes its existing route. Begin a new expedition for the full draft sequence.
 
 The lower-left crest shows health. The two sockets show the controls for learned powers in combat and count down as they recharge. The segmented Veil gauge moves from the top of the screen to the crest when Vesper appears. Check the map for the current objective and the pause screen for combat controls.
 
@@ -30,11 +49,11 @@ The western orchard holds Phantom. The eastern lung holds Gravity. Defeat each c
 
 A violet mark under an enemy's health shows a fracture. Hit the group with Gravity, then cross it with Phantom or release a heavy before the mark fades. A combo finisher also works. Each fracture breaks once.
 
-**The Red Lung** has a damaged press beyond the eastern seal. The rising hiss and closing red rings warn of its impact. Wait outside the ring and cross as the pistons retract, or Perfect Blink inside the ring to restore the lung and gain up to 24 Veil. The channels turn blue and the press stays quiet through death and Continue.
+**The Red Lung** has a damaged press beyond the eastern seal. The rising hiss and closing red rings warn of its impact. Wait outside the ring and cross as the pistons retract, or Perfect Blink inside the ring to restore the lung and gain up to 24 Veil. The channels turn blue and the press stays quiet through Continue until this expedition ends.
 
 **Vesper** draws a shield from two keepers. A Perfect Blink through an unguarded heart pulse fractures both of them. Turn on one with a riposte and use Phantom to reach the other.
 
-After the upper shortcut opens, follow the small red mender into the west wall of the nave. Approach the keeper and use E or Y to listen. E or Y gives up to 20 life for protection against Vesper's first heart pulse. X or B absorbs the wound, fills the Veil and accelerates corruption gain by 50%. The defenses respond faster. Esc or A leaves the decision open. Giving life or absorbing saves the choice.
+After the upper shortcut opens, follow the small red mender into the west wall of the nave. Approach the keeper and use E or Y to listen. E or Y gives up to 20 life for protection against Vesper's first heart pulse. X or B absorbs the wound, fills the Veil and adds one notch and boosts Veil gain by 50%. Absorption requires room for that notch. The defenses respond faster. Esc or A leaves the decision open. Giving life or absorbing saves the choice.
 
 ## Development
 
@@ -50,7 +69,9 @@ Use `-cvTest -cvImpact` for the opening three cuts or add `-cvTrial` for a charg
 
 Use `-batchmode -cvTest -cvPad` for an unattended Windows input smoke test. A hidden window launched without batch mode can lose the first virtual button press. This creates a virtual controller and a simulated Continue slot, cancels a new game, resumes from the map and pause menu and checks that only a deliberate Blink spends its cooldown. Keep its log separate from the campaign runs.
 
-The Windows player accepts -cvTest for an unattended route through both chambers, all three memories, the spine, the guardian and the first ending. Add -cvEast to reverse the chamber order and select the second ending. Add -cvTrial to exercise a charged attack and deliberately fall to Vesper once before retrying. The normal route heals the keeper, the eastern route absorbs and attempts the heart pulse reversal, and the retry trial walks away. The first two routes use Perfect Blink to stabilize the lung. The retry trial takes a direct hit from the press. Add -cvMix to capture up to 17 seconds of the listener's game audio to Combat.wav for local review. The test ignores human input, skips save reads and writes, captures camera frames without the HUD in a timestamped CampaignQA folder one level above the player directory, logs the result, and exits. Run from a writable location. Use a separate `Build/Test-*.log` for each route. After all three players have closed, `python Tools/Colossus/package_player.py --all-routes` checks the logs through shutdown and verifies the Windows archive.
+The Windows player accepts -cvTest for an unattended route through both chambers, all three memories, the spine, the guardian and the first ending. Add -cvEast to reverse the chamber order and select the second ending. Add -cvTrial to exercise a charged attack and deliberately fall after acquiring Phantom, reconstruct and finish with the alternate formation. The normal route heals the keeper, the eastern route absorbs and attempts the heart pulse reversal, and the retry trial walks away. The first two routes use Perfect Blink to stabilize the lung. The retry trial takes a direct hit from the press. Add -cvMix to capture up to 17 seconds of the listener's game audio to Combat.wav for local review. The regular route ignores human input, skips save reads and writes, captures camera frames without the HUD in a timestamped CampaignQA folder one level above the player directory, logs the result, and exits. Run from a writable location. Use a separate `Build/Test-*.log` for each route. After all three players have closed, `python Tools/Colossus/package_player.py --all-routes` checks the logs through shutdown and verifies the Windows archive.
+
+Use `-cvTest -cvSoak` for storage fixtures, deterministic offers and 20 reconstruction checks. Run `-cvTest -cvSuspend` then `-cvTest -cvResume` in separate processes to verify persistence through the first ending. These two use a disposable QA slot, isolated from the normal profile. The M2 review build uses `Build/Heart-M2`, `M2-Route-*.log` and `python Tools/Colossus/package_player.py --m2 --all-routes`.
 
 ## Credits and licenses
 

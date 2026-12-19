@@ -1,6 +1,6 @@
 # Building and Testing CyberVeil
 
-> Historical reference. See the [current audit](Heart-Audit.md), [game vision](../GAME_DESIGN.md) and [proposed release plan](Release-Plan.md).
+> Historical reference. See the [current audit](Heart-Audit.md), [game vision](../GAME_DESIGN.md) and [release plan](Release-Plan.md).
 
 ## Supported environment
 

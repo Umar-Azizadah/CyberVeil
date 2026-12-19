@@ -250,6 +250,14 @@ namespace CyberVeil.Colossus
                 last=next;edge=outer;
             }
         }
+        public void ResetRun(){
+            sparks.Clear();
+            cuts.Clear();
+            flashAge=blinkAge=phaseAge=wellAge=1;
+            draw=emberBudget=0;
+            lastEdge[0]=lastEdge[1]=Vector3.zero;
+            Clear();
+        }
         public void Clear(){pts.Clear();colors.Clear();faces.Clear();}
         public void Render(float dt,float time,Vector3 center){
             var right=camera.transform.right;var up=camera.transform.up;

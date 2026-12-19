@@ -91,6 +91,7 @@ namespace CyberVeil.Colossus
             FinishTest(pass?0:5);
         }
         void InitPilot(){
+            InitExpeditionProbe();
             impactReview=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-cvImpact")>=0;
             recordStrikes=impactReview&&!Application.isEditor&&System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-cvReel")>=0;
             if(impactReview&&System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-cvThirty")>=0)
@@ -176,6 +177,7 @@ namespace CyberVeil.Colossus
                 impactPending=false;
             }
             if(impactReview&&reviewCut!=null)ReviewRecovery();
+            CaptureHud();
             if(awakeBoss&&pos.z<90.99f){
                 Debug.LogError("QA escaped Vesper's arena");FinishTest(4);return;
             }
@@ -183,22 +185,43 @@ namespace CyberVeil.Colossus
                 Debug.Log($"QA {runtime:F1}s  {page}  waypoint {step}  {pos}  health {hp}  names {Names}  boss {boss.hp}  fps {Time.frameCount/Time.realtimeSinceStartup:F1}");
                 reportTime=runtime+4;
             }
-            if(runtime>190||retries>2||runtime-progressTime>45){Debug.LogError("QA failed to progress");Snap("Stuck");FinishTest(2);return;}
+            if(runtime>290||retries>2||runtime-progressTime>45||page==Page.Triage&&elapsed>4){Debug.LogError("QA failed to progress");Snap("Stuck");FinishTest(2);return;}
             switch(page){
                 case Page.Title:
                     if(elapsed>.65f)Snap("01_Title");
-                    if(elapsed>1.35f)Begin(false);
+                    if(elapsed>1.35f){
+                        if(soakProbe){ProbeReset();return;}
+                        Begin(resumeProbe);
+                        if(resumeProbe)CheckResume();
+                    }
+                    break;
+                case Page.Draft:
+                    if(elapsed>.36f)Snap("Draft"+run.drafts);
+                    if(elapsed>.74f){
+                        int id=run.drafts switch{
+                            0=>trial?4:east?1:2,
+                            1=>trial?2:east?4:1,
+                            _=>run.offers[0]
+                        };
+                        SelectRelic(id,!trial&&run.drafts<2&&!impactReview);
+                    }
                     break;
                 case Page.Dead:
                     Snap("15_Fallen");
                     if(elapsed>1.5f){
-                        retries++;step=checkpointIndex switch{1=>east?16:7,2=>east?7:16,3=>found[1]&&found[0]?19:10,4=>20,_=>1};Respawn();
+                        retries++;
+                        step=gardenStep=0;
+                        progressTime=runtime;
+                        Reconstruct();
+                        AssertRebuilt();
                     }
                     break;
                 case Page.Triage:
                     if(elapsed>.58f)Snap("27_Choice");
                     if(elapsed>1.35f){
-                        Decide(Treatment);gardenStep=3;progressTime=runtime;
+                        Decide(Treatment);
+                        Expect(page==Page.Run,"Garden choice blocked");
+                        gardenStep=3;progressTime=runtime;
                         Debug.Log($"QA garden {gardenChoice} hp {hp} veil {gauge}");
                     }
                     break;
@@ -210,7 +233,9 @@ namespace CyberVeil.Colossus
                     if(elapsed>.45f)Snap("13_End");
                     if(elapsed>1.45f){
                         Profile();
-                        bool pass=(trial?pressHit&&!vented:vented&&!pressHit&&counterHits>0)&&(!east||pulseTurned)&&
+                        bool pass=profile.run==null&&(profile.endings&(east?2:1))!=0&&
+                            run.drafts==3&&run.relics==7&&(!east||run.returned)&&
+                            (trial?pressHit&&!vented:vented&&!pressHit&&counterHits>0)&&(!east||pulseTurned)&&
                             gardenStep==4&&gardenChoice==Treatment&&gateFired&&hitCount>0&&
                             (gardenChoice!=1||!mercyReady)&&resoundingHits>0&&shots.Contains("27_Choice")&&shots.Contains("29_VesperArrival")&&Names==3&&finished&&found[0]&&found[1]&&!city.Closed(3)&&spare!=east&&
                             !city.Closed(0)&&!city.Closed(1)&&!city.Closed(2)&&shots.Contains("14_Bond")&&
@@ -226,8 +251,8 @@ namespace CyberVeil.Colossus
                 if(arrival<1.02f)Snap("29_VesperArrival");
                 return default;
             }
-            if(trial&&awakeBoss&&retries==0){
-                // Remain in danger to verify player death and the last refuge without editing HP.
+            if(trial&&run.drafts==2&&retries==0&&engaged&&pos.z>34){
+                // Remain in danger to verify a lethal hit after earning the first current without editing HP.
                 return default;
             }
             if(pressure>.32f&&pressure<.67f)Snap("33_Press");
@@ -248,6 +273,13 @@ namespace CyberVeil.Colossus
             if(finished&&pos.z>113)Snap("11_Altar");
             if(ward&&pulse<1.31f)Snap("14_Bond");
             var input=new Intent{run=true,use=true,power=gauge>=100};
+            if(run.drafts==2&&suspendProbe&&CanSuspend){
+                SetPage(Page.Pause);
+                SuspendRun();
+                CheckSuspended();
+                return default;
+            }
+            if(!east&&Vector3.Distance(pos,returnPoint)<4.5f)input.use=false;
             if(step==1&&pos.z> -20&&blinkTest<0){input.dodge=true;blinkTest=clock;}
             if(blinkTest>0){
                 if(clock-blinkTest>.10f)Snap("16_Blink");
@@ -284,6 +316,10 @@ namespace CyberVeil.Colossus
             if(pulseTurned&&counterTime>0)Snap("36_Reversal");
             var foe=Closest(awakeBoss?30:10.5f);
             if(step==10&&gardenStep<4&&foe==null){
+                if(east&&CanReturn){
+                    var approach=returnPoint-pos;
+                    return approach.magnitude<2.3f?new Intent{use=true}:new Intent{walk=approach.normalized,run=true};
+                }
                 if(gardenStep==3&&runtime-progressTime<1.23f){
                     if(runtime-progressTime>.85f)Snap("28_Oath");
                     return default;

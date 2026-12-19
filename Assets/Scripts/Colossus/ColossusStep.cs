@@ -75,6 +75,13 @@ namespace CyberVeil.Colossus
             }
         }
 
+        public void ResetStep()
+        {
+            walking=false;
+            t=0;
+            Pose(0);
+        }
+
         public bool Tick(Vector3 pos,float dt)
         {
             bool visible=pos.z>41&&pos.z<132;

@@ -6,7 +6,8 @@ import re
 import sys
 
 root = Path(__file__).resolve().parents[2] / "Build"
-player = root / "Heart-Restored"
+review = "--m2" in sys.argv
+player = root / ("Heart-M2" if review else "Heart-Restored")
 required = (
     "CyberVeil.exe", "UnityPlayer.dll", "CyberVeil_Data/level0",
     "CyberVeil_Data/Managed/Assembly-CSharp.dll", "Colossus.md",
@@ -23,7 +24,7 @@ def verify_runs(logs, all_routes=False):
             continue
         faults = ("Exception:", "QA FAIL", "Shader error", "Missing Colossus audio",
                   "QA failed to progress", "remaining Allocations on the JobTempAlloc")
-        if "QA PASS" not in text or any(fault in text for fault in faults):
+        if not re.search(r"^QA PASS after ", text, re.M) or any(fault in text for fault in faults):
             sys.exit(f"Check {path.name} before packaging.")
         if not all_routes:
             return
@@ -42,11 +43,11 @@ def main():
     for name in required:
         if not (player / name).is_file():
             sys.exit(f"Incomplete Windows build: {name}")
-    logs = [f for f in root.glob("Test-*.log") if f.stat().st_mtime > (player / required[3]).stat().st_mtime]
+    logs = [f for f in root.glob("M2-Route-*.log" if review else "Test-*.log") if f.stat().st_mtime > (player / required[3]).stat().st_mtime]
     if not logs:
         sys.exit("Test the new player with -cvTest first.")
     verify_runs(logs, "--all-routes" in sys.argv)
-    archive = root / "CyberVeil-Windows-x64.zip"
+    archive = root / ("CyberVeil-M2-Windows-x64.zip" if review else "CyberVeil-Windows-x64.zip")
     folder = "CyberVeil/"
     # Unity includes existing TextMesh Pro resources even in the isolated scene.
     for source in (root.parent / "Assets" / "TextMesh Pro").rglob("*.txt"):

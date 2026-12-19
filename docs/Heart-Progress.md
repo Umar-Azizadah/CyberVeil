@@ -1,6 +1,6 @@
 # CyberVeil • Campaign progress
 
-> Historical reference. See the [current audit](Heart-Audit.md), [game vision](../GAME_DESIGN.md) and [proposed release plan](Release-Plan.md).
+> Historical reference. See the [current audit](Heart-Audit.md), [game vision](../GAME_DESIGN.md) and [release plan](Release-Plan.md).
 
 The Heart of the Colossus proposal guides this campaign. The game's title remains **CyberVeil**. The saved Heart scene and owner-supplied original assets are the source of truth for local play. The older HomeScreen and Level scenes keep their own build flow.
 

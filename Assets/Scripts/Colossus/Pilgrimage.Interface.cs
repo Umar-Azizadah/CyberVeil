@@ -28,13 +28,14 @@ namespace CyberVeil.Colossus
                gp.leftTrigger.wasPressedThisFrame||gp.rightTrigger.wasPressedThisFrame||
                gp.rightStickButton.wasPressedThisFrame||gp.dpad.ReadValue().sqrMagnitude>.05f))pad=true;
         }
-        bool replaceRun;
+        bool replaceRun,confirmAbandon;
         void Menus(){
             var gp=Gamepad.current;
             bool ok=Input.GetKeyDown(KeyCode.Return)||gp!=null&&gp.buttonSouth.wasPressedThisFrame;
             bool back=Input.GetKeyDown(KeyCode.Escape)||gp!=null&&gp.startButton.wasPressedThisFrame;
             bool map=Input.GetKeyDown(KeyCode.Tab)||gp!=null&&gp.selectButton.wasPressedThisFrame;
             SelectPrompts(gp);
+            if(page==Page.Draft){ChooseDraft(gp,ok);return;}
             if(page==Page.Triage){ChooseTreatment(gp,back);return;}
             if(page==Page.Title){
                 if(replaceRun){
@@ -46,11 +47,20 @@ namespace CyberVeil.Colossus
                     else Begin(false);
                 }else if(Input.GetKeyDown(KeyCode.Escape))Quit();
             }else if(page==Page.Pause){
-                if(back||ok)ResumeGame();
-                else if(Input.GetKeyDown(KeyCode.Z))Respawn();
-                else if(Input.GetKeyDown(KeyCode.T))Restart();
+                bool cancel=back||gp!=null&&gp.buttonEast.wasPressedThisFrame;
+                if(confirmAbandon){
+                    if(cancel)confirmAbandon=false;
+                    else if(ok)FinishPause(true);
+                }else if(cancel||ok)ResumeGame();
+                else if(Input.GetKeyDown(KeyCode.T)||gp!=null&&gp.buttonWest.wasPressedThisFrame)confirmAbandon=true;
+                else if((Input.GetKeyDown(KeyCode.S)||gp!=null&&gp.buttonNorth.wasPressedThisFrame)&&CanSuspend)FinishPause(false);
+                else if(gp!=null){
+                    var d=gp.dpad.ReadValue();
+                    volume=Clamp01(volume+d.x*Time.unscaledDeltaTime*.5f);
+                    sensitivity=Clamp(sensitivity+d.y*Time.unscaledDeltaTime*2,.35f,5);
+                }
             }else if(page==Page.Dead){
-                if(elapsed>.6f&&(ok||Input.GetKeyDown(KeyCode.Z)))Respawn();
+                if(elapsed>.6f&&(ok||Input.GetKeyDown(KeyCode.Z)))Reconstruct();
             }else if(page==Page.Map){
                 if(back||map||ok)SetPage(Page.Run);
             }else if(page==Page.Run){
@@ -61,12 +71,21 @@ namespace CyberVeil.Colossus
                 if(Input.GetKeyDown(KeyCode.X)||gp!=null&&gp.buttonEast.wasPressedThisFrame)End(false);
             }else if(page==Page.End&&elapsed>1&&ok)Restart();
         }
-        void ResumeGame(){
+        void RememberSettings(){
+            confirmAbandon=false;
             if(!testing){
                 PlayerPrefs.SetFloat(SaveKey+"volume",volume);
                 PlayerPrefs.SetFloat(SaveKey+"look",sensitivity);
                 PlayerPrefs.Save();
             }
+        }
+        void FinishPause(bool abandon){
+            RememberSettings();
+            if(abandon)AbandonRun();
+            else SuspendRun();
+        }
+        void ResumeGame(){
+            RememberSettings();
             SetPage(Page.Run);
         }
         void Quit(){
@@ -151,8 +170,9 @@ namespace CyberVeil.Colossus
             if(lifeGhost>fraction)Life(lifeGhost,new Color(1,.62f,.77f,.44f));
             Life(fraction,Color.white);
             GUI.DrawTexture(r,archive.healthRim);
-            if(found[0])Socket(207,672,phantomCD,3.4f,aqua,Key("Q","LB"));
-            if(found[1])Socket(241,672,gravityCD,5,purple,Key("R","RB"));
+            if(Learned(0))Socket(207,672,phantomCD,3.4f,aqua,Key("Q","LB"));
+            if(Learned(1))Socket(241,672,gravityCD,5,purple,Key("R","RB"));
+            DrawCorruption();
             if(awakeBoss)VeilMeter(14,625,251);
             else VeilMeter(width*.5f-157,48,314);
             if(gauge>=100||surge>0){
@@ -192,11 +212,11 @@ namespace CyberVeil.Colossus
             if(finished)return "Touch the heart";
             if(awakeBoss)return ward?"Cut the living tethers":"Defeat Vesper";
             if(pos.z>52)return "Cross the spine";
-            if(district==2&&!found[0]||district==3&&!found[1])return "Defeat the keepers and claim the relic";
+            if(district==2&&!found[0]||district==3&&!found[1])return "Clear the shrine and take its current";
             if(district==2&&city.Closed(0))return "Split the orchard seal with Phantom";
             if(district==3&&city.Closed(1))return "Break the amber seal with Gravity";
             if(found[0]&&found[1])return "Reach the north gate";
-            return !found[0]&&!found[1]?"Find the two organ shrines":found[0]?"Seek Gravity in the east":"Seek Phantom in the west";
+            return !found[0]&&!found[1]?"Find the two organ shrines":found[0]?"Take the eastern current":"Take the western current";
         }
         readonly GUIContent captionText=new GUIContent();
         string lastStory,lastHint;
@@ -310,6 +330,8 @@ namespace CyberVeil.Colossus
             Label(Key("West    /    Phantom   ·   Q","West    /    Phantom   ·   LB"),x,344,365,19,aqua);
             Label(Key("East    /    Gravity   ·   R","East    /    Gravity   ·   RB"),x,375,365,19,purple);
             if(!city.Closed(2))Label("Garden    /    West of the shortcut",x,406,400,19,dim);
+            if(!city.Closed(2)&&!run.returned&&run.corruption>0&&!awakeBoss&&!finished)
+                Label("Return power at the upper crossing",x,437,400,mapSize,aqua);
             Label("Memories found     "+Names+" / 3",x,476,365,21,paper);
             if(gardenChoice!=0)Label(Oath(),x,509,390,19,gardenChoice==2?rose:aqua);
             if(Button(Key("Tab     Return","View     Return"),x,603,240))SetPage(Page.Run);
@@ -351,45 +373,38 @@ namespace CyberVeil.Colossus
                 Label("A dying god. A city asleep on his shoulders.",x,324,614,22,dim);
                 Box(x,359,85,1,Fade(gold,.78f));Gem(x+91,359,4,gold);
                 if(replaceRun){
-                    Label("Replace your saved pilgrimage?",x,411,620,25,paper,true);
-                    Label("Your refuge, powers and choices will be lost.",x,455,590,21,dim);
+                    Label("Abandon this expedition?",x,411,620,25,paper,true);
+                    Label("Lose relics and currents. Keep learned powers and memories.",x,455,590,21,dim);
                     if(Button(Key("Esc    Keep save","B    Keep save"),x,518))replaceRun=false;
                     if(Button(Key("Enter    Start over","A    Start over"),x,577)){replaceRun=false;Begin(false);}
                 }else{
                     var original=small.font;
                     if(archive.lettering)small.font=archive.lettering;
                     if(Button(HasSave?"Continue":"Enter",x,427,254))Begin(HasSave);
-                    if(HasSave&&Button("New pilgrimage",x,485,254))replaceRun=true;
+                    if(HasSave&&Button("New expedition",x,485,254))replaceRun=true;
                     if(Button("Leave",x,HasSave?543:485,254))Quit();
                     small.font=original;
+                    if(profile!=null&&profile.endings!=0){
+                        Gem(x+293,427,8,gold);
+                        Label("Remembered endings",x+313,427,310,18,gold,true);
+                        Label("Save Veymar",x+313,465,290,21,(profile.endings&1)!=0?paper:Fade(dim,.47f));
+                        Label("Carry the City",x+313,499,290,21,(profile.endings&2)!=0?paper:Fade(dim,.47f));
+                        if((profile.endings&1)!=0)Gem(x+293,465,6,aqua);
+                        if((profile.endings&2)!=0)Gem(x+293,499,6,purple);
+                    }
+                    if(profile!=null&&profile.deaths+profile.learned+profile.endings+profile.memories>0)
+                        Label(ProfileLine(),x,598,width-x-20,19,gold);
                     Label(HasSave?Key("Enter    Continue       /       N    New","A    Continue       /       X    New"):
                         Key("Enter    Begin       /       Esc    Leave","A    Begin"),x,664,500,18,dim);
                 }
+                SaveMessage(630);
             }else if(page==Page.Run)ShowHUD();
             else if(page==Page.Map)ShowMap();
             else if(page==Page.Triage)DrawTreatment();
-            else if(page==Page.Pause){
-                Box(0,0,width,720,ink);
-                Label("Rest",x,110,550,54,paper,true);
-                if(Button("Resume",x,215))ResumeGame();
-                if(Button("Retry from refuge",x,272))Respawn();
-                if(Button("Return to title",x,329))Restart();
-                if(Button("Leave game",x,386))Quit();
-                Label("Volume",x,470,290,21,gold);
-                volume=GUI.HorizontalSlider(new Rect(x,492,300,22),volume,0,1);
-                Label("Look sensitivity",x,552,300,21,gold);
-                sensitivity=GUI.HorizontalSlider(new Rect(x,576,300,22),sensitivity,.35f,5);
-                float r=width*.49f;
-                Label("Knight's oath",r,122,475,34,gold,true);
-                var tips=pad?gamepadTips:keyboardTips;
-                for(int j=0;j<tips.Length;j++)Label(tips[j],r,219+j*41,605,21,paper);
-                Label("Strike to build corruption. Surge to heal.",r,523,565,21,purple);
-                Label("Blink as the rings meet, then strike.",r,564,565,21,rose);
-            }else if(page==Page.Dead){
-                Box(0,0,width,720,Fade(ink,elapsed));Center("A beat missed",274,54,paper,true);
-                Center("A faint pulse draws you back.",345,23,dim);
-                if(elapsed>.6f&&Button(Key("Z    Rise again","A    Rise again"),width/2-150,444))Respawn();
-            }else if(page==Page.Choice){
+            else if(page==Page.Draft)DrawDraft();
+            else if(page==Page.Pause)DrawRest();
+            else if(page==Page.Dead)DrawReconstruction();
+            else if(page==Page.Choice){
                 Shade();Label("One beat left",x,191,675,54,paper,true);
                 Label("The city needs a new heart. Veymar needs rest.",x,277,678,23,gold);
                 Label("Whose life will sustain the heart?",x,318,680,22,paper);
@@ -400,7 +415,7 @@ namespace CyberVeil.Colossus
                 Center(spare?"The gift":"The bearer",190,55,gold,true);
                 Center(spare?"Your little heart starts the great one. At dawn, Veymar takes a step.":"Veymar closes his eyes. The weight of a city settles on your shoulders.",294,24,paper);
                 Center(Names==3?"A forest. A shield. A hand on iron. The city remembers.":"Somewhere above, a child takes a breath.",340,22,dim);
-                if(gardenChoice!=0)Center(gardenChoice==1?"In the garden a keeper rises. A little red hand waves.":"The wound closes around your name. The red hands keep searching.",386,20,purple);
+                if(gardenChoice!=0)Center(gardenChoice==3?"Far above the garden, one lamp burns again.":gardenChoice==1?"In the garden a keeper rises. A little red hand waves.":"The wound closes around your name. The red hands keep searching.",386,20,purple);
                 Center("C Y B E R V E I L     /     "+Names+"   O F   3   M E M O R I E S",442,18,gold);
                 if(Button("Return to title",width/2-150,541))Restart();
             }

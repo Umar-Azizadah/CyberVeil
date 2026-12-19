@@ -296,6 +296,9 @@ namespace CyberVeil.Colossus
                 r.shadowCastingMode=r.bounds.IntersectRay(ray,out float d)&&d<Vector3.Distance(player,eye)?ShadowCastingMode.ShadowsOnly:ShadowCastingMode.On;
             }
         }
+        public void RestoreSeals(int mask){
+            for(int i=0;i<doors.Length;i++)doors[i].SetActive((mask&(1<<i))==0);
+        }
         public void Open(int id){doors[id].SetActive(false);}
         public bool Closed(int id)=>doors[id].activeSelf;
         public static readonly Vector3[] Seals={P(-32,28),P(32,28),P(0,23),P(0,51)};

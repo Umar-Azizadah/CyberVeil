@@ -1,24 +1,26 @@
 # CyberVeil | Windows release plan
 
-Review proposal • 19 December 2026 • [Design](Expedition-Design.md) · [Audit](Heart-Audit.md)
+Approved milestones • [Design](Expedition-Design.md) · [Audit](Heart-Audit.md)
 
-**Decision requested** — approve a single Heart campaign, with two mandatory wings in either order, one small risk fork, four drafts from eight relics, two guardian variants and Vesper. Prove that a second attempt feels different before investing in the full content set.
+**Approved scope** — a single Heart campaign, with two mandatory wings in either order, one small risk fork, four drafts from eight relics, two guardian variants and Vesper. Prove that a second attempt feels different before investing in the full content set.
 
-## Order and cost
+[Current playable review and evidence](Heart-M2.md)
 
-One experienced Unity generalist working full time, with regular access to human testers. Estimates are person-days, including integration and focused tests. They assume existing rigs, assets and Windows tools remain usable. Start rights verification immediately. Store review lead time, extensive asset replacements, ports and localization are outside the estimate.
+## Milestones and dependencies
 
-| Priority and milestone | Requires | Days | Stop condition and checkpoint |
-|---|---|---:|---|
-| P0 · 0 Preserve the playable Heart | Design approval | 2–4 | Restore a private asset snapshot into an isolated checkout. Compare GUID manifest, rebuild, pass west/east/trial/pad and capture timings. Inventory shipped rights, hardware and warnings. Escalate unresolved rights early. |
-| P0 · 1 Reconstruction | 0 | 5–8 | Both wings still work. Die after the first shrine, return to Nave, keep the move, lose the current. Suspend, relaunch and finish. Upgrade a v1 fixture and recover an interrupted write. |
-| P0 · 2 Prove the wager | 1 | 7–10 | One wing, two packs, three relics, two notches, visible repair response and return conduit. Remove empty-cast gain. Test with five players. At least four explain the cost without coaching and three deliberately try another build. Otherwise revise before scaling. |
-| P0 · 3 Complete the route | 2 | 9–14 | Both wing orders, fork, four roles, both guardians, press, Garden, Spine patrol, Vesper and full corruption. Test first clears without permanent unlocks. Time human runs. Freeze geography. |
-| P0 · 4 Complete the campaign | 3 | 6–9 | All eight relics, four choices, three build families, anonymous discoveries, both codas, vows and repeat entry. No placeholder outcomes. Freeze mechanics. |
-| P0 · 5 Presentation and balance | 4 | 6–10 | Two playtest passes. Resolve camera, tells, pacing, sound priorities, settings, input, UI scale, frame spikes and skill outliers. Freeze content. |
-| P0 · 6 Release candidate | 5 and cleared rights | 5–8 | Rebuild privately, test unpacked archive on clean Windows, verify saves, notices, distribution contents and rollback. Tag the exact candidate after all gates pass. |
+Evaluate each feature by gameplay value, complexity, maintainability and fit with the vision. Play the current build, collect evidence and refine it before expanding scope. Start asset rights verification with the restore.
 
-**40–63 person-days** plus 20% contingency gives approximately **48–76 days, or 10–16 full-time weeks**. Re-estimate after milestone 2. If late, cut both-vows combination, extra coda variations and alternate patrol first. Hold the minimum of two distinct packs per wing, both guardians, corruption, meaningful builds, both endings and reliable reconstruction. If timing misses by more than three minutes, retune at milestone 3 before adding art. Keep a last passing player and test log per checkpoint.
+| Priority and milestone | Requires | Stop condition and checkpoint |
+|---|---|---|
+| P0 · 0 Preserve the playable Heart | Design approval | Restore a private asset snapshot into an isolated checkout. Compare GUID manifest, rebuild, pass west/east/trial/pad and capture timings. Inventory shipped rights, hardware and warnings. Escalate unresolved rights early. |
+| P0 · 1 Reconstruction | 0 | Both wings still work. Die after the first shrine, return to Nave, keep the move, lose the current. Suspend, relaunch and finish. Upgrade a v1 fixture and recover an interrupted write. |
+| P0 · 2 Prove the wager | 1 | One wing, two packs, three relics, two notches, visible repair response and return conduit. Remove empty-cast gain. Test with five players. At least four explain the cost without coaching and three deliberately try another build. Otherwise revise before scaling. |
+| P0 · 3 Complete the route | 2 | Both wing orders, fork, four roles, both guardians, press, Garden, Spine patrol, Vesper and full corruption. Test first clears without permanent unlocks. Time human runs. Freeze geography. |
+| P0 · 4 Complete the campaign | 3 | All eight relics, four choices, three build families, anonymous discoveries, both codas, vows and repeat entry. No placeholder outcomes. Freeze mechanics. |
+| P0 · 5 Presentation and balance | 4 | Two playtest passes. Resolve camera, tells, pacing, sound priorities, settings, input, UI scale, frame spikes and skill outliers. Freeze content. |
+| P0 · 6 Release candidate | 5 and cleared rights | Rebuild privately, test unpacked archive on clean Windows, verify saves, notices, distribution contents and rollback. Tag the exact candidate after all gates pass. |
+
+Keep a minimum of two distinct packs per wing, both guardians, corruption, meaningful builds, both endings and reliable reconstruction. Check human expedition pacing at milestone 3 and retune encounters before adding art. Keep a last passing player and test log per checkpoint.
 
 **Stretch only after release gates** — third guardian rig, more relic families, a second side chamber, challenge seed sharing, extra vows and richer skyline motion. No walkable city, procedural dungeon, second mode, additional ending or online economy in this plan.
 

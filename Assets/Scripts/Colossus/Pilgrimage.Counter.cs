@@ -36,6 +36,8 @@ namespace CyberVeil.Colossus
             float queued=Max(0,DodgeQueue-dodgeBuffer);
             if(!InDanger(queued))return;
             AnswerPulse(queued);
+            Feed(10);
+            if((run.relics&AfterimageBit)!=0)ArmAfterimage();
             perfectBlinks++;
             counterTime=CounterWindow;
             LeaveEcho();

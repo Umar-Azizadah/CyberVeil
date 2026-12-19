@@ -2,9 +2,11 @@
 
 19 December 2026 • feat/cyberveil-reborn • starting revision 9417ab7 plus local content • rename 9d2096d
 
+This is the pre-reconstruction baseline. See [the M2 player](Heart-M2.md) for the current implementation.
+
 **Verdict.** There is a working short campaign with expressive combat and a strong central reveal. The next investment should be a reason to choose differently after death. The current campaign restores a checkpoint, offers two fixed powers and ends without a persistent campaign record. Extending the map first would leave those problems intact.
 
-[Authoritative vision](../GAME_DESIGN.md) · [Proposed experience](Expedition-Design.md) · [Delivery and release gates](Release-Plan.md) · [Current controls](Colossus.md)
+[Authoritative vision](../GAME_DESIGN.md) · [Approved experience](Expedition-Design.md) · [Delivery and release gates](Release-Plan.md) · [Current controls](Colossus.md)
 
 ## What actually runs
 

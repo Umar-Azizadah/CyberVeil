@@ -9,7 +9,7 @@ namespace CyberVeil.Colossus
         // Standalone -cvTest -cvPad only. Show a synthetic Continue slot and
         // drive the live menu / gameplay input path without touching user saves.
         Gamepad padProbe;
-        int padStep;
+        int padStep,chosen;
         bool held;
         float probeWait=.8f;
         void ReleasePad()
@@ -30,23 +30,28 @@ namespace CyberVeil.Colossus
                 valid&=padStep switch{
                     1=>page==Page.Title&&replaceRun,
                     2=>page==Page.Title&&!replaceRun,
-                    3 or 5 or 7=>page==Page.Run,
-                    4=>page==Page.Map,
-                    6=>page==Page.Pause,
+                    3 or 4=>page==Page.Draft,
+                    5=>page==Page.Run&&run.awakened==chosen&&run.relics==chosen&&run.corruption==1,
+                    7 or 9=>page==Page.Run,
+                    6=>page==Page.Map,
+                    8=>page==Page.Pause,
                     _=>false
                 };
-                if(padStep==8)valid=pad&&page==Page.Run&&blinkCD>0;
-                if(!valid||padStep==8){
+                if(padStep==10)valid=pad&&page==Page.Run&&blinkCD>0;
+                if(!valid||padStep==10){
                     Debug.Log($"QA pad {(valid?"PASS":"FAIL")} step {padStep} page {page} controller {pad} cooldown {blinkCD:F2}");
                     ReleasePad();FinishTest(valid?0:5);
                     return;
                 }
             }
+            if(padStep==3)chosen=run.offers[1];
             var key=padStep switch{
                 0=>GamepadButton.West,
                 1=>GamepadButton.East,
-                3=>GamepadButton.Select,
-                5=>GamepadButton.Start,
+                3=>GamepadButton.RightShoulder,
+                4=>GamepadButton.North,
+                5=>GamepadButton.Select,
+                7=>GamepadButton.Start,
                 _=>GamepadButton.South
             };
             // South after pause and South for a deliberate Blink must be

@@ -44,6 +44,8 @@ Avoid separate campaign and roguelite modes, unnecessary architectural rewrites,
 
 Distinguish essential release requirements from optional stretch goals. Establish clear completion criteria and prioritize reaching a polished, release-ready state before expanding the scope.
 
+Advance through milestones using observed gameplay and verified outcomes. Judge changes by gameplay value, implementation complexity, maintainability, and alignment with the vision. Keep production estimates and deadlines out of planning. Gameplay pacing and performance targets remain testable design goals.
+
 Maintain the detailed game design and production roadmap in dedicated repository documentation. Treat the latest approved design as authoritative over historical plans.
 
 ## Autonomy

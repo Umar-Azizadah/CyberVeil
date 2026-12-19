@@ -1,6 +1,8 @@
 # CyberVeil | The cost of a heartbeat
 
-Design proposal for review • 19 December 2026 • [Vision](../GAME_DESIGN.md) · [Baseline](Heart-Audit.md) · [Production](Release-Plan.md)
+Approved design • [Vision](../GAME_DESIGN.md) · [Baseline](Heart-Audit.md) · [Production](Release-Plan.md)
+
+This describes the full approved design. [Review notes](Heart-M2.md) distinguish the playable subset from later milestones.
 
 **Every time the Knight takes power, show where it came from.** Pull life through a conduit and the axes grow a second edge. A row of lamps above goes dark. A red creature abandons the fight to stitch the wound. By the time Vesper kneels, the player has personally repeated the act that is killing the world.
 

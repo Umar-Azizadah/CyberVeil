@@ -9,7 +9,7 @@ namespace CyberVeil.Colossus
     {
         Garden garden;
         BodyRig patient,mender;
-        int gardenChoice; // 0 can still walk away, 1 mended, 2 drained
+        int gardenChoice; // 0 can still walk away, 1 mended, 2 drained, 3 gift returned
         bool mercyReady,gardenSeen,justAnswered;
         float guide,decidedAt=-10;
         static readonly Vector3 sickbed=At(-16.6f,32);
@@ -79,7 +79,7 @@ namespace CyberVeil.Colossus
             eye.transform.LookAt(focus+new Vector3(1.15f,1.54f,-1.68f));
         }
         void Decide(int choice){
-            if(page!=Page.Triage||elapsed<.36f)return;
+            if(page!=Page.Triage||elapsed<.36f||choice==2&&run.corruption>=2)return;
             SetPage(Page.Run);pan=zero;hint="";
             if(choice==0){Say("The mender takes up its work again.");return;}
             gardenChoice=choice;decidedAt=clock;
@@ -89,7 +89,7 @@ namespace CyberVeil.Colossus
                 hp=Max(1,hp-20);music.Cue("secret");
                 Say("A stitch of light circles your wrist. It will catch the first heart pulse.",5);
             }else{
-                gauge=100;music.Cue("phantom");
+                gauge=100;run.corruption++;run.latestAwakened=0;music.Cue("phantom");
                 Say("The blood knows your name. The Veil fills faster. Vesper quickens.",5);
             }
             fx.Wave(p,5,mercyReady?aquaGlow:veil,.66f,.19f,inward:!mercyReady);
@@ -111,8 +111,9 @@ namespace CyberVeil.Colossus
             Label("You saw enemies. They saw an open wound.",x,284,635,22,dim);
             if(Button(Key("E","Y")+"     Give life",x,366,296))Decide(1);
             Label("Give up to 20 life. The mender shields you from Vesper’s first pulse.",x,409,690,19,gold);
-            if(Button(Key("X","B")+"     Absorb the wound",x,466,296))Decide(2);
-            Label("Fill the Veil and gain 50% more corruption. Defenses quicken.",x,509,690,19,purple);
+            if(run.corruption>=2)Label("Corruption full",x,466,296,23,rose,true);
+            else if(Button(Key("X","B")+"     Absorb the wound",x,466,296))Decide(2);
+            Label(run.corruption>=2?run.returned?"The city cannot spare another light.":"Return power at the upper crossing to make room.":"Gain one notch, full Veil and 50% faster Veil gain. Defenses quicken.",x,509,690,19,purple);
             if(Button(Key("ESC","A")+"     Leave it be",x,582,296))Decide(0);
         }
     }
