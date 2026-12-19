@@ -22,6 +22,8 @@ Extract the entire folder and launch CyberVeil.exe. Keep the data folder and sup
 
 The lower-left crest shows health. The two sockets show the controls for learned powers in combat and count down as they recharge. The segmented Veil gauge moves from the top of the screen to the crest when Vesper appears. Check the map for the current objective and the pause screen for combat controls.
 
+A red silhouette means your axes connected. The first two cuts sweep in opposite directions. The third brings both axes down. Hold Heavy for a stronger release. A flash on Vesper confirms damage, though Vesper can still finish an attack.
+
 **Perfect Blink** rewards timing. Stay inside a red attack ring and Blink just as the rings meet. A blue echo marks the dodge. Press Slash as you reappear to cut back with both axes. You have 1.45 seconds to start one empowered strike. A miss spends it. You can also release a charged strike in that window.
 
 The western orchard holds Phantom. The eastern lung holds Gravity. Defeat each chamber's keepers and approach its shrine. Use the matching power at the seal beyond it. The upper crossing opens a shortcut to the nave. Recovering names increases your life. Attack to fill the Veil gauge and spend it on Surge to restore health and strengthen your cuts. A red ring marks a coming strike. Dash as the rings meet.
@@ -44,7 +46,9 @@ Play Mode uses the saved environment. Ordinary scenery can be moved and saved in
 
 The lung press, Garden and Aureon's articulated hand appear in Play Mode. They reuse the saved terrain and existing scene composition. The scene and several recovered resources stay in the owner's local backup. A clean Git checkout alone cannot recreate this Windows build. See `docs/Heart-Progress.md` in the source project.
 
-Use `-cvTest -cvPad` for a separate input smoke test. This creates a virtual controller and a simulated Continue slot, cancels a new game, resumes from the map and pause menu and checks that only a deliberate Blink spends its cooldown. Keep its log separate from the campaign runs.
+Use `-cvTest -cvImpact` for the opening three cuts or add `-cvTrial` for a charged release. Add `-cvThirty` to cap the review at 30 fps. Add `-cvReel` to save camera JPEGs named by elapsed listener milliseconds and a matching Combat.wav. Recording adds frame time. Keep these short checks separate from the full campaign logs.
+
+Use `-batchmode -cvTest -cvPad` for an unattended Windows input smoke test. A hidden window launched without batch mode can lose the first virtual button press. This creates a virtual controller and a simulated Continue slot, cancels a new game, resumes from the map and pause menu and checks that only a deliberate Blink spends its cooldown. Keep its log separate from the campaign runs.
 
 The Windows player accepts -cvTest for an unattended route through both chambers, all three names, the spine, the guardian and the first ending. Add -cvEast to reverse the chamber order and select the second ending. Add -cvTrial to exercise a charged attack and deliberately fall to Vesper once before retrying. The normal route heals the keeper, the eastern route absorbs and attempts the heart pulse reversal, and the retry trial walks away. The first two routes use Perfect Blink to stabilize the lung. The retry trial takes a direct hit from the press. Add -cvMix to capture up to 17 seconds of the listener's game audio to Combat.wav for local review. The test ignores human input, skips save reads and writes, captures camera frames without the HUD in a timestamped CampaignQA folder one level above the player directory, logs the result, and exits. Run from a writable location. Use a separate `Build/Test-*.log` for each route. After all three players have closed, `python Tools/Colossus/package_player.py --all-routes` checks the logs through shutdown and verifies the Windows archive.
 

@@ -73,3 +73,18 @@ The knight stays visible behind the jaws and cannot be knocked beyond the arena 
 These are separate hidden 1280 × 720 runs capped at 120 fps with capture frames included. All three verified the four seals, three names, 16 original audio clips, final encounter and shutdown. Use `--all-routes` when packaging. Local review is in `Build/PressReview/Review.html`.
 
 Built in an isolated copy of the saved Heart project on Unity 6000.7.0f1 to preserve unrelated unsaved edits. All 101 campaign assets matched the source. The clean import flagged 29 older prefabs with unresolved references. Their contents match the previous archive and none appeared in the dependencies of the Heart scene or any Resources folder under Assets. The editor scan found no missing scripts, broken prefab instances or shader errors in Heart. Keep the local source backup for owner-only art and audio.
+
+## Combat impact • 18 December 2026
+
+The reference is the original 12-48-45 recording. At 8.10–8.41 s and 11.59–11.86 s the bright cut crosses a dark, red-edged silhouette. The campaign now binds the original `Damage.mat` for that reaction, then fades back to the monster’s ToonShader1 colours. Vesper keeps the crown and windup. The game samples the axe pose at 46% of the swing and resolves the strongest confirmed contact once per frame for camera recoil, hitstop and the original impact recordings. Multiple victims still react individually. Surge shortens the hold.
+
+| Opening hit | 120 fps cap | 30 fps cap |
+|---|---:|---:|
+| First axe | 30.6 ms | 33.3 ms |
+| Return | 38.0 ms | 33.3 ms |
+| Finisher with kill | 73.2 ms | 67.2 ms |
+| Charged release with kill | 95.8 ms | 100.0 ms |
+
+Measured with the Windows `-cvTest -cvImpact` pilot, without video recording. Contact stills are encoded after the exchange. `-cvThirty` tests slower frames. `-cvTrial` selects the charged release. `-cvReel` captures a separate audio and image sequence. The local comparison viewer is `Build/ImpactReview/Review.html`.
+
+The three hidden 1280 × 720 routes passed in 109.0 s (death and recovery), 85.1 s (east first) and 83.9 s (west first). All 215 weighted impacts had a matching clock recovery. The renderer checks covered the red material and its removal on all three enemy types. Each route loaded the 16 recovered recordings. Median frame time was 8.33 ms, with a 95th percentile of 8.37–8.38 ms at the 120 fps cap. The build had the same 31 C# warnings as the previous version. The eight-step virtual controller check passed with `-batchmode`. A hidden window without that flag missed the first input in both the previous and current players. Physical input and subjective feel still need hands-on review.
