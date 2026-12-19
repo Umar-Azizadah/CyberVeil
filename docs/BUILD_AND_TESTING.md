@@ -1,5 +1,7 @@
 # Building and Testing CyberVeil
 
+> Historical reference. See the [current audit](Heart-Audit.md), [game vision](../GAME_DESIGN.md) and [proposed release plan](Release-Plan.md).
+
 ## Supported environment
 
 Use **Unity 6000.0.26f1**. Opening the project in a different version can reserialize scenes, materials, render-pipeline assets, and project settings.

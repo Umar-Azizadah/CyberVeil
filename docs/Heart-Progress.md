@@ -1,5 +1,7 @@
 # CyberVeil • Campaign progress
 
+> Historical reference. See the [current audit](Heart-Audit.md), [game vision](../GAME_DESIGN.md) and [proposed release plan](Release-Plan.md).
+
 The Heart of the Colossus proposal guides this campaign. The game's title remains **CyberVeil**. The saved Heart scene and owner-supplied original assets are the source of truth for local play. The older HomeScreen and Level scenes keep their own build flow.
 
 ## Concept audit • December 17, 2026
@@ -11,7 +13,7 @@ The Heart of the Colossus proposal guides this campaign. The game's title remain
 | Iron Cathedral | The Hollow Nave connects both wings, the upper return and the garden. Two stolen powers open their respective seals. | A moving machinery puzzle would give the return trip a second use. |
 | Crimson Arteries | The Red Lung holds Gravity and a keeper encounter among ruptured machinery. | No blink currents or moving hazards yet. |
 | Forgotten Gardens | The Orchard of Glass holds Phantom. A second, concealed garden off the nave shows a red mender tending a wounded Golem. Its orchids, sap and keeper react to the decision. | This is one optional room. The mender aids the player at a distance. |
-| Spine | The Spinal Walk opens onto the face of Aureon. A jointed forearm rises against the sun and a footfall passes through the bridge. | The crossing is horizontal. Cloud separation and a collapsing city remain open. |
+| Spine | The Spinal Walk opens onto the face of Veymar. A jointed forearm rises against the sun and a footfall passes through the bridge. | The crossing is horizontal. Cloud separation and a collapsing city remain open. |
 | Black Heart | Vesper guards a pulsing heart. Break the two tethers, survive the second pulse and choose between giving life and carrying the city. The names and keeper change the coda. | Two endings. Destruction of the consciousness remains unexplored. |
 | Power combinations | Gravity pulls enemies and opens a 2.45 second fracture. Phantom crosses them for 108 damage instead of 64, or a finisher consumes the fracture for 45% more damage. Blink, charge and Surge remain. | Delayed Phantom slashes and wall traversal remain open. Overclock, Titan and Echo need distinct interactions before adding controls. |
 | Corruption and curses | Absorbing the wound fills the Veil and accelerates gain, pursuit and the heart's repeated pulses. Healing protects the first pulse on each attempt. Leaving allows a return. | The decision persists independently of the spendable gauge. No five-tier threat simulation, roaming hunters or destabilized refuges. |
@@ -35,8 +37,8 @@ The Heart scene compiled on Unity 6000.7.0f1. The scene scan covered 1,219 objec
 
 | Automated route | Outcome | Elapsed | Gravity combinations | Frame time p50 / p95 |
 |---|---|---:|---:|---:|
-| Play Mode | Heal, save Aureon | 86.9 s | 3 | 6.45 / 10.32 ms |
-| Windows, west first | Heal, block first pulse, save Aureon | 87.0 s | 3 | 8.33 / 8.45 ms |
+| Play Mode | Heal, save Veymar | 86.9 s | 3 | 6.45 / 10.32 ms |
+| Windows, west first | Heal, block first pulse, save Veymar | 87.0 s | 3 | 8.33 / 8.45 ms |
 | Windows, east first | Absorb, gain 100 Veil, take his place | 88.9 s | 4 | 8.33 / 8.44 ms |
 | Windows, retry | Leave, land a charged strike, die once and recover | 109.6 s | 2 | 8.33 / 8.43 ms |
 
@@ -50,7 +52,7 @@ The saved Heart layout supplies the campaign. The runtime pass adjusts the Heart
 
 | Final Windows x64 route | Outcome | Time | Gameplay frame time p50 / p95 |
 |---|---|---:|---:|
-| West first | Healed, shield used, saved Aureon | 87.1 s | 8.33 / 8.47 ms |
+| West first | Healed, shield used, saved Veymar | 87.1 s | 8.33 / 8.47 ms |
 | East first | Absorbed, gained 100 Veil, carried the city | 89.2 s | 8.33 / 8.47 ms |
 | Recovery | Left the wound, landed a charged attack, recovered from one death | 109.9 s | 8.33 / 8.47 ms |
 
@@ -68,7 +70,7 @@ The knight stays visible behind the jaws and cannot be knocked beyond the arena 
 |---|---|---|---|
 | Recovery | Took the press hit, landed a charged strike, died and retried once | 108.9 s | 8.33 / 8.44 ms |
 | East first | Absorbed the wound, restored the lung, reversed Vesper’s pulse and carried the city | 85.0 s | 8.33 / 8.44 ms |
-| West first | Healed the keeper, used its shield and saved Aureon | 84.8 s | 8.33 / 8.38 ms |
+| West first | Healed the keeper, used its shield and saved Veymar | 84.8 s | 8.33 / 8.38 ms |
 
 These are separate hidden 1280 × 720 runs capped at 120 fps with capture frames included. All three verified the four seals, three names, 16 original audio clips, final encounter and shutdown. Use `--all-routes` when packaging. Local review is in `Build/PressReview/Review.html`.
 

@@ -1,142 +1,194 @@
-# CyberVeil Agent Guide
+# CyberVeil — Agent Guide
 
-## Purpose
+## Project Identity
 
-This file defines durable repository expectations for coding agents working on CyberVeil. Follow the user's current request first; use these rules for project context, implementation choices, validation, and handoff.
+CyberVeil is a third-person, campaign-driven cyber-medieval hack-and-slash action roguelite built in Unity.
 
-## Project identity
+The game combines responsive melee combat, handcrafted exploration, cinematic environmental storytelling, randomized encounters, transformative corruption relics, synergistic combat builds, and persistent progression across expeditions.
 
-- CyberVeil is a cyber-medieval third-person hack-and-slash game built in Unity.
-- Preserve its core identity: responsive melee combat, deliberate heavy attacks, Veil Surge, enemy waves, trial curses, portal upgrades, neon corruption, and readable combat feedback.
-- Prefer additions that deepen the existing combat, encounter, progression, and presentation systems over unrelated generic mechanics.
-- Treat game feel and clarity as functional requirements. Player actions and dangerous enemy attacks should have readable animation, audio, VFX, camera, UI, and timing feedback.
-- Do not silently decide major balance, progression, narrative, control, or visual-direction questions when the intended design cannot be inferred. Present the concrete tradeoff and ask.
+The campaign and roguelite mechanics form one unified experience, not separate game modes.
 
-## Supported environment
+Preserve and enhance its recognizable identity: stylized cyber-medieval environments, futuristic machinery, medieval fantasy, neon corruption, responsive dual-axe combat, and impactful visual and audio effects.
 
-- Use Unity `6000.0.26f1`, as recorded in `ProjectSettings/ProjectVersion.txt`.
-- The project uses Universal Render Pipeline 17, Shader Graph, Visual Effect Graph, AI Navigation, the Unity Input System, and selected legacy-input integrations.
-- Do not upgrade Unity, packages, render pipelines, input systems, or project-wide settings unless the task explicitly requires it.
-- Treat `Packages/manifest.json`, `Packages/packages-lock.json`, and `ProjectSettings/` changes as project-wide changes. Inspect and explain them separately from gameplay work.
+The original project is a foundation, not a limitation. Existing gameplay, mechanics, architecture, environments, and progression may be redesigned or replaced when beneficial to the established creative direction.
 
-## Authoritative scenes
+Aim for AAA-inspired gameplay, visual quality, atmosphere, and presentation within a compact, achievable indie game scope. Prioritize artistic identity over photorealism, gameplay depth over content quantity, and quality over unnecessary scale.
 
-The enabled build flow in `ProjectSettings/EditorBuildSettings.asset` is:
+Use the original gameplay footage, compiled build, recovered assets, source code, and documentation as references.
 
-1. `Assets/Scenes/CyberVeil_HomeScreen.unity`
-2. `Assets/Scenes/CyberVeil_Level1.unity`
-3. `Assets/Scenes/CyberVeil_Level2.unity`
-4. `Assets/Scenes/CyberVeil_Level3.unity`
+## Creative Direction and Production Scope
 
-- Treat enabled build scenes as authoritative unless the user names another scene.
-- Do not use scene backups, typo-named scenes, screenshots, or approval captures as runtime sources without explicit confirmation.
-- When changing scene flow, verify both the build settings and string-based scene references in scripts.
+Develop CyberVeil as a unified narrative-driven action roguelite centered around repeated expeditions into Veymar, a dying mechanical god.
 
-## Architecture principles
+Preserve and enhance the established narrative, CyberKnight, dual-axe combat, corruption abilities, handcrafted environments, exterior reveal, Vesper encounter, and narrative endings.
 
-CyberVeil is a solo-developed Unity action game with a neon-medieval aesthetic. It emphasizes responsive combat, reusable enemy behavior, wave-based encounters, upgrades, and visually distinct arenas.
+Core gameplay pillars:
 
-The project favors modular, event-driven systems, but abstractions should solve a real reuse or coupling problem rather than add complexity.
+- Responsive, weighty, satisfying hack-and-slash combat.
+- Death and reconstruction cycles with persistent character and narrative progression.
+- Transformative corruption relics and synergistic combat builds.
+- Meaningful risk-reward corruption mechanics connected to Veymar's immune response.
+- Variable encounters, rewards, hazards, and branching pathways within handcrafted environments.
+- Atmospheric exploration, environmental storytelling, and cinematic encounters.
+- Meaningful replayability beyond initial campaign completion.
 
-When modifying the project:
+The objective is to finish and release a distinctive, highly polished, replayable indie game within a focused production scope.
 
-- Preserve existing gameplay behavior unless the task intentionally changes it.
-- Reuse established systems and interfaces before creating parallel implementations.
-- Keep components focused and avoid broad rewrites.
-- Keep Inspector configuration organized, understandable, and free of unnecessary references.
-- Avoid turning modular components into large manager classes without a clear architectural reason.
-- Avoid new cross-system dependencies when an existing contract or event can communicate the same information.
+Target approximately 15 minutes for a successful expedition, with substantial replayability through build experimentation, permanent progression, encounter variation, and narrative discoveries.
 
-Choose communication mechanisms intentionally:
+Prioritize expanding and repurposing existing content.
 
-- Use interfaces for shared behavioral contracts.
-- Use C# events for one-to-many notifications and loosely coupled reactions.
-- Pair event subscriptions with reliable unsubscription in the appropriate Unity lifecycle method.
-- Use serialized references for explicit, required scene or prefab relationships.
-- Use ScriptableObjects for reusable configuration and data shared across instances.
-- Prefer a simple local reference when additional abstraction would provide no practical benefit.
+Prefer handcrafted level design with meaningful randomization over complex procedural generation.
 
-## Repository organization
+Avoid separate campaign and roguelite modes, unnecessary architectural rewrites, excessive content requirements, and feature creep.
 
-- `Assets/Art/`: models, animations, materials, shaders, textures, and UI art.
-- `Assets/Audio/`: music and sound effects.
-- `Assets/Scenes/`: the home screen and playable levels.
-- `Assets/Scripts/Audio/`: audio feedback components and audio-facing interfaces.
-- `Assets/Scripts/Combat/`: damage, health, knockback, and combat coordination.
-- `Assets/Scripts/Core/`: shared interfaces and character-state infrastructure.
-- `Assets/Scripts/Enemies/`: enemy state machines, attacks, projectiles, and responses.
-- `Assets/Scripts/Player Scripts/`: movement, attacks, abilities, interaction, and progression.
-- `Assets/Scripts/Systems/`: waves, curses, scene flow, camera, audio, tutorials, and feedback systems.
-- `Assets/Scripts/UI/`: menus, HUD, dialogue, prompts, settings, and archive UI.
-- `Assets/Scripts/VFX/`: particles, dissolves, and visual damage feedback.
-- `Assets/Scripts/World/`: NPCs, crystals, portals, upgrades, and world interactions.
+Distinguish essential release requirements from optional stretch goals. Establish clear completion criteria and prioritize reaching a polished, release-ready state before expanding the scope.
 
-Place new code with the system it owns. Do not reorganize unrelated files solely to make a task look cleaner.
+Maintain the detailed game design and production roadmap in dedicated repository documentation. Treat the latest approved design as authoritative over historical plans.
 
-## C# and architecture
+## Autonomy
 
-- Use the existing `CyberVeil.*` namespace that matches the script's owning system.
-- Prefer focused components with one clear responsibility over expanding large manager classes.
-- Reuse established interfaces and systems before adding parallel implementations. Relevant examples include damage, knockback, interaction, enemy attacks, sound, visual response, scene progression, hit stop, and screen shake.
-- For new Inspector configuration, prefer `[SerializeField] private` fields unless another component genuinely needs public access. Preserve existing serialized field names when possible so scene and prefab data remains connected.
-- Avoid changing public APIs, enum ordering, serialized types, or `ScriptableObject` schemas without checking all consumers and serialized instances.
-- If adding a `SoundType`, update every scene or prefab that serializes `SoundManager` lists and verify the enum-to-array indexing remains valid.
-- Preserve the input approach already used by the subsystem. Do not migrate unrelated controls between the Input System and legacy input as part of a focused change.
-- Avoid broad singleton, persistence, or scene-loading changes without checking `DontDestroyOnLoad` behavior and duplicate-instance handling across all enabled scenes.
-- Keep per-frame code allocation-light. Avoid repeated object searches, component lookups, string construction, or collection creation in `Update`-family methods when references or cached values will work.
+- Exercise substantial creative and technical freedom.
+- Independently plan, design, implement, test, iterate, and polish.
+- Make routine creative and engineering decisions without unnecessary approval requests.
+- Ask only when encountering critical blockers, destructive operations, unresolved licensing issues, sensitive permissions, or purchases.
+- Simplify expensive systems when equivalent player experiences can be achieved through simpler approaches.
+- Prioritize a complete, enjoyable game over numerous unfinished features.
+- When assigned an end-to-end objective, do not stop at planning, code generation, or a basic prototype.
 
-## Unity asset safety
+When encountering technical blockers, investigate the underlying cause and attempt safe alternative approaches before requesting assistance. Never disable operating system security protections to resolve a development issue.
 
-- Prefer the connected Unity MCP for inspecting and changing scenes, prefabs, components, materials, animations, and project settings when it is available.
-- Before using Unity MCP, confirm the connected instance, editor readiness, active scene, play-mode state, and compilation state.
-- Prefer Unity serialization through the Editor over hand-editing large `.unity`, `.prefab`, `.controller`, `.mat`, or `.asset` YAML files.
-- Hand-edit Unity YAML only when the change is small, structurally understood, and safer than opening/resaving the asset. Review the exact diff and validate afterward.
-- Every Unity asset must remain paired with its `.meta` file. Preserve GUIDs during moves and renames, include the asset and `.meta` together, and never create duplicate GUIDs.
-- Before committing moved assets or scenes, search GUID references and confirm all relationships resolve.
-- Do not delete, regenerate, or replace a `.meta` file merely to fix an import problem.
-- Do not modify third-party assets or package contents unless the requested fix requires it. Prefer wrappers, derived materials, prefabs, or project-owned scripts.
-- Treat large automatic changes to font atlases, render-pipeline settings, lighting data, navigation data, and imported assets as suspicious until their semantic purpose is verified.
+Maintain a working, playable foundation throughout development. Prioritize completing and polishing the core experience before expanding its scope.
 
-## Existing work and scope control
+The user's current authorized objective takes precedence over historical design restrictions.
 
-- Assume a dirty worktree contains user work. Inspect it before editing and preserve unrelated modifications and untracked files.
-- Never use destructive cleanup commands, hard resets, broad checkout/revert operations, or mass deletion to simplify the workspace.
-- Do not overwrite or normalize Unity assets just to reduce diff size.
-- Make the smallest coherent change that fully solves the request. Do not bundle opportunistic refactors, balance changes, package upgrades, or asset reorganizations.
-- If a deletion, missing asset, GUID mismatch, or scene replacement is ambiguous, stop and ask before continuing.
+## Tools and Integrations
 
-## Validation
+Discover, verify, and leverage available development tools:
 
-- After C# changes, wait for Unity compilation to finish and inspect the Console for new compile errors and exceptions.
-- When available, use Unity MCP script validation for changed scripts and scene validation for missing scripts or broken prefab references.
-- Distinguish pre-existing console, shader, terrain, or third-party warnings from regressions introduced by the task.
-- For scene, prefab, UI, input, combat, or progression changes, exercise the relevant flow in Play Mode when feasible.
-- Check transitions between affected scenes, not only the scene where the change begins.
-- Verify important interaction paths with both keyboard/mouse and any controller navigation affected by the change.
-- There is currently no project-owned automated test suite. Add focused tests when a system is practically testable outside scene timing; otherwise provide explicit manual verification evidence.
-- Do not claim a build, test, playtest, or visual result that was not actually run or observed. State any validation limitation in the handoff.
+- Unity 6.7 LTS, subject to compatibility validation.
+- Unity CLI, Unity Pipeline, and official Unity skills.
+- Blender 5.2, Blender Python, and Blender MCP
+- Unity MCP where beneficial.
+- Codex CLI, specialized subagents, and agent skills.
+- Online 3D asset libraries and asset recovery tools.
+- Visual and video analysis, automated testing, and profiling.
+- Git and Git LFS.
+- Unity Asset Library CLI for discovering and importing supported Unity assets.
+- Sketchfab through Blender MCP, Poly Haven, and other available asset libraries.
+- Treat Computer Use as a last resort when necessary functionality is unavailable through more efficient tools.
 
-## Generated and local-only files
+Independently source, download, modify, optimize, and integrate appropriately licensed free assets when they improve visual quality or development efficiency. Maintain licensing and attribution records.
 
-- Never commit Unity-generated folders such as `Library/`, `Temp/`, `Logs/`, `Obj/`, `UserSettings/`, memory captures, or IDE-generated files.
-- Never commit player builds or build outputs unless the user explicitly requests a distributable artifact.
-- Treat backup scenes, temporary exports, approval screenshots, debug captures, and generated reports as local-only unless the user explicitly asks to version them.
-- Do not assume an untracked editor utility or prototype script is production code. Confirm it is referenced by a saved scene, prefab, asset, or runtime code path before including it in a feature commit.
+Prefer Unity CLI and supported Editor automation for scene construction, inspection, configuration, testing, and builds.
 
-## Git workflow
+Use Blender Python for reproducible asset generation and Blender MCP for interactive modeling, visual refinement, and asset sourcing.
 
-- Do not stage, commit, push, pull, merge, rebase, or modify remotes unless the user asks for that Git operation.
-- Before committing, inspect the branch, tracking branch, status, diff statistics, actual diffs, untracked files, and Unity GUID relationships.
-- Group commits by behavior and dependency, not merely by folder. Keep related scripts, scenes, prefabs, materials, animation, audio, UI, and `.meta` files together.
-- Stage explicit paths. Do not use broad staging in a dirty worktree. Use patch staging only when a text or Unity YAML file contains safely separable changes.
-- Use concise conventional commit messages that describe the actual result.
-- Before each commit, run `git diff --cached --check`, review `git diff --cached --stat` and the staged diff, and verify no secret, cache, build output, backup, or unrelated file is staged.
-- Do not amend, rewrite history, force-push, or automatically resolve remote divergence without explicit permission.
+Choose tools based on effectiveness rather than requiring their use unnecessarily. Verify functionality before depending on an integration.
 
-## Communication and handoff
+Create additional skills, scripts, Editor utilities, and workflows when they provide meaningful benefits.
 
-- Lead with the result, then summarize the important implementation and validation evidence.
-- Reference specific scenes, scripts, prefabs, assets, components, or settings when explaining findings.
-- Be constructively critical about gameplay and technical risks, but separate verified facts from design hypotheses.
-- For recommendations, prioritize changes that fit CyberVeil's existing identity and rank meaningful tradeoffs such as player impact, effort, and implementation risk.
-- Report all intentionally untouched or uncommitted files when the task involves repository organization or Git publication.
+## Multi-Agent Development
+
+Delegate independent tasks to specialized subagents where beneficial, including gameplay engineering, environment art, level design, testing, and optimization.
+
+Maintain one lead agent responsible for creative direction, architecture, integration, and quality.
+
+Avoid conflicting changes, duplicate work, unnecessary delegation, and excessive context consumption. Only one agent should control shared Unity scenes, serialized assets, and the active Editor at a time.
+
+## Architecture and Code Quality
+
+- Reuse valuable existing CyberVeil systems where appropriate.
+- Replace legacy systems when they restrict the new vision.
+- Prefer focused, maintainable components with clear responsibilities.
+- Use interfaces, events, state machines, serialized references, and ScriptableObjects where appropriate.
+- Avoid unnecessary abstractions, coupling, and overengineering.
+- Maintain understandable Inspector configuration and consistent code organization.
+- Consider performance, object lifetimes, event cleanup, and persistent state.
+- Unity upgrades, dependency changes, architectural redesigns, and new scenes are permitted within the authorized experimental workspace when justified and validated.
+
+## Art and Environment Quality
+
+Treat artistic quality as a functional requirement.
+
+Create cohesive, immersive environments with intentional architecture, distinctive landmarks, detailed models, environmental storytelling, atmospheric lighting, readable combat spaces, and consistent materials.
+
+Combine original Blender models, recovered assets, properly licensed online assets, and procedural techniques as appropriate.
+
+Do not rely exclusively on generic Unity primitives or existing repository assets.
+
+Regularly inspect renders, screenshots, gameplay footage, and actual in-game results. Independently identify visual weaknesses and iterate on them.
+
+Preserve editable asset sources and reproducible generation scripts where practical.
+
+## Asset Safety and Recovery
+
+- Preserve the original project, compiled build, recovered assets, and historical documentation.
+- Verify recovered assets before integrating them.
+- Preserve Unity asset and .meta file relationships and GUIDs.
+- Never blindly merge recovered projects or regenerate metadata.
+- Prefer Editor-based serialization over extensive manual Unity YAML editing.
+- Confirm the correct Unity project and Editor instance before automated modifications.
+- Validate model imports, rigs, animations, materials, prefabs, and references.
+- Respect third-party asset licenses and prefer original replacements when licensing is uncertain.
+
+## Testing and Validation
+
+- Verify Unity compilation and inspect Console errors.
+- Validate scenes, prefabs, dependencies, and asset references.
+- Add focused automated tests for important gameplay systems.
+- Exercise combat, movement, progression, interactions, and completion flows.
+- Inspect gameplay visually and refine presentation.
+- Produce and test standalone Windows builds.
+- Profile representative gameplay and address meaningful performance issues.
+- Maintain verified playable checkpoints throughout development.
+
+Never claim a test, build, visual result, or gameplay behavior that was not actually verified. Clearly report limitations and unresolved issues.
+
+## Git and Backups
+
+- Work within the authorized `feat/cyberveil-reborn` experimental branch or isolated workspace.
+- Independently stage, commit, and push appropriate changes to the authorized GitHub repository without requiring individual approval.
+- Create meaningful commits at logical development checkpoints, completed features, bug fixes, and verified playable milestones.
+- Prefer descriptive Conventional Commit messages.
+- Verify compilation and relevant functionality before committing major changes.
+- Push verified milestones regularly to preserve development progress.
+- Preserve original Git history and unrelated existing changes.
+- Never force-push, rewrite history, perform destructive resets, or merge into `main` without explicit authorization.
+- Review staged changes before committing.
+- Keep generated caches, builds, temporary captures, credentials, and sensitive information out of Git.
+- Configure and maintain Git LFS for appropriate binary assets.
+- Do not commit or push third-party assets whose licenses prohibit redistribution.
+- Verify that important assets are tracked or independently backed up.
+- Do not treat Git LFS as a substitute for backups.
+- Do not purchase assets or use paid external services without authorization.
+
+## Documentation and Continuity
+
+Treat existing repository documentation as historical and technical context, not mandatory design constraints.
+
+Create additional documentation, skills, plans, and agent configurations only when useful.
+
+Maintain concise persistent records of development progress, important decisions, known issues, completed milestones, latest verified builds, and next steps.
+
+Ensure development can resume after context compaction, interruptions, or usage limits.
+
+Avoid unnecessary documentation overhead. Prioritize actual game development.
+
+## Development Philosophy
+
+Be ambitious, creative, autonomous, and technically responsible.
+
+Prioritize satisfying combat, exceptional art direction, immersive environments, meaningful exploration, addictive gameplay loops, transformative progression, memorable encounters, and a cohesive player experience.
+
+Expand gameplay depth and replayability rather than unnecessarily increasing the physical size of the game.
+
+Establish a playable foundation early, complete the core gameplay loop, and continuously refine the experience toward a defined release-ready milestone.
+
+Favor a small number of exceptionally executed, interconnected systems over numerous shallow or unfinished features.
+
+Cut unnecessary complexity, not creativity or spectacle.
+
+Treat completion, polish, stability, and release readiness as fundamental measures of success.
+
+Build something that substantially exceeds the original CyberVeil while remaining achievable within a focused production scope.

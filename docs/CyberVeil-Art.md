@@ -1,5 +1,7 @@
 # CyberVeil art restoration
 
+> Historical reference. See the [current audit](Heart-Audit.md), [game vision](../GAME_DESIGN.md) and [proposed release plan](Release-Plan.md).
+
 ## What the two recordings establish
 
 Times are in seconds from the start of the original recordings on 16 December. Both clips are 1920 × 1080 at 60 fps. The first playable Heart campaign is the comparison build.

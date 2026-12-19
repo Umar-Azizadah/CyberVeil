@@ -1,5 +1,7 @@
 # CyberVeil Performance Optimization Case Study
 
+> Historical reference. See the [current audit](Heart-Audit.md), [game vision](../GAME_DESIGN.md) and [proposed release plan](Release-Plan.md).
+
 ## Overview
 
 CyberVeil is a third-person action game built in Unity 6 with URP, Shader Graph, Visual Effect Graph, AI Navigation, the Input System, animated characters, enemy waves, and layered combat feedback.

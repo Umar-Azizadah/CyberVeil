@@ -1,9 +1,18 @@
+# CyberVeil
 
-<p align="center">
-  A cyber-medieval third-person hack-and-slash game built with Unity.
-</p>
+A third-person, campaign-driven cyber-medieval action roguelite in development. Each expedition takes the CyberKnight deeper into Veymar, the dying mechanical god that sustains the city.
 
 ![CyberVeil](Assets/Art/UI/CyberVeilMainMenu.png)
+
+## Current direction
+
+[Game vision](GAME_DESIGN.md) and [agent guide](AGENTS.md) govern this phase. The [verified Heart audit](docs/Heart-Audit.md) distinguishes the playable campaign from the [expedition design](docs/Expedition-Design.md) and [production roadmap](docs/Release-Plan.md) awaiting review.
+
+The current Heart player has checkpoint retries, two wing orders and two endings. Reconstruction and randomized builds are proposed. For local play with the private assets restored, use Unity 6000.7.0f1 and open `Assets/Scenes/CyberVeil_Heart.unity` alone. See the [Heart controls and test guide](docs/Colossus.md). Git alone lacks the complete scene and recovered content.
+
+## Original project archive
+
+The remainder describes the earlier three-level game, including its historical setup and controls. Keep it for reference.
 
 ## About CyberVeil
 

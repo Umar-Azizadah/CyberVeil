@@ -1,5 +1,7 @@
 # CyberVeil Architecture
 
+> Historical reference. See the [current audit](Heart-Audit.md), [game vision](../GAME_DESIGN.md) and [proposed release plan](Release-Plan.md).
+
 ## Overview
 
 CyberVeil is organized around focused Unity components, reusable behavioral interfaces, C# events, serialized scene relationships, and ScriptableObject attack data. The architecture favors explicit components over a single global gameplay manager.
