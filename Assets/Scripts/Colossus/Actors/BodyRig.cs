@@ -31,6 +31,11 @@ namespace CyberVeil.Colossus
         public Vector3 Tip => knight ? knight.Tip : weapon ? weapon.TransformPoint(0,reach,0) : transform.TransformPoint(0,.45f,.6f);
         public Vector3 LeftTip => knight ? knight.LeftTip : Tip;
 
+        internal void React(Vector3 direction,float weight)
+        {
+            if(creature)creature.React(direction,weight);
+        }
+
         public void Init(int kind, Shader lit, Shader unlit)
         {
             if(frame||knight||creature) return;

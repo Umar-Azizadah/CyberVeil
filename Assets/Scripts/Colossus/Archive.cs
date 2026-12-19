@@ -10,7 +10,7 @@ namespace CyberVeil.Colossus
         public Texture2D title,emblem,healthBack,healthFill,healthRim,meter;
         public Font lettering;
         public Texture2D steel,rock,crystal,lamp,plate;
-        public Material player, mushroom, golem, golemPlate, blade, haft;
+        public Material player, mushroom, golem, golemPlate, blade, haft, damage;
         public static Archive Load()=>Resources.Load<Archive>("Archive");
 #if UNITY_EDITOR
         [UnityEditor.MenuItem("CyberVeil/Heart/Bind original artwork")]
@@ -47,6 +47,11 @@ namespace CyberVeil.Colossus
             a.golemPlate=Source(pack+"New Material");
             a.blade=Source("Materials/New Material 3");
             a.haft=Source("Materials/Violet_Curve_1215222020_texture 1");
+            a.damage=UnityEditor.AssetDatabase.LoadAssetAtPath<Material>(
+                "Assets/Vfx/Shaders/ShaderGraph_Dissolve/URP/Materials/Damage.mat");
+            if(!a.damage||!a.damage.HasProperty("_BaseColor")||!a.damage.HasProperty("_RimColor")||
+               UnityEditor.ShaderUtil.ShaderHasError(a.damage.shader))
+                throw new System.InvalidOperationException("Check original damage material.");
             var toon=UnityEditor.AssetDatabase.LoadAssetAtPath<Shader>("Assets/Vfx/Shaders/toon shader1.shadergraph");
             if(!toon||UnityEditor.ShaderUtil.ShaderHasError(toon)||a.player.shader!=toon||a.mushroom.shader!=toon||a.golem.shader!=toon)
                 throw new System.InvalidOperationException("Check original toon shader1 bindings.");

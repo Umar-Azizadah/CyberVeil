@@ -10,8 +10,14 @@ namespace CyberVeil.Colossus
         const string Path = "Bestiary/";
         static readonly int MainColor = Shader.PropertyToID("_MainColor");
         static readonly int RimColor = Shader.PropertyToID("_RimColor");
+        static readonly int AmbientColor = Shader.PropertyToID("_AmbientColor");
+        static readonly int SpecularColor = Shader.PropertyToID("_SpecularColor");
+        readonly List<(Renderer renderer,Material skin)> surfaces = new();
+        Material damage;
+        Color wound, edge;
+        bool flashing;
         readonly Dictionary<string,Material> metals = new Dictionary<string,Material>();
-        readonly List<(Material material,Color tint,Color rim)> skins = new();
+        readonly List<(Material material,Color tint,Color rim,Color ambient,Color specular)> skins = new();
         readonly Transform[] quills = new Transform[2], wings = new Transform[2], shoulders = new Transform[2];
         AnimationClip idle, walk, attack, slam, hurt, down, current;
         Transform frame, skeleton, head, tail, witness, diadem, halo;
@@ -21,8 +27,8 @@ namespace CyberVeil.Colossus
         bool small, king;
         Quaternion crownBind;
         float phase, clock, blend, scale, clockAngle;
-        Vector3 previousPosition;
-        float previousHit, recoilSide, recoilWeight;
+        Vector3 recoil;
+        float recoilWeight;
         public bool Ready { get; private set; }
 
         public void Init(int kind, Shader lit, Shader unlit)
@@ -80,12 +86,18 @@ namespace CyberVeil.Colossus
             joints = root.GetComponentsInChildren<Transform>(true);
             outgoingPosition = new Vector3[joints.Length];
             outgoingRotation = new Quaternion[joints.Length];
+            // Use the same red silhouette as DamageHitEffect. Retain each renderer’s
+            // original atlas and the distinct plate slots for the return to toon shader1.
+            damage=art.damage;
+            wound=damage ? damage.GetColor("_BaseColor") : new Color(.547f,0,0);
+            edge=damage ? damage.GetColor(RimColor) : Color.red;
             var hide = Skin(small ? art.mushroom : art.golem);
             var armour = small ? hide : Skin(art.golemPlate);
             foreach (var renderer in actor.GetComponentsInChildren<Renderer>(true))
             {
                 string part = renderer.name;
                 renderer.sharedMaterial = (part=="arm" || part=="shoulder" || part=="foot") ? armour : hide;
+                surfaces.Add((renderer,renderer.sharedMaterial));
                 if (renderer is SkinnedMeshRenderer skin) skin.updateWhenOffscreen=true;
             }
             void Finish(string key, Color tint, bool luminous = false)
@@ -122,8 +134,36 @@ namespace CyberVeil.Colossus
         {
             var mat = new Material(source) {name=source.name+" • "+(king ? "Vesper" : "Veilborn")};
             mat.SetColor("_AmbientColor",new Color(.91f,.73f,.81f,0));
-            skins.Add((mat,mat.GetColor(MainColor),mat.GetColor(RimColor)));
+            skins.Add((mat,mat.GetColor(MainColor),mat.GetColor(RimColor),mat.GetColor(AmbientColor),mat.GetColor(SpecularColor)));
             return mat;
+        }
+
+        internal void React(Vector3 direction,float weight)
+        {
+            // Resolve in the creature's own axes before movement or separation can
+            // change the bearing. The boss braces and keeps its attack telegraph.
+            recoil=transform.InverseTransformDirection(direction.normalized);
+            recoilWeight=(king?.32f:small?1:.72f)*Lerp(.86f,1.54f,weight);
+        }
+
+        void DamageSkin(float hit,float blink,Color fire,float anticipation,bool surge)
+        {
+            bool solid=damage && hit>.46f;
+            if(solid!=flashing)
+            {
+                flashing=solid;
+                foreach(var part in surfaces)part.renderer.sharedMaterial=solid?damage:part.skin;
+            }
+            if(solid)return;
+            float fade=SmoothStep(0,1,hit/.46f);
+            foreach(var m in skins)
+            {
+                Color rim=m.rim+fire*(.36f*anticipation+.53f*blink+(king&&surge?.32f:0));
+                m.material.SetColor(MainColor,Color.Lerp(m.tint,wound,fade));
+                m.material.SetColor(RimColor,Color.Lerp(rim,edge,fade));
+                m.material.SetColor(AmbientColor,Color.Lerp(m.ambient,new Color(.925f,0,0,0),fade));
+                m.material.SetColor(SpecularColor,Color.Lerp(m.specular,Color.clear,fade));
+            }
         }
 
         Transform Ornament(string id)
@@ -201,32 +241,16 @@ namespace CyberVeil.Colossus
             float anticipation=wind*(1-SmoothStep(0,1,(swing-.38f)/.13f));
             float impact=SmoothStep(0,1,(wind-.74f)/.26f)*(1-SmoothStep(0,1,recover/(hammer?.54f:.36f)));
             float crouch=SmoothStep(0,1,wind/.68f)*(1-SmoothStep(0,1,(wind-.72f)/.28f));
-            // Capture the first frame of knockback in the creature's own
-            // space. Keep an uninterrupted attack readable through chip hits.
-            if (hit>previousHit+.16f)
-            {
-                Vector3 push=transform.InverseTransformDirection(transform.position-previousPosition);
-                push.y=0;
-                recoilSide=king ? 0 : push.normalized.x;
-                recoilWeight=king ? .28f : Lerp(.72f,1.28f,InverseLerp(3,13,push.magnitude/Max(.001f,Time.deltaTime)));
-            }
-            previousPosition=transform.position;
-            previousHit=hit;
-            float kick=recoilWeight*(striking?.57f:1)*hit*(1-.51f*Sin(2*PI*hit));
+            float kick=recoilWeight*(striking?.52f:1)*hit*(1-.51f*Sin(2*PI*hit));
             frame.localScale=Vector3.one*scale*Max(.001f,1-SmoothStep(0,1,(death-.63f)/.37f));
-            frame.localPosition=new Vector3(recoilSide*.08f*kick,0,
-                (small ? .39f : .15f)*impact-(small?.12f:.065f)*crouch-.10f*kick);
-            frame.localRotation=Quaternion.Euler((small?6:3)*impact-4*crouch-9*kick,
-                (hammer?5:-4)*crouch+recoilSide*6*kick,-recoilSide*9*kick);
+            frame.localPosition=new Vector3(0,0,(small ? .39f : .15f)*impact-(small?.12f:.065f)*crouch)
+                +recoil*(.136f*kick);
+            frame.localRotation=Quaternion.Euler((small?6:3)*impact-4*crouch+recoil.z*11*kick,
+                (hammer?5:-4)*crouch+recoil.x*8*kick,-recoil.x*14*kick);
             Color fire=surge ? new Color(3.45f,.29f,.035f) :
                 king ? new Color(2.13f,.09f,1.42f) : new Color(2.2f,.63f,.08f);
             fire*=1+breath*.1f+.58f*anticipation+.31f*impact;
-            foreach (var m in skins)
-            {
-                float pulse=hit*hit+blink;
-                m.material.SetColor(MainColor,m.tint+new Color(.52f,.14f,.24f,0)*pulse);
-                m.material.SetColor(RimColor,m.rim+fire*(.36f*anticipation+.53f*pulse+(king&&surge?.32f:0)));
-            }
+            DamageSkin(hit,blink,fire,anticipation,surge);
             metals["Glow"].SetColor(MainColor,king ? fire : new Color(1.21f,.075f,2.1f)*(1+.6f*anticipation));
             Adorn(t,breath,anticipation,impact,death,surge);
         }

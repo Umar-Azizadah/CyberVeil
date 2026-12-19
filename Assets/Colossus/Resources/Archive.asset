@@ -30,3 +30,4 @@ MonoBehaviour:
   golemPlate: {fileID: 2100000, guid: 3c0977c261e0928458d4f0cfc664fcfd, type: 2}
   blade: {fileID: 2100000, guid: 8d435ed32e23fb740afb2435b8a9fe79, type: 2}
   haft: {fileID: 2100000, guid: aea8ba07669e28549a4182ef83f950d5, type: 2}
+  damage: {fileID: 2100000, guid: fc40dc0440d3b4b40ada6fb2d322efbb, type: 2}
