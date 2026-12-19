@@ -39,11 +39,66 @@ namespace CyberVeil.Colossus
             At(32,12),At(32,18),At(32,25),At(32,42),At(0,42),At(0,72),At(0,98),At(0,119)
         };
         TrialMix trialMix;
+        // Short, repeatable opening exchange using the same movement and damage tests as play.
+        bool impactReview,recordStrikes;
+        int lastFrameMs;
+        readonly List<(string shot,Texture2D texture)> stills=new();
+        float impactTime;
+        bool impactPending;
+        readonly HashSet<Foe> marked=new();
+        void CheckDamageSkins(){
+            foreach(var e in foes){
+                bool red=e.hit>.46f;
+                if(red==marked.Contains(e)||!e.rig.gameObject.activeSelf)continue;
+                int count=0;
+                foreach(var skin in e.rig.GetComponentsInChildren<SkinnedMeshRenderer>())
+                    if(skin.sharedMaterial==archive.damage)count++;
+                if((count>0)!=red)
+                    throw new System.InvalidOperationException("Damage material mismatch on "+e.rig.name);
+                if(red)marked.Add(e);else marked.Remove(e);
+            }
+        }
+        void CheckImpact(Strike strike,float hold,float weight){
+            if(!archive.damage||!archive.damage.shader.isSupported||Time.timeScale>.13f||
+               impulse.sqrMagnitude<.001f||hold<.018f||hold>.095f)
+                throw new System.InvalidOperationException("Invalid impact feedback on "+strike);
+            if(!impactReview){
+                if(strike==Strike.Gravity)Snap("43_GravityHit");
+                if(strike==Strike.Phantom)Snap("44_PhantomHit");
+                if(awakeBoss&&!ward)Snap("45_VesperHit");
+            }
+            if(!impactPending){
+                impactTime=Time.unscaledTime;
+                impactPending=true;
+            }
+            Debug.Log($"QA impact {strike} weight {weight:F2}, target {hold*1000:F1} ms, kick {impulse.magnitude:F3} m, timing {swing:F3}, surge {surge>0}");
+        }
+        float reviewStart;
+        string reviewCut;
+        void ReviewStrike(){
+            reviewCut=chargedHit?"Charge":move==2?"Finish":move==1?"Return":"Light";
+            reviewStart=Time.unscaledTime;
+            Snap("40_"+reviewCut);
+        }
+        void ReviewRecovery(){
+            float age=Time.unscaledTime-reviewStart;
+            if(age>.095f)Snap("41_"+reviewCut);
+            if(age>.245f)Snap("42_"+reviewCut);
+            if(age<.32f||reviewCut!=(trial?"Charge":"Finish"))return;
+            bool pass=shots.Contains("42_"+reviewCut)&&(trial?chargedHit:shots.Contains("40_Light")&&shots.Contains("40_Return"));
+            pass&=marked.Count==0&&!impactPending&&Time.timeScale==1&&impulseAge>=impulseLength;
+            Debug.Log($"QA impact {(pass?"PASS":"FAIL")} opening {reviewCut}");
+            FinishTest(pass?0:5);
+        }
         void InitPilot(){
+            impactReview=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-cvImpact")>=0;
+            recordStrikes=impactReview&&!Application.isEditor&&System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-cvReel")>=0;
+            if(impactReview&&System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-cvThirty")>=0)
+                Application.targetFrameRate=30;
             if(!IsPerfectBlink(.16f,0,3.99f,2)||IsPerfectBlink(.1f,.07f,1,2)||
                 IsPerfectBlink(.1f,0,4,2)||IsPerfectBlink(0,0,0,2))
                 throw new System.InvalidOperationException("Perfect Blink boundary check failed");
-            if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-cvMix")>=0)
+            if(recordStrikes||System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-cvMix")>=0)
                 trialMix=eye.gameObject.AddComponent<TrialMix>();
             east=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-cvEast")>=0;
             trial=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-cvTrial")>=0;
@@ -67,8 +122,12 @@ namespace CyberVeil.Colossus
         // Hidden windows can have an empty presentation buffer. Ask the gameplay
         // camera for a separate frame at the end of the requested simulation tick.
         void LateUpdate(){
-            if(frame==null)return;
-            var path=Path.Combine(capturePath,frame+".png");frame=null;
+            // Optional short footage on the listener clock. Keep the extra camera
+            // render and encoding out of the performance and progression routes.
+            int ms=recordStrikes?trialMix.Milliseconds:0;
+            bool capture=recordStrikes&&page==Page.Run&&runtime>3.45f&&ms-lastFrameMs>=15;
+            if(frame==null&&!capture)return;
+            var shot=frame;frame=null;
             var before=RenderTexture.active;
             var prior=eye.targetTexture;
             var rt=RenderTexture.GetTemporary(1280,720,24,RenderTextureFormat.ARGB32);
@@ -79,7 +138,18 @@ namespace CyberVeil.Colossus
                 RenderTexture.active=rt;
                 texture.ReadPixels(new Rect(0,0,1280,720),0,0);
                 texture.Apply();
-                File.WriteAllBytes(path,texture.EncodeToPNG());
+                if(capture){
+                    lastFrameMs=ms;
+                    File.WriteAllBytes(Path.Combine(capturePath,$"Strike-{ms:D6}.jpg"),texture.EncodeToJPG(93));
+                }
+                if(shot!=null){
+                    // PNG encoding can take longer than the entire light hitstop.
+                    // Hold the nine opening stills until the timing checks finish.
+                    if(impactReview&&shot.StartsWith("4")){
+                        stills.Add((shot,texture));
+                        texture=null;
+                    }else File.WriteAllBytes(Path.Combine(capturePath,shot+".png"),texture.EncodeToPNG());
+                }
             }finally{
                 eye.targetTexture=prior;RenderTexture.active=before;
                 RenderTexture.ReleaseTemporary(rt);Destroy(texture);
@@ -87,6 +157,11 @@ namespace CyberVeil.Colossus
         }
         void FinishTest(int code){
             if(trialMix)trialMix.Save(capturePath);
+            foreach(var item in stills){
+                File.WriteAllBytes(Path.Combine(capturePath,item.shot+".png"),item.texture.EncodeToPNG());
+                Destroy(item.texture);
+            }
+            stills.Clear();
             testing=false;
             #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying=false;
@@ -96,6 +171,11 @@ namespace CyberVeil.Colossus
         }
         void Monitor(float raw){
             runtime+=raw;Measure();
+            if(impactPending&&Time.timeScale==1){
+                Debug.Log($"QA restored {(Time.unscaledTime-impactTime)*1000:F1} ms");
+                impactPending=false;
+            }
+            if(impactReview&&reviewCut!=null)ReviewRecovery();
             if(awakeBoss&&pos.z<90.99f){
                 Debug.LogError("QA escaped Vesper's arena");FinishTest(4);return;
             }
@@ -156,7 +236,7 @@ namespace CyberVeil.Colossus
             if(counterFlash>0&&counterFlash<.19f)Snap("32_Riposte");
             else if(counterTime>0&&dash<.13f)Snap("31_Perfect");
             if(pos.z> -16&&step==1)Snap("02_Nave");
-            if(step==1&&swing>.46f)Snap("03_Slash");
+            if(!impactReview&&step==1&&swing>.46f)Snap("03_Slash");
             if(pos.z>6&&step==(east?12:3))Snap("04_Orchard");
             if(step==7&&pos.z>20)Snap("05_Seal");
             if(step==(east?3:12)&&pos.z>6)Snap("06_Lung");
@@ -178,7 +258,7 @@ namespace CyberVeil.Colossus
             if(step==1&&pos.z> -11)Snap("20_Threshold");
             if(step==1&&pos.z> -6)Snap("21_Valley");
             if(trial&&charge>.8f)Snap("22_Charge");
-            if(trial&&swing>.52f&&force>100)Snap("23_Crush");
+            if(!impactReview&&trial&&swing>.52f&&force>100)Snap("23_Crush");
             if(phantomCD>3.12f&&phantomCD<3.25f)Snap("24_Phantom");
             if(gravityCD>4.65f&&gravityCD<4.8f)Snap("25_Gravity");
             var target=route[Mathf.Min(step,route.Length-1)];
@@ -233,7 +313,7 @@ namespace CyberVeil.Colossus
                     input.phantom=found[0]&&step>(east?16:7)&&(!input.gravity||gravityCD>0);
                 }
                 // Let the first attack land on a real Blink, then answer with the axes.
-                if(!trial&&step==1&&perfectBlinks==0&&runtime<13){
+                if(!impactReview&&!trial&&step==1&&perfectBlinks==0&&runtime<13){
                     input.light=false;
                     foreach(var e in foes)if(e.hp>0&&e.wind>0&&e.wind<=.12f&&Vector3.Distance(pos,e.center)<e.radius){
                         input.dodge=true;break;

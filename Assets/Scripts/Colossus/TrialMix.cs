@@ -9,6 +9,7 @@ namespace CyberVeil.Colossus
         float[] samples;
         int rate;
         volatile int written;
+        public int Milliseconds=>(int)(1000L*written/rate);
 
         void Awake(){
             rate=AudioSettings.outputSampleRate;

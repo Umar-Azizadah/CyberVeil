@@ -14,6 +14,13 @@ namespace CyberVeil.Colossus
         bool gateFired;
         int hitCount, resoundingHits;
 
+        const float ContactPhase=.46f;
+        enum Strike { Forehand, Return, Finish, Charge, Riposte, Phantom, Gravity }
+        float pendingWeight;
+        Vector3 pendingPoint, pendingAim;
+        Strike pendingStrike;
+        bool pinAxes;
+
         void Kick(Vector3 direction,float amount,float lift,float zoom,float length=.19f)
         {
             if(impulseAge<.055f && impulse.magnitude>amount) return;
@@ -24,25 +31,62 @@ namespace CyberVeil.Colossus
         Vector3 CameraRecoil(float dt,ref float fov)
         {
             if(impulseAge>=impulseLength)return zero;
-            impulseAge+=dt;
+            // Always show the first displacement, even on a slow frame.
             float t=Clamp01(impulseAge/impulseLength);
-            float response=Cos(t*PI*2.15f)*(1-t)*(1-t);
-            fov+=lensKick*(1-t);
+            impulseAge+=dt;
+            float response=Cos(t*PI*2.6f)*(1-t)*(1-t);
+            fov+=lensKick*(1-t)*(1-t);
             return impulse*response;
         }
 
-        void LandBlow(Vector3 forward,int attack,float power,bool lethal,bool giant)
+        // One authoritative contact for audio, shake and time. All enemies in the
+        // sweep still get individual impact particles, red materials and recoil.
+        void RegisterImpact(Foe e,Strike strike,Vector3 direction,Color color)
         {
-            bool finisher=attack==2;
-            float weight=finisher?.66f+.34f*power:.25f;
-            if(lethal)weight+=.12f;
-            if(giant)weight+=.07f;
-            Vector3 side=Cross(up,forward);
-            Vector3 dir=finisher?-forward:side*(attack==0?1:-1)-forward*.32f;
-            Kick(dir,.035f+weight*.113f,finisher?.085f:.019f,-weight*2.9f,.12f+weight*.112f);
-            stop.DoHitstop(Min(.084f,.018f+.052f*weight),.06f);
-            music.Cue("hit");
-            hitCount++;
+            float weight=strike switch{
+                Strike.Forehand=>.21f, Strike.Return=>.31f, Strike.Finish=>.65f,
+                Strike.Charge=>.59f+.41f*contactPower, Strike.Riposte=>.84f,
+                Strike.Phantom=>.39f, _=>.57f
+            };
+            bool heavy=strike!=Strike.Forehand&&strike!=Strike.Return;
+            bool lethal=e.hp<=0;
+            if(direction.sqrMagnitude<.001f)direction=knight.transform.forward;
+            var aim=direction.normalized;
+            var side=Cross(up,aim);
+            float across=heavy?0:strike==Strike.Forehand?-1:1;
+            // PulseField conforms its vertices to the terrain at render time.
+            // Only the old particle prefabs expect world altitude here.
+            Vector3 point=e.p+up*(e==boss?2.34f:e.kind==2?1.53f:1.32f)
+                -aim*(e==boss?1.16f:e.kind==2?.63f:.38f)-side*(across*.39f);
+            e.rig.React(aim+side*(across*.68f),weight);
+            effects.Hit(city.Surface(point),lethal,heavy);
+            fx.Spray(point,color,heavy?13:6,5+weight*4);
+            weight+=(lethal?.08f:0)+(e.kind>1?.045f:0);
+            if(weight<=pendingWeight)return;
+            pendingWeight=weight;
+            pendingAim=aim;
+            pendingPoint=point;
+            pendingStrike=strike;
+        }
+
+        void ResolveImpact()
+        {
+            if(pendingWeight<=0)return;
+            float w=pendingWeight;
+            pendingWeight=0;
+            var aim=pendingAim;
+            bool phase=pendingStrike==Strike.Phantom;
+            bool pull=pendingStrike==Strike.Gravity;
+            bool light=pendingStrike==Strike.Forehand||pendingStrike==Strike.Return;
+            float side=pendingStrike==Strike.Return?-1:1;
+            Vector3 dir=light?Cross(up,aim)*side-aim*.28f:pull?knight.transform.forward:-aim;
+            float lift=phase?.032f:pull?-.103f:light?.027f:.055f+.087f*w;
+            Kick(dir,.055f+.116f*w,lift,phase?2.6f:-.6f-2.55f*w,.131f+.108f*w);
+            float hold=Min(.094f,.019f+.071f*w)*(surge>0?.79f:1);
+            stop.DoHitstop(hold,phase?.12f:.035f);
+            if(testing)CheckImpact(pendingStrike,hold,w);
+            music.Impact(Clamp01(w),light?side*.09f:0);
+            fx.Contact(pendingPoint,Clamp01(w),light?side:0,phase||pull?zero:aim);
         }
 
         // Gravity leaves a brief fault in a target. Phantom or a committed

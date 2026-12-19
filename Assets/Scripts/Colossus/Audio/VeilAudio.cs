@@ -31,15 +31,15 @@ namespace CyberVeil.Colossus
         private readonly AudioSource[] music = new AudioSource[Stems.Length];
         // Keep dedicated lanes for cues that should survive multi-target attacks.
         private const int Warning = 0, Story = 1, Feet = 2, Charge = 3, SurgeStart = 4, SurgeBed = 5;
-        private const int Press = 6, Heart = 7, FirstPooled = 8, VoiceCount = 24;
+        private const int Press = 6, Heart = 7, Blade = 8, FirstPooled = 9, VoiceCount = 24;
         private readonly AudioSource[] voices = new AudioSource[VoiceCount];
         private readonly float[] trims = new float[VoiceCount];
         private readonly Effect[] impacts = new Effect[3];
         private Effect edge, active, mushroom, air;
         private int previousImpact = -1;
-        private float chargeGain, surgeGain, cutWeight;
+        private float chargeGain, surgeGain;
         private bool charging, surged;
-        private double strikeUntil, surgeUntil;
+        private double surgeUntil;
         private readonly float[] gains = new float[Stems.Length];
         private readonly System.Random variation = new System.Random(797);
         // Leave headroom for slam + hurt and a lingering magic cue on a musical downbeat.
@@ -201,8 +201,7 @@ namespace CyberVeil.Colossus
             if (!ready) return;
             charging = false;
             float strength = Mathf.Clamp01(charge);
-            cutWeight = Mathf.Max(move == 2 ? .4f : 0, strength);
-            strikeUntil = AudioSettings.dspTime + Mathf.Max(.05f, contactSeconds) + .1;
+            float cutWeight = Mathf.Max(move == 2 ? .4f : 0, strength);
             if (level <= .0001f) return;
             float pitch = Range(.96f, 1.07f) - .23f * cutWeight;
             float pan = move == 0 ? .13f : move == 1 ? -.13f : 0f;
@@ -212,24 +211,23 @@ namespace CyberVeil.Colossus
             // In the original the slash peaks at 110 ms. Time that transient to
             // the actual cut, including the faster attack clock during Surge.
             if (edge.original)
-                Play(edge, pitch, 1 + .24f * cutWeight, -pan, delay: Mathf.Max(0, contactSeconds - .11f / pitch));
+                Play(edge, pitch, 1 + .24f * cutWeight, -pan, delay: Mathf.Max(0, contactSeconds - .11f / pitch), lane:Blade);
         }
 
-        private void Hit()
+        // Only a confirmed contact can play the wet hit or the low slam.
+        // Weight comes from that contact even if a power cut a windup short.
+        public void Impact(float weight, float pan)
         {
+            if (!ready || level <= .0001f) return;
             int index = variation.Next(impacts.Length - 1);
             if (index >= previousImpact && previousImpact >= 0) index++;
             previousImpact = index;
             // Original wet impacts peak at 40, 90 and 140 ms respectively.
             float skip = index == 0 ? .023f : index == 1 ? .072f : .108f;
-            float weight = AudioSettings.dspTime <= strikeUntil ? cutWeight : 0;
-            Play(impacts[index], Range(.92f, 1.09f) - .13f * weight, 1, Range(-.11f,.11f), skip);
-            if (weight > 0)
-            {
-                Play(effects["slam"], 1.07f - .27f * weight, .18f + .41f * weight, offset:.08f);
-                duck = Mathf.Max(duck, .18f + .22f * weight);
-            }
-            strikeUntil = 0;
+            float mass = Mathf.InverseLerp(.18f,1f,weight);
+            Play(impacts[index], Range(.96f, 1.06f) - .15f * mass, 1.03f + .17f * mass, pan, skip);
+            Play(effects["slam"], 1.16f - .38f * mass, .085f + .53f * mass, offset:.08f);
+            duck = Mathf.Max(duck, .10f + .26f * mass);
         }
 
         public void Cue(string id)
@@ -238,7 +236,7 @@ namespace CyberVeil.Colossus
             if (id == "hurt" || id == "blink" || id == "phantom" || id == "death" || id == "win")
             {
                 charging = false;
-                strikeUntil = 0;
+                if (id != "win") voices[Blade].Stop();
             }
             if (id == "death" || id == "win") surged = false;
             if (level <= .0001f || Time.unscaledTime < fx.next) return;
@@ -247,7 +245,7 @@ namespace CyberVeil.Colossus
             fx.next = Time.unscaledTime + cooldown;
             switch (id)
             {
-                case "hit": Hit(); break;
+                case "hit": Impact(.21f, 0); break;
                 case "kill": Play(fx, Range(.85f, 1.08f), pan:Range(-.11f,.11f)); break;
                 case "step": Play(fx, Range(.94f, 1.08f), lane:Feet); break;
                 case "charge":

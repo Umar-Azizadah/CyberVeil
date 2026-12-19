@@ -92,7 +92,7 @@ namespace CyberVeil.Colossus
             chancel?.Dispose();wayside?.Dispose();garden?.Dispose();strideScene?.Dispose();
             if(!testing){Cursor.lockState=CursorLockMode.None;Cursor.visible=true;}
             Shader.SetGlobalInteger(contactCount,0);
-            Time.timeScale=1;
+            if(stop)stop.Release();
         }
         void Say(string s,float seconds=4){story=s;notice=seconds;}
         void Camp(int index){
@@ -127,6 +127,7 @@ namespace CyberVeil.Colossus
             pos=checkpoint;pan=zero;fallen=0;hp=MaxHealth;invincible=1;gauge=0;
             dash=blinkCD=surge=charge=buffer=phantomCD=gravityCD=stun=hurt=chain=0;
             swing=-1;combo=0;awakeBoss=false;locked=null;focus=null;engaged=false;
+            stop.Release();pinAxes=false;pendingWeight=0;
             ward=false;arrival=0;impulseAge=1;heavyBuffer=dodgeBuffer=0;
             ResetCounter();pressure=-1;music.StopPress();
             mercyReady=gardenChoice==1;
@@ -158,12 +159,17 @@ namespace CyberVeil.Colossus
             if(page==Page.Run&&!justAnswered){
                 clock+=dt;notice-=dt;areaTime-=dt;
                 var input=testing&&padProbe==null?Pilot(dt):arrival>0?default:ReadInput(dt);
-                if(arrival<=0)PlayerStep(input,dt);
+                if(!stop.Holding)pinAxes=false;
+                if(arrival<=0){
+                    PlayerStep(input,dt);
+                    ResolveImpact();
+                }
                 else{invincible=.4f;stride=0;swing=-1;charge=0;}
                 // Includes dash and hit reactions, which return early from PlayerStep.
                 if(awakeBoss&&pos.z<91)pos.z=91;
                 if(page==Page.Run)TickPress(dt);
                 if(page==Page.Run)EnemyStep(dt);
+                if(testing)CheckDamageSkins();
                 if(page==Page.Run)Explore(input);
             }else if(page==Page.Dead)fallen=Min(1,fallen+dt);
             else if(page==Page.Title||page==Page.End||page==Page.Choice)clock+=dt;
@@ -173,8 +179,11 @@ namespace CyberVeil.Colossus
             music.SetSurge(surge>0&&hp>0);
             foreach(var e in foes)if(e.hp>0&&(!ward||e!=boss))e.rig.transform.position=city.Surface(e.p);
             if(page!=Page.Pause&&page!=Page.Map&&page!=Page.Triage){
-                knight.Pose(page==Page.Run?stride:0,charge>0?.18f:swing,charge>0?2:move,dash*5,hurt*4,fallen,surge>0);
-                if(page==Page.Run)fx.Blades(knight.Tip,knight.LeftTip,swing,move,surge>0,dt);
+                // Pin the authored contact pose through hitstop without discarding
+                // fractional swing time or closing the next input window.
+                float poseSwing=pinAxes&&swing>=ContactPhase?ContactPhase:swing;
+                knight.Pose(page==Page.Run?stride:0,charge>0?.18f:poseSwing,charge>0?2:move,dash*5,hurt*4,fallen,surge>0);
+                if(page==Page.Run)fx.Blades(knight.Tip,knight.LeftTip,poseSwing,move,surge>0,dt);
             }
             VitalSigns(dt);
             city.Animate(pos,clock,contraction,oxygen);
@@ -251,7 +260,9 @@ namespace CyberVeil.Colossus
                     pivot=Lerp(pivot,target+up*2.53f,SmoothStep(0,1,cut));
                     fov-=cut*10;
                 }
-                eye.transform.LookAt(pivot+offset+up*lift*.72f);
+                // Carry the strike through the aim as well as the lens. Otherwise
+                // LookAt cancels most of the sideways movement near the target.
+                eye.transform.LookAt(pivot+offset+up*lift*.72f+(arrival>0?zero:recoil));
                 fov+=dash>0?10:surge>0?5:vista?7:0;
             }
             eye.fieldOfView=Lerp(eye.fieldOfView,fov,1-Exp(-11*dt));

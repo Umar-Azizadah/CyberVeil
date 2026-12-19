@@ -29,24 +29,48 @@ namespace CyberVeil.Colossus
         static readonly Color blue=new Color(.081f,.32f,1.58f,1);
         static readonly Color ice=new Color(.62f,1.1f,2.45f,1);
         // Limit the white contact flash to one target in a cluster.
-        Vector3 glint;
-        float flashAge=1,flashSize,flashLife;
-        public void Contact(Vector3 origin,bool heavy){
-            if(flashAge<.04f)return;
-            glint=origin;flashAge=0;
-            flashSize=heavy?1.02f:.55f;
-            flashLife=heavy?.122f:.085f;
+        Vector3 glint,cutAim;
+        float flashAge=1,flashSize,flashLife,flashAngle,hand;
+        public void Contact(Vector3 origin,float weight,float side,Vector3 aim){
+            glint=origin;flashAge=0;cutAim=aim;hand=side;
+            flashAngle=side==0?.84f:side*.36f;
+            flashSize=.53f+.59f*weight;
+            flashLife=.068f+.055f*weight;
         }
         void Flash(float dt,Vector3 right,Vector3 up){
             if(flashAge>=flashLife)return;
             float f=1-flashAge/flashLife;
             flashAge+=dt;
-            var center=glint-camera.transform.forward*.54f;
+            // The original slash opens gradually. Bridge its first few frames to
+            // the actual contact with a tapered edge sweeping off the struck flank.
+            if(cutAim!=Vector3.zero){
+                if(hand>=0)CutEdge(1,f);
+                if(hand<=0)CutEdge(-1,f);
+            }
+            var center=glint-camera.transform.forward*.41f;
             for(int i=0;i<3;i++){
-                float a=.33f+i*PI/3;
-                var axis=(Cos(a)*right+Sin(a)*up)*(f*flashSize*(i==0?1.22f:.7f));
+                float a=flashAngle+i*PI/3;
+                var axis=(Cos(a)*right+Sin(a)*up)*(f*flashSize*(i==0?1.48f:.69f));
                 var cross=(Sin(a)*right-Cos(a)*up)*(.063f*flashSize*f);
                 Quad(center-axis,center+cross,center+axis,center-cross,Color.Lerp(orchid,new Color(3,1.76f,3.6f,1),f*f));
+            }
+        }
+        void CutEdge(float side,float f){
+            bool paired=hand==0;
+            var across=Vector3.Cross(Vector3.up,cutAim)*side;
+            var tangent=paired?across*.65f+Vector3.up*.76f:across+Vector3.up*(.23f*side);
+            var normal=Vector3.Cross(cutAim,tangent);
+            var last=glint;
+            float radius=paired?1.48f:1.83f;
+            Vector3 edge=last;
+            for(int i=0;i<=16;i++){
+                float t=i/16f;
+                float angle=(1-t)*1.22f-.5f*(1-f);
+                var p=glint+radius*(Sin(angle)*tangent+(Cos(angle)-1)*cutAim);
+                float width=Sin(PI*t)*f*(paired?.104f:.133f);
+                var outer=p+normal*width;
+                if(i>0)Quad(last,edge,outer,p,Color.Lerp(orchid,new Color(2.7f,.14f,2.37f,1),f*t));
+                last=p;edge=outer;
             }
         }
         Vector3 launch;
