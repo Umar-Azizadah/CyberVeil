@@ -45,6 +45,7 @@ namespace CyberVeil.Colossus
         // Leave headroom for slam + hurt and a lingering magic cue on a musical downbeat.
         private const float ScoreGain = .4f;
         private bool ready;
+        private float infection;
         private float tension, duck, danger, pulse, level = 1f;
         private int cursor;
 
@@ -120,12 +121,13 @@ namespace CyberVeil.Colossus
             ready = true;
         }
 
-        public void Mix(int region, bool combat, float health, float volume)
+        public void Mix(int region, bool combat, float health, float volume, int corruption)
         {
             if (!ready) return;
             level = Mathf.Clamp01(volume);
             region = Mathf.Clamp(region, 0, Score.GetLength(0) - 1);
             float dt = Mathf.Min(.1f, Time.unscaledDeltaTime);
+            infection=Mathf.MoveTowards(infection,region==0||region==5?0:corruption*.25f,dt*.55f);
             tension = Mathf.MoveTowards(tension, combat ? 1f : 0f, dt * (combat ? 1.4f : .32f));
             duck = Mathf.MoveTowards(duck, 0, .65f * dt);
             danger = Mathf.MoveTowards(danger, region > 0 && region < 5 && health > 0 ?
@@ -136,6 +138,10 @@ namespace CyberVeil.Colossus
             for (int i = 0; i < music.Length; i++)
             {
                 float target = Score[region, i];
+                // Each extinguished circuit thins the reeds and brings the furnace closer.
+                if(i==1)target*=1-.66f*infection;
+                if(i==4)target=Mathf.Max(target, infection*.56f);
+                if(i==2)target=Mathf.Lerp(target,target*.65f,infection);
                 if (i >= 3) target = Mathf.Max(target, tension * (i == 3 ? .78f : .62f));
                 else if (i == 1) target *= 1f - .72f * tension;
                 gains[i] = Mathf.MoveTowards(gains[i], target, dt * (i == 3 ? 1f : .56f));
@@ -267,6 +273,10 @@ namespace CyberVeil.Colossus
                 case "hurt": Play(fx, Range(.89f, 1.02f), offset:.064f); break;
                 case "press": Play(fx, gain:1.18f, lane:Press); break;
                 case "windup": Play(fx, .98f, lane:Warning); break;
+                case "secret":
+                    Play(fx, 1.02f-.13f*infection, .84f, -.19f);
+                    Play(fx, 1.24f, .29f, .43f, delay:.096f);
+                    break;
                 case "slam": Play(fx, .91f, offset:.073f); break;
                 case "mushroom": Play(fx, Range(.94f,1.08f), offset:.33f); break;
                 case "gravity":

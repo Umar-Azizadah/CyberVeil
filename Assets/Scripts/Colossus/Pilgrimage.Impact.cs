@@ -91,10 +91,11 @@ namespace CyberVeil.Colossus
 
         // Gravity leaves a brief fault in a target. Phantom or a committed
         // finisher can split it once, even if both powers touch in one frame.
-        void Fracture(Foe e){
+        void Fracture(Foe e,float damage){
             if(e.fracture<=0)return;
             e.fracture=0;
             resoundingHits++;
+            OnBreak(e,damage);
             var p=e.p+up*(e==boss?1.68f:.85f);
             fx.Spray(p,veil,19,7);
             fx.Wave(p,2.6f,frost,.23f,.12f);

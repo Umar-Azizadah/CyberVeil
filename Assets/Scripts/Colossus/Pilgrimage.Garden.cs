@@ -79,7 +79,7 @@ namespace CyberVeil.Colossus
             eye.transform.LookAt(focus+new Vector3(1.15f,1.54f,-1.68f));
         }
         void Decide(int choice){
-            if(page!=Page.Triage||elapsed<.36f||choice==2&&run.corruption>=2)return;
+            if(page!=Page.Triage||elapsed<.36f||choice==2&&run.corruption>=4)return;
             SetPage(Page.Run);pan=zero;hint="";
             if(choice==0){Say("The mender takes up its work again.");return;}
             gardenChoice=choice;decidedAt=clock;
@@ -104,17 +104,15 @@ namespace CyberVeil.Colossus
         }
         void DrawTreatment(){
             Shade();
-            float x=width*.064f;
-            Label("F O R G O T T E N    G A R D E N",x,124,540,17,gold);
-            Label("A stitch in the dark",x,183,625,40,paper,true);
-            Label("The red creatures are Veymar’s immune system.",x,250,635,23,paper);
-            Label("You saw enemies. They saw an open wound.",x,284,635,22,dim);
-            if(Button(Key("E","Y")+"     Give life",x,366,296))Decide(1);
-            Label("Give up to 20 life. The mender shields you from Vesper’s first pulse.",x,409,690,19,gold);
-            if(run.corruption>=2)Label("Corruption full",x,466,296,23,rose,true);
-            else if(Button(Key("X","B")+"     Absorb the wound",x,466,296))Decide(2);
-            Label(run.corruption>=2?run.returned?"The city cannot spare another light.":"Return power at the upper crossing to make room.":"Gain one notch, full Veil and 50% faster Veil gain. Defenses quicken.",x,509,690,19,purple);
-            if(Button(Key("ESC","A")+"     Leave it be",x,582,296))Decide(0);
+            float x=width*.083f;
+            Label("The last mender",x,158,520,38,paper,true);
+            Label("It was trying to close the wound.",x,209,520,21,dim);
+            if(Command(Key("E","Y"),"Give "+CeilToInt(Min(20,hp-1))+" life",x,304,340,false,seaglass))Decide(1);
+            Label("A shield against the first heart pulse.",x,355,560,20,paper);
+            if(run.corruption>=4)Label("Corruption full",x,437,340,23,blush,true);
+            else if(Command(Key("X","B"),"Absorb   +1 corruption",x,437,340,false,purple))Decide(2);
+            Label(run.corruption>=4?"The wound is beyond your reach.":"Full Veil. Faster gain. Faster enemies.",x,488,560,20,paper);
+            if(Command(Key("Esc","A"),"Walk away",x,595,340,false,dim))Decide(0);
         }
     }
 }

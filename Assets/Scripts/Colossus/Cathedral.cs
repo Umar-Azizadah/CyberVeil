@@ -144,8 +144,10 @@ namespace CyberVeil.Colossus
             mist=Color.Lerp(mist,new Color(.248f,.052f,.086f),east);
             mist=Color.Lerp(mist,new Color(.151f,.064f,.201f),east*oxygen);
             RenderSettings.fogColor=Color.Lerp(mist,new Color(.46f,.144f,.229f),Dawn);
-            RenderSettings.fogDensity=Mathf.Lerp(.033f,.0078f,Dawn);
-            sky.SetFloat("_Dawn",Dawn);
+            // The hanging aqueduct is open above, yet still beneath the city.
+            float open=Mathf.Max(Mathf.InverseLerp(-30,-49,pos.z),Mathf.InverseLerp(54,72,Mathf.Abs(pos.x)));
+            RenderSettings.fogDensity=Mathf.Lerp(Mathf.Lerp(.033f,.016f,open),.0078f,Dawn);
+            sky.SetFloat("_Dawn",Mathf.Max(open*.24f,Dawn));
             sun.color=Color.Lerp(new Color(.83f,.81f,1),new Color(1,.68f,.54f),Dawn);
             sun.intensity=Mathf.Lerp(1.04f,1.38f,Dawn);
             for(int j=0;j<wheels.Count;j++)
@@ -171,6 +173,17 @@ namespace CyberVeil.Colossus
             return (.075f+.52f*grain)*bank*bank*blend;
         }
         public float Height(float x,float z){
+            // Continuous at the three joins. Contact sparks, camera, defenders
+            // and incoming attacks all use this same height, including on slopes.
+            float side=Mathf.Abs(x);
+            if(z< -32&&side<54)return 6*Mathf.SmoothStep(0,1,Mathf.InverseLerp(-32,-48,z));
+            if(side<=55||z>27)return TerrainHeight(x,z);
+            float span=Mathf.SmoothStep(0,1,Mathf.InverseLerp(-49,-25,z))*Mathf.SmoothStep(0,1,Mathf.InverseLerp(0,-25,z));
+            float level=6+(x<0?8:-6)*span;
+            if(side>=67||z< -48)return level;
+            return Mathf.Lerp(TerrainHeight(x,z),level,Mathf.SmoothStep(0,1,Mathf.InverseLerp(55,67,side)));
+        }
+        float TerrainHeight(float x,float z){
             float approach=Mathf.SmoothStep(0,1,Mathf.InverseLerp(-10,-4,z));
             if(approach==0)return 0;
             float u=Mathf.Clamp((x+74.5f)*3.413333f,0,511);
@@ -306,6 +319,8 @@ namespace CyberVeil.Colossus
             ground.Add(new Rect(-13f,29.8f,10f,4.4f));
             ground.Add(new Rect(-20f,27.8f,9f,6.6f));
         }
+        public void AddPassage(Rect area)=>ground.Add(area);
+        public void AddOccluder(Renderer r)=>blockers.Add(r);
         public bool Walk(Vector3 p,float margin=.43f)
         {
             foreach(Rect g in ground){

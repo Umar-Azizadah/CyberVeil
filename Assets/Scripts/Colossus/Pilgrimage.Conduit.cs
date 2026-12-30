@@ -6,13 +6,15 @@ namespace CyberVeil.Colossus
 {
     public sealed partial class Pilgrimage
     {
-        // A pair of lamps in each chamber shares the two live circuit materials.
-        readonly Material[] filaments=new Material[2];
+        // Two pairs of lamps in each chamber shares the four live circuit materials.
+        readonly Material[] filaments=new Material[4];
         readonly Vector3[] stations={At(0,-14),At(-32,19),At(32,19),At(0,42)};
         static readonly Vector3 returnPoint=At(-2.35f,42);
         Material fitting,brass;
         float extraction;
         bool extracted;
+
+        static Vector3 LampOffset(int i)=>right*(i%2==0?-2.35f:2.35f)+forward*(i<2?0:3.55f);
 
         void InitConduit()
         {
@@ -23,10 +25,10 @@ namespace CyberVeil.Colossus
             brass.SetColor("_BaseColor",new Color(.87f,.57f,.25f));
             brass.SetFloat("_Metallic",.45f);
             var lamp=Resources.Load<GameObject>("Forge/Lamp");
-            for(int i=0;i<2;i++){
+            for(int i=0;i<4;i++){
                 filaments[i]=new Material(unlit){name="City circuit "+(i+1)};
                 foreach(var place in stations){
-                    var fixture=Instantiate(lamp,city.Surface(place+right*(i==0?-2.35f:2.35f)),
+                    var fixture=Instantiate(lamp,city.Surface(place+LampOffset(i)),
                         Quaternion.identity,transform);
                     fixture.name="City lamp "+(i+1);
                     fixture.transform.localScale*=.88f;
@@ -56,7 +58,7 @@ namespace CyberVeil.Colossus
         void DrawConduit(float dt)
         {
             int count=run?.corruption??0;
-            for(int i=0;i<2;i++){
+            for(int i=0;i<4;i++){
                 bool dark=i<count;
                 filaments[i].SetColor("_BaseColor",dark?new Color(.095f,.035f,.12f):
                     new Color(3.1f,1.46f,.32f)*(1+.35f*contraction));
@@ -65,8 +67,7 @@ namespace CyberVeil.Colossus
             if(extraction>0){
                 extraction=Max(0,extraction-dt);
                 var socket=stations[checkpointIndex<=3?checkpointIndex:3];
-                float side=extracted&&count==2?1:-1;
-                var lamp=socket+right*(side*2.35f)+up*1.72f;
+                var lamp=socket+LampOffset(extracted?count-1:count)+up*1.72f;
                 fx.Strand(lamp,pos+up,extracted?veil:aquaGlow,clock);
                 fx.Ring(lamp,.32f+.75f*(1-extraction),.055f*extraction,extracted?veil:aquaGlow);
             }
@@ -76,7 +77,7 @@ namespace CyberVeil.Colossus
             fx.Strand(returnPoint+up*1.7f,returnPoint+right*4.7f+up*1.7f,aquaGlow,clock);
         }
 
-        bool CanReturn=>run!=null&&!run.returned&&run.corruption>0&&!city.Closed(2);
+        bool CanReturn=>run!=null&&!ForkCombat&&!run.returned&&run.corruption>(run.vow&1)&&!city.Closed(2);
         bool ReturnCurrent(Intent cmd)
         {
             if(!CanReturn||engaged||Distance(pos,returnPoint)>3.4f||stitcher!=null||courier!=null)return false;

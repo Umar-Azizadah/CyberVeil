@@ -6,8 +6,8 @@ import re
 import sys
 
 root = Path(__file__).resolve().parents[2] / "Build"
-review = "--m2" in sys.argv
-player = root / ("Heart-M2" if review else "Heart-Restored")
+review = "Journey" if "--journey" in sys.argv else "M3" if "--m3" in sys.argv else "M2" if "--m2" in sys.argv else ""
+player = root / ("Heart-" + (review or "Restored"))
 required = (
     "CyberVeil.exe", "UnityPlayer.dll", "CyberVeil_Data/level0",
     "CyberVeil_Data/Managed/Assembly-CSharp.dll", "Colossus.md",
@@ -40,14 +40,30 @@ def verify_runs(logs, all_routes=False):
 
 
 def main():
+    if review in ("M3","Journey") and (player / required[3]).is_file():
+        copyfile(root.parent / "docs/Colossus.md", player / "Colossus.md")
+        for source in (root.parent / "Assets/Colossus/Resources/Type").glob("*_OFL.txt"):
+            copyfile(source, player / source.name)
     for name in required:
         if not (player / name).is_file():
             sys.exit(f"Incomplete Windows build: {name}")
-    logs = [f for f in root.glob("M2-Route-*.log" if review else "Test-*.log") if f.stat().st_mtime > (player / required[3]).stat().st_mtime]
+    logs = [f for f in root.glob(f"{review}-Route-*.log" if review else "Test-*.log") if f.stat().st_mtime > (player / required[3]).stat().st_mtime]
     if not logs:
         sys.exit("Test the new player with -cvTest first.")
+    if review == "Journey" and "--all-routes" in sys.argv:
+        by_name = {f.stem: f for f in logs}
+        for route in ("East", "West", "Trial", "Clean", "Vow"):
+            key = f"{review}-Route-{route}"
+            if key not in by_name:
+                sys.exit(f"Missing new run for {route}")
+            verify_runs([by_name[key]])
+            data = by_name[key].read_text(encoding="utf-8", errors="replace")
+            required_tags = ["QA Spine clear", "QA guardian fallen f5", "QA guardian fallen f8",
+                             "QA draft 4", "CodeReloadManager destroyed"]
+            if not all(tag in data for tag in required_tags):
+                sys.exit(f"Incomplete route {route}")
     verify_runs(logs, "--all-routes" in sys.argv)
-    archive = root / ("CyberVeil-M2-Windows-x64.zip" if review else "CyberVeil-Windows-x64.zip")
+    archive = root / (f"CyberVeil-{review}-Windows-x64.zip" if review else "CyberVeil-Windows-x64.zip")
     folder = "CyberVeil/"
     # Unity includes existing TextMesh Pro resources even in the isolated scene.
     for source in (root.parent / "Assets" / "TextMesh Pro").rglob("*.txt"):

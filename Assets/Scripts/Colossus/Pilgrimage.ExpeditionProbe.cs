@@ -20,7 +20,8 @@ namespace CyberVeil.Colossus
             hudProbe=Application.isEditor||Array.IndexOf(args,"-cvHud")>=0;
             if(suspendProbe||soakProbe){
                 ExpeditionStore.SelfTest();
-                Debug.Log("QA PASS storage migration / interrupted write / backup / newer schema");
+                CheckDraftMigration();
+                Debug.Log("QA PASS storage migration / M2 pending draft / M3 fork / interrupted write / backup / newer schema");
             }
         }
 
@@ -29,6 +30,8 @@ namespace CyberVeil.Colossus
             if(!hudProbe||elapsed<.48f)return;
             string label=page switch{
                 Page.Draft=>"Draft"+run.drafts,
+                Page.Run when waveLive=>"Pressure",
+                Page.Run when spineActive=>"Patrol",
                 Page.Run when counterTime>0=>"Blink",
                 Page.Run when district==2=>"Orchard",
                 Page.Run when awakeBoss=>"Vesper",
@@ -43,58 +46,206 @@ namespace CyberVeil.Colossus
             if(!condition)throw new InvalidOperationException("Expedition QA failed: "+check);
         }
 
+        // Real schema 2 shape. Missing fields matter here, so don't construct
+        // the fixture with the current ExpeditionRun serializer.
+        static void CheckDraftMigration()
+        {
+            const string oldSave=
+                "{\"schema\":2,\"active\":true,\"payload\":\"{\\\"learned\\\":2,\\\"memories\\\":4,\\\"endings\\\":0,"+
+                "\\\"deaths\\\":2,\\\"remembrances\\\":1,\\\"lastPack\\\":1,\\\"lastDeath\\\":\\\"Hammer blow\\\","+
+                "\\\"run\\\":{\\\"id\\\":\\\"m2-relaunch\\\",\\\"seed\\\":6893,\\\"checkpoint\\\":2,\\\"currents\\\":2,"+
+                "\\\"memories\\\":4,\\\"seals\\\":0,\\\"garden\\\":0,\\\"route\\\":2,\\\"relics\\\":2,\\\"awakened\\\":2,"+
+                "\\\"latestAwakened\\\":2,\\\"drafts\\\":1,\\\"pack\\\":1,\\\"corruption\\\":1,\\\"rerolls\\\":0,"+
+                "\\\"lung\\\":false,\\\"returned\\\":false,\\\"shieldSpent\\\":false,\\\"pending\\\":true,"+
+                "\\\"courierStopped\\\":false,\\\"hp\\\":94,\\\"veil\\\":35,\\\"fallen\\\":[\\\"f6\\\",\\\"f7\\\",\\\"f8\\\",\\\"f9\\\"],"+
+                "\\\"offers\\\":[4,1]}}\",\"checksum\":\"v7vR7SCO1YLBwBgtIpOf/ncqjBkwwYPCC8VROHU9QDM=\"}";
+            string folder=Path.Combine(Path.GetTempPath(),"CyberVeil-draft-"+Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(folder);
+            try{
+                string path=Path.Combine(folder,"expedition.json");
+                File.WriteAllText(path,oldSave);
+                var slot=new ExpeditionStore(folder);
+                var data=slot.Load(false);
+                var earlier=data.run;
+                Expect(!slot.Blocked&&earlier!=null&&earlier.id=="m2-relaunch"&&earlier.lastWing==2&&
+                    earlier.pending&&earlier.offers.Length==2&&earlier.offers[0]==4&&earlier.offers[1]==1&&
+                    earlier.fallen.Length==4&&earlier.fallen[0]=="f6"&&earlier.currents==2&&earlier.hp==94&&
+                    earlier.fork==0&&!earlier.frontCleared&&!earlier.finalDraft,"M2 unspent wing draft");
+                data.run=new ExpeditionRun{
+                    seed=6893,route=2,pack=2,lungPack=2,crossingPack=2,spinePack=1,frontSide=1,
+                    currents=3,checkpoint=3,seals=7,lastWing=1,fork=2,conduitWon=true,
+                    drafts=3,corruption=3,relics=25,awakened=25,latestAwakened=16,suture=true,
+                    pending=true,offers=new[]{4,2},courierCalls=6,repairs=4,rerolls=1
+                };
+                data.learned=3;
+                slot.Save(data);
+                var restored=slot.Load(false);
+                Expect(!slot.Blocked&&JsonUtility.ToJson(data.run)==JsonUtility.ToJson(restored.run)&&
+                       restored.learned==3&&restored.deaths==2,"M3 late draft round trip");
+                Expect(File.ReadAllText(path+".bak")==oldSave,"preserve previous save on migration");
+            }finally{
+                foreach(string file in Directory.GetFiles(folder))File.Delete(file);
+                Directory.Delete(folder);
+            }
+        }
+
         void AssertRebuilt()
         {
             Expect(page==Page.Draft&&run.drafts==0&&run.relics==0&&run.corruption==0&&run.pending,"fresh draft");
             Expect(run.currents==0&&run.seals==0&&run.garden==0&&!run.lung&&run.memories==0,"clear run");
+            Expect(run.fork==0&&!run.conduitWon&&!run.finalDraft&&!run.frontCleared&&!run.suture&&
+                   run.rerolls==0&&run.awakened==0&&run.fallen.Length==0&&!SpineBusy&&!ForkCombat,
+                   "clear fork, patrol and temporary effects");
             Expect(pos==camps[0]&&hp==100&&gauge==0&&profile.deaths>0&&Learned(0),"Nave retains Phantom");
             for(int j=0;j<4;j++)Expect(city.Closed(j),"gate "+j);
             for(int j=0;j<5;j++)Expect(!found[j]&&city.shrines[j].gameObject.activeSelf,"shrine "+j);
-            foreach(var e in foes)Expect(e.room==5?e.hp==0:e.hp==e.life&&e.rig.gameObject.activeSelf,"spawn "+e.id);
+            foreach(var e in foes){
+                bool reserve=e.room==5||e.room==7;
+                bool visible=!reserve&&e.room!=6;
+                Expect(e.hp==(reserve?0:e.life)&&e.rig.gameObject.activeSelf==visible,"spawn "+e.id);
+            }
             Debug.Log($"QA reconstructed at Nave, learned={profile.learned}, last={profile.lastDeath}");
         }
 
         void CheckSuspended()
         {
             var saved=store.Load(false);
-            Expect(!store.Blocked&&saved.run!=null&&saved.run.id==run.id&&saved.run.currents==1&&
-                saved.run.checkpoint==1&&saved.run.drafts==2&&saved.run.awakened==3&&
-                saved.run.hp==hp&&saved.run.veil==gauge&&saved.run.pack==run.pack,"suspend");
+            Expect(!store.Blocked&&saved.run!=null&&saved.run.currents==1&&saved.run.checkpoint==1&&
+                saved.run.drafts==2&&!saved.run.pending&&saved.run.hp==hp&&saved.run.veil==gauge&&
+                JsonUtility.ToJson(saved.run)==JsonUtility.ToJson(run),"suspend");
             Debug.Log($"QA PASS suspended {run.id}, hp={hp}, veil={gauge}");
             FinishTest(0);
         }
 
         void CheckResume()
         {
+            var expected=new ExpeditionRun{seed=run.seed};
+            expected.Plan();
             Expect(page==Page.Run&&checkpointIndex==1&&found[0]&&!found[1]&&Learned(0)&&
-                run.drafts==2&&run.awakened==3&&run.corruption==2&&Names==2&&RoomCleared(1),"relaunch");
+                run.drafts==2&&!run.pending&&run.relics!=0&&Names==2&&RoomCleared(1)&&
+                hp==run.hp&&gauge==run.veil&&run.lungPack==expected.lungPack&&
+                run.crossingPack==expected.crossingPack&&run.spinePack==expected.spinePack&&
+                run.frontSide==expected.frontSide&&!SpineBusy&&run.fork==0,"relaunch");
             step=7;
             Debug.Log($"QA resumed {run.id}, hp={hp}, veil={gauge}");
+        }
+
+        void ProbeHeirlooms()
+        {
+            Expect(Pool(7,3)==255&&Pool(7,0)==63&&Pool(2,1)==31,"memory gates");
+            int before=profile.endings;
+            profile.endings=1;
+            CycleVow();Expect(ActiveVow==1,"price");
+            CycleVow();Expect(ActiveVow==2,"famine");
+            CycleVow();Expect(ActiveVow==0,"combined vow locked");
+            profile.endings=before;
+            var a=foes[0];var b=foes[1];var c=foes[2];
+            var saved=run;
+            run=new ExpeditionRun{relics=255,awakened=255,corruption=4};
+            pos=At(0,0);a.p=At(-3,0);b.p=At(3,0);c.p=At(0,0);
+            a.hp=b.hp=c.hp=160;
+            BeginPull();OnPull(a);OnPull(b);
+            a.hp=0;
+            OnAxeHit(a,40,Strike.Forehand);
+            Expect(b.hp==120&&c.hp==85&&wireLife==0,"shared strike and wire break");
+            b.fracture=2;
+            OnPhantom(b);OnAxeHit(b,28,Strike.Return);
+            Expect(b.hp==66&&c.fracture>0&&edgeLife==0,"edge transfers fracture");
+            ArmChoir();seamStart=Vector3.left*2;seamEnd=Vector3.right*2;seamTime=1;
+            SoundChoir();
+            Expect(choirLife==0&&c.hp<=0&&gauge==0,"choir travels the seam without generating Veil");
+            run=saved;
+            ResetWorld();
+            SetPage(Page.Draft);
+            Debug.Log("QA PASS memory gating, vows, Heartwire, Borrowed Edge and Press Choir");
+        }
+
+        static void ProbePlans()
+        {
+            var plans=new HashSet<(int,int,int,int)>();
+            int available=0;
+            var plan=new ExpeditionRun{route=1};
+            var reverse=new ExpeditionRun{route=2};
+            for(int i=0;i<1000;i++){
+                plan.seed=reverse.seed=i;
+                plan.Plan();
+                plans.Add((plan.lungPack,plan.crossingPack,plan.spinePack,plan.frontSide));
+                int owned=0;
+                for(int draft=0;draft<4;draft++){
+                    var cards=Draw(i,draft,owned);
+                    var again=Draw(i,draft,owned);
+                    Expect(cards.Length==(draft<2?3:2)&&again.Length==cards.Length,"draft size");
+                    int seen=owned;
+                    for(int slot=0;slot<cards.Length;slot++){
+                        int id=cards[slot];
+                        Expect(id==again[slot]&&id>0&&id<=16&&(id&(id-1))==0&&(seen&id)==0,
+                               "deterministic distinct offers");
+                        seen|=id;
+                    }
+                    available|=seen;
+                    owned|=cards[(i+draft)%cards.Length];
+                }
+                reverse.Plan();
+                Expect(reverse.lungPack==plan.lungPack&&reverse.crossingPack==plan.crossingPack&&
+                    reverse.spinePack==plan.spinePack&&reverse.frontSide==plan.frontSide,
+                    "encounter seed independent of route and draft");
+            }
+            Expect(available==31&&plans.Count==36,"five relics and all seeded formations");
         }
 
         // Isolated tests. The regular campaign pilots still have to walk and fight.
         void ProbeReset()
         {
-            for(int i=0;i<1000;i++){
-                var a=Draw(i,0,0);
-                Expect(a.Length==3&&(a[0]|a[1]|a[2])==7&&Draw(i,0,0)[0]==a[0],"seeded choices");
-                var b=Draw(i,1,a[0]);
-                Expect(b.Length==2&&(b[0]|b[1])==(7^a[0]),"no repeated relic");
-            }
+            ProbePlans();
             profile.learned=3;
             Begin(false);
+            ProbeHunters();
+            ProbeHeirlooms();
+            var opening=run;
+            for(int variant=0;variant<3;variant++){
+                run=new ExpeditionRun{pack=variant,lungPack=variant,crossingPack=variant,spinePack=variant%2};
+                ConfigurePack();
+                ResetPatrol();
+                foreach(var e in foes)
+                    Expect(city.Walk(e.home),"inaccessible formation "+variant+" / "+e.id);
+            }
+            run=opening;
+            ConfigurePack();
+            ResetPatrol();
             for(int i=0;i<20;i++){
                 int before=run.pack;
-                SelectRelic(1,true);
+                int chosen=run.offers[0];
+                SelectRelic(chosen,true);
                 PlayerStep(new Intent{phantom=true,gravity=true},.016f);
                 Expect(gauge==0&&city.Closed(0)&&city.Closed(1),"empty cast");
                 hp=50;
                 OfferRelics();
                 MendInstead();
-                Expect(hp==74&&run.relics==1&&run.drafts==2&&page==Page.Run,"mend instead");
+                Expect(hp==74&&run.relics==chosen&&run.drafts==2&&page==Page.Run,"mend instead");
+                run.fork=2;
+                run.conduitWon=true;
+                run.rerolls=1;
+                OfferRelics();
+                var original=run.offers;
+                Reroll();
+                Expect(!CanReroll&&run.rerolls==0&&Array.IndexOf(original,run.offers[0])<0,
+                       "reroll once without repeating the first offer");
+                int held=run.offers[0];
+                SelectRelic(held,false);
+                OfferRelics();
+                Expect(HeldCandidate==held,"held awakening eligibility");
+                AwakenHeld();
+                Expect(run.drafts==4&&run.awakened==(chosen|held)&&run.corruption==2&&!run.pending,
+                       "awaken held relic on last draft");
+                run.frontCleared=run.suture=run.finalDraft=true;
                 found[0]=found[2]=true;
                 TakeShrine(2);
                 city.Open(0);
+                foreach(var e in foes){
+                    if(e.room==6)e.hp=0;
+                    if(e.room==7)e.Reset();
+                    if(e.room==6||e.room==7)e.rig.gameObject.SetActive(true);
+                }
                 vented=true;
                 gardenChoice=2;
                 invincible=0;
@@ -104,7 +255,7 @@ namespace CyberVeil.Colossus
                 AssertRebuilt();
                 Expect(run.pack!=before&&Learned(1),"formation change");
             }
-            Debug.Log("QA PASS 20 reconstructions, empty casts, 1000 draws and durable unlocks");
+            Debug.Log("QA PASS 20 reconstructions, empty casts, 1000 seeded plans per order, rerolls and durable unlocks");
             FinishTest(0);
         }
     }

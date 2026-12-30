@@ -7,7 +7,7 @@ namespace CyberVeil.Colossus
     public sealed partial class Pilgrimage
     {
         // Opt-in integration run. No warp, invulnerability, direct damage or save writes.
-        bool testing,east,trial,charged,chargedHit,pressHit,pulseTurned;
+        bool testing,east,clean,vowTest,trial,charged,chargedHit,pressHit,pulseTurned;
         readonly HashSet<string> shots=new();
         string capturePath,frame;
         float runtime,progressTime,reportTime;
@@ -102,8 +102,10 @@ namespace CyberVeil.Colossus
             if(recordStrikes||System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-cvMix")>=0)
                 trialMix=eye.gameObject.AddComponent<TrialMix>();
             east=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-cvEast")>=0;
+            vowTest=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-cvVow")>=0;
+            clean=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-cvClean")>=0;
             trial=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-cvTrial")>=0;
-            capturePath=Path.GetFullPath(Path.Combine(Application.dataPath,"..",Application.isEditor?"Build":"..","CampaignQA",System.DateTime.Now.ToString("yyyyMMdd-HHmmss")));
+            capturePath=Path.GetFullPath(Path.Combine(Application.dataPath,"..",Application.isEditor?"Build":"..","CampaignQA",System.DateTime.Now.ToString("yyyyMMdd-HHmmss-fff")));
             Directory.CreateDirectory(capturePath);Debug.Log("QA   "+capturePath);
             if(!Application.isEditor&&System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-cvPad")>=0)
                 padProbe=UnityEngine.InputSystem.InputSystem.AddDevice<UnityEngine.InputSystem.Gamepad>();
@@ -185,25 +187,36 @@ namespace CyberVeil.Colossus
                 Debug.Log($"QA {runtime:F1}s  {page}  waypoint {step}  {pos}  health {hp}  names {Names}  boss {boss.hp}  fps {Time.frameCount/Time.realtimeSinceStartup:F1}");
                 reportTime=runtime+4;
             }
-            if(runtime>290||retries>2||runtime-progressTime>45||page==Page.Triage&&elapsed>4){Debug.LogError("QA failed to progress");Snap("Stuck");FinishTest(2);return;}
+            if(runtime>350||retries>2||runtime-progressTime>65||page==Page.Triage&&elapsed>4){Debug.LogError("QA failed to progress");Snap("Stuck");FinishTest(2);return;}
             switch(page){
                 case Page.Title:
                     if(elapsed>.65f)Snap("01_Title");
                     if(elapsed>1.35f){
                         if(soakProbe){ProbeReset();return;}
+                        if(vowTest){
+                            profile.endings=profile.learned=3;profile.vowsWon=1;
+                            profile.memories=7;profile.remembrances=3;
+                            CycleVow();CycleVow();CycleVow();
+                        }
                         Begin(resumeProbe);
                         if(resumeProbe)CheckResume();
                     }
                     break;
+                case Page.Fork:
+                    if(elapsed>.74f)ChooseFork(east?2:1);
+                    break;
                 case Page.Draft:
                     if(elapsed>.36f)Snap("Draft"+run.drafts);
                     if(elapsed>.74f){
+                        if(east&&CanReroll)Reroll();
                         int id=run.drafts switch{
                             0=>trial?4:east?1:2,
                             1=>trial?2:east?4:1,
                             _=>run.offers[0]
                         };
-                        SelectRelic(id,!trial&&run.drafts<2&&!impactReview);
+                        if(vowTest)foreach(int slot in run.offers)if(slot>=32)id=slot;
+                        if(System.Array.IndexOf(run.offers,id)<0)id=run.offers[0];
+                        SelectRelic(id,!trial&&!clean&&!impactReview&&run.corruption<4);
                     }
                     break;
                 case Page.Dead:
@@ -231,10 +244,13 @@ namespace CyberVeil.Colossus
                     break;
                 case Page.End:
                     if(elapsed>.45f)Snap("13_End");
-                    if(elapsed>1.45f){
+                    if(elapsed>2.8f)Snap("66_Dawn");
+                    if(elapsed>3.15f){
                         Profile();
                         bool pass=profile.run==null&&(profile.endings&(east?2:1))!=0&&
-                            run.drafts==3&&run.relics==7&&(!east||run.returned)&&
+                            (!vowTest||run.vow==3&&(profile.vowsWon&4)!=0)&&run.drafts==4&&run.finalDraft&&SpineCleared&&run.fork==(east?2:1)&&
+                            (!east||run.returned&&run.conduitWon&&run.rerolls==0)&&
+                            run.corruption==(trial||clean?0:4)&&
                             (trial?pressHit&&!vented:vented&&!pressHit&&counterHits>0)&&(!east||pulseTurned)&&
                             gardenStep==4&&gardenChoice==Treatment&&gateFired&&hitCount>0&&
                             (gardenChoice!=1||!mercyReady)&&resoundingHits>0&&shots.Contains("27_Choice")&&shots.Contains("29_VesperArrival")&&Names==3&&finished&&found[0]&&found[1]&&!city.Closed(3)&&spare!=east&&
@@ -251,6 +267,7 @@ namespace CyberVeil.Colossus
                 if(arrival<1.02f)Snap("29_VesperArrival");
                 return default;
             }
+            if(step==1&&found[4]&&PilotOutworks(dt,out var outerInput))return outerInput;
             if(trial&&run.drafts==2&&retries==0&&engaged&&pos.z>34){
                 // Remain in danger to verify a lethal hit after earning the first current without editing HP.
                 return default;
@@ -279,7 +296,7 @@ namespace CyberVeil.Colossus
                 CheckSuspended();
                 return default;
             }
-            if(!east&&Vector3.Distance(pos,returnPoint)<4.5f)input.use=false;
+            if(Vector3.Distance(pos,returnPoint)<4.5f)input.use=false;
             if(step==1&&pos.z> -20&&blinkTest<0){input.dodge=true;blinkTest=clock;}
             if(blinkTest>0){
                 if(clock-blinkTest>.10f)Snap("16_Blink");
@@ -314,8 +331,13 @@ namespace CyberVeil.Colossus
                 return default;
             }
             if(pulseTurned&&counterTime>0)Snap("36_Reversal");
-            var foe=Closest(awakeBoss?30:10.5f);
-            if(step==10&&gardenStep<4&&foe==null){
+            var foe=Closest(awakeBoss?30:spineActive?24:pos.z>35&&pos.z<50?19:10.5f);
+            if(PilotGuardianDodge()||PilotSpineDodge()){
+                var facing=foe==null?Vector3.forward:(foe.p-pos).normalized;
+                return new Intent{walk=facing,dodge=true};
+            }
+            if(step==10&&ForkCombat&&foe==null)return default;
+            if(step==10&&gardenStep<4&&foe==null&&!city.Closed(2)){
                 if(east&&CanReturn){
                     var approach=returnPoint-pos;
                     return approach.magnitude<2.3f?new Intent{use=true}:new Intent{walk=approach.normalized,run=true};

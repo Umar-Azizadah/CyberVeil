@@ -19,12 +19,22 @@ namespace CyberVeil.Colossus
 
         void ConfigurePack()
         {
-            // Keep spawn IDs stable for suspended runs. In the second formation
-            // the hammer holds the approach and the two biters flank the shrine.
-            bool brace=run.pack==1;
-            foes[3].home=brace?At(-37,10):At(-36,6);
-            foes[4].home=brace?At(-26,12):At(-29,8);
-            foes[5].home=brace?At(-30,4):At(-32,14);
+            // Change who reaches the knight first without changing save identities.
+            (foes[3].home,foes[4].home,foes[5].home)=run.pack switch{
+                1=>(At(-37,10),At(-26,12),At(-30,4)),
+                2=>(At(-26,3),At(-37,14),At(-35,8)),
+                _=>(At(-36,6),At(-29,8),At(-32,14))
+            };
+            (foes[6].home,foes[7].home,foes[8].home,foes[9].home)=run.lungPack switch{
+                1=>(At(26,11),At(38,12),At(32,5),At(30,17)),
+                2=>(At(36,3),At(36,14),At(28,10),At(28,4)),
+                _=>(At(28,4),At(36,6),At(32,13),At(34,16))
+            };
+            (foes[10].home,foes[11].home)=run.crossingPack switch{
+                1=>(At(-12,39),At(4,45)),
+                2=>(At(-4,45),At(12,39)),
+                _=>(At(-10,42),At(10,42))
+            };
         }
 
         void ResetRelics()
@@ -61,11 +71,11 @@ namespace CyberVeil.Colossus
             if(testing)Debug.Log("QA relic Split Bell marked");
         }
 
-        void ConsumeMark(Foe e)
+        void ConsumeMark(Foe e,float damage)
         {
             if(e.fracture<=0)return;
             if(e==bellMark&&(run.awakened&BellBit)!=0)ringing=e;
-            Fracture(e);
+            Fracture(e,damage);
         }
 
         // Resolve after the entire sweep. Enemy iteration order must never
@@ -164,11 +174,11 @@ namespace CyberVeil.Colossus
             if(courier!=null||(calls&(1<<room))!=0)return;
             var caller=foes[callerIndex];
             var reserve=foes[runnerIndex];
-            if(caller.hp<=0||reserve.hp<=0||reserve.wind>0||(caller.p-pos).sqrMagnitude>144)return;
+            if(reserve==stitcher||caller==stitcher||caller.hp<=0||reserve.hp<=0||reserve.wind>0||(caller.p-pos).sqrMagnitude>144)return;
             calls|=1<<room;
             courier=caller;runner=reserve;callTime=AlertDuration;
             music.Cue("windup");
-            Say("Red crest   /   Kill the courier before it calls a frenzy.",2.2f);
+            Say("Silence the red courier.",2.2f);
             if(testing){Debug.Log("QA corruption courier");Snap("50_Courier");}
         }
 
@@ -199,15 +209,15 @@ namespace CyberVeil.Colossus
         {
             foreach(var wounded in foes){
                 if(wounded.room<1||wounded.room==4||(repairs&(1<<wounded.room))!=0)continue;
-                if(wounded.hp<=0||wounded.hp>=wounded.life||(wounded.p-pos).sqrMagnitude>100)continue;
+                if(!Available(wounded)||wounded.hp>=wounded.life||(wounded.p-pos).sqrMagnitude>100)continue;
                 foreach(var source in foes){
-                    if(source==wounded||source==runner||source==courier||source.room!=wounded.room||source.hp<=0||source.wind>0)continue;
+                    if(IsGuardian(source)||!Available(source)||source==wounded||source==runner||source==courier||source.room!=wounded.room||source.hp<=0||source.wind>0)continue;
                     if((source.p-wounded.p).sqrMagnitude>22*22)continue;
                     repairs|=1<<wounded.room;
                     stitcher=source;recipient=wounded;repairTime=RepairDuration;
                     source.push=zero;
                     music.Cue("interact");
-                    Say("Gold tether   /   Strike its crowned source to stop the repair.",2.1f);
+                    Say("Sever the gold tether at its crown.",2.1f);
                     if(testing){Debug.Log("QA corruption repair");Snap("51_Tether");}
                     return;
                 }
@@ -225,9 +235,10 @@ namespace CyberVeil.Colossus
         void TickImmunity(float dt)
         {
             if(bellMark!=null&&(bellMark.hp<=0||bellMark.fracture<=0))bellMark=null;
-            if(run.corruption<1)return;
-            Alert(1,3,4);
-            Alert(2,6,7);
+            // The second wing always readies a reinforcement. Drawing from the
+            // cradle makes the first wing react too.
+            if(run.corruption>=1||run.route==2)Alert(1,3,4);
+            if(run.corruption>=1||run.route==1)Alert(2,6,7);
             TickCourier(dt);
             if(run.corruption<2){
                 if(stitcher!=null)BreakTether();
@@ -235,7 +246,7 @@ namespace CyberVeil.Colossus
             }
             if(stitcher==null)StartRepair();
             if(stitcher==null)return;
-            if(recipient.hp<=0||stitcher.hp<=0){BreakTether();return;}
+            if(!Available(recipient)||!Available(stitcher)){BreakTether();return;}
             var a=stitcher.p+up*(stitcher.kind==1?2:3.1f);
             var b=recipient.p+up*1.1f;
             fx.Strand(a,b,amber,clock);

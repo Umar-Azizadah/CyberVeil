@@ -11,6 +11,7 @@ namespace CyberVeil.Colossus
     internal sealed class ExpeditionData
     {
         public int learned, memories, endings, deaths, remembrances;
+        public int discoveries, vowsWon, clears, lastBuild, lastSeed;
         public int lastPack = -1;
         public string lastDeath = "";
         public ExpeditionRun run;
@@ -21,6 +22,19 @@ namespace CyberVeil.Colossus
     {
         public string id = Guid.NewGuid().ToString("N");
         public int seed, checkpoint, currents, memories, seals, garden, route;
+        public int outworks, vow;
+        public int lungPack, crossingPack, spinePack, frontSide, fork, lastWing;
+        public bool conduitWon, frontCleared, finalDraft, suture;
+        public int courierCalls, repairs;
+        public void Plan()
+        {
+            // Independent of relic choices and of all presentation randomness.
+            var encounters=new System.Random(seed^0x14ec39);
+            lungPack=encounters.Next(3);
+            crossingPack=encounters.Next(3);
+            spinePack=encounters.Next(2);
+            frontSide=encounters.Next(2);
+        }
         public int relics, awakened, latestAwakened, drafts, pack, corruption, rerolls;
         public bool lung, returned, shieldSpent, pending, courierStopped;
         public float hp = 100, veil;
@@ -31,7 +45,7 @@ namespace CyberVeil.Colossus
     // Profile rewards and the checkpoint that granted them always commit together.
     internal sealed class ExpeditionStore
     {
-        const int Schema = 2;
+        const int Schema = 4;
         const string Legacy = "CyberVeil.Heart.v1.";
         readonly string folder, path;
         string Backup => path + ".bak";
@@ -65,21 +79,24 @@ namespace CyberVeil.Colossus
         {
             if (data == null || (uint)data.learned > 3 || (uint)data.memories > 7 ||
                 (uint)data.endings > 3 || data.deaths < 0 || (uint)data.remembrances > 3 ||
-                data.lastPack < -1 || data.lastPack > 1) return false;
+                (uint)data.discoveries>7 || (uint)data.vowsWon>7 || data.clears<0 ||
+                data.lastPack < -1 || data.lastPack > 2) return false;
             var run = data.run;
             if (run == null) return true;
             if (string.IsNullOrEmpty(run.id) || (uint)run.checkpoint > 5 || (uint)run.currents > 3 ||
                 (uint)run.memories > 7 || (uint)run.seals > 15 || (uint)run.garden > 3 ||
-                (uint)run.route > 2 || (uint)run.pack > 1 || (uint)run.corruption > 2 ||
-                (uint)run.relics > 7 || (run.awakened & ~run.relics) != 0 ||
+                (uint)run.route > 2 || (uint)run.pack > 2 || (uint)run.corruption > 4 ||
+                (uint)run.lungPack>2 || (uint)run.crossingPack>2 || (uint)run.spinePack>1 ||
+                (uint)run.frontSide>1 || (uint)run.fork>2 || (uint)run.lastWing>2 ||
+                (uint)run.outworks>7 || (uint)run.vow>3 || (uint)run.relics > 255 || (run.awakened & ~run.relics) != 0 ||
                 (run.latestAwakened & ~run.awakened) != 0 ||
-                (uint)run.drafts > 3 || run.rerolls < 0 || !(run.hp > 0 && run.hp <= 145) ||
+                (uint)run.drafts > 4 || run.rerolls < 0 || !(run.hp > 0 && run.hp <= 145) ||
                 !(run.veil >= 0 && run.veil <= 100) || run.offers == null || run.offers.Length > 3 ||
                 (run.pending && run.offers.Length == 0) || run.fallen == null) return false;
             int seen = 0;
             foreach (int offer in run.offers)
             {
-                if ((offer != 1 && offer != 2 && offer != 4) || (seen & offer) != 0) return false;
+                if ((offer<=0 || offer>128 || (offer&(offer-1))!=0 || (offer&run.relics)!=0) || (seen & offer) != 0) return false;
                 seen |= offer;
             }
             var ids = new HashSet<string>();
@@ -96,13 +113,23 @@ namespace CyberVeil.Colossus
                 var envelope = JsonUtility.FromJson<Envelope>(json);
                 if (envelope == null) return null;
                 if (envelope.schema > Schema) throw new NotSupportedException();
-                if (envelope.schema != Schema || envelope.checksum != Checksum(envelope)) return null;
+                if (envelope.schema < 2 || envelope.checksum != Checksum(envelope)) return null;
                 var data = JsonUtility.FromJson<ExpeditionData>(envelope.payload);
                 if (data == null) return null;
                 if (!envelope.active) data.run = null;
+                else if (envelope.schema==2 && data.run!=null) UpgradeRoute(data.run);
                 return Valid(data) ? data : null;
             }
             catch (ArgumentException) { return null; }
+        }
+
+        static void UpgradeRoute(ExpeditionRun saved)
+        {
+            saved.lastWing=saved.currents==3?(saved.route==2?1:2):saved.currents;
+            // Old players beyond the junction already received its heal.
+            if((saved.seals&4)!=0 || saved.checkpoint>=3)saved.fork=1;
+            if((saved.seals&8)!=0 || saved.checkpoint>=4)saved.finalDraft=true;
+            if(saved.checkpoint>=4)saved.frontCleared=true;
         }
 
         public ExpeditionData Load(bool importLegacy)
@@ -196,6 +223,7 @@ namespace CyberVeil.Colossus
                 route = data.learned == 3 ? 0 : data.learned, garden = garden,
                 lung = lung == 1, hp = 100 + 15 * data.remembrances
             };
+            UpgradeRoute(data.run);
             return data;
         }
 
@@ -241,6 +269,15 @@ namespace CyberVeil.Colossus
                 var state = store.Load(false);
                 Require(state.run.latestAwakened == 2 && state.run.veil == 37 && state.run.hp == 44
                     && state.run.courierStopped && state.deaths == 2 && state.endings == 1, "world and profile");
+                var old = new Envelope { schema=2, active=true };
+                data.run.checkpoint=4;
+                data.run.currents=3;
+                data.run.seals=15;
+                old.payload=JsonUtility.ToJson(data);
+                old.checksum=Checksum(old);
+                File.WriteAllText(store.path,JsonUtility.ToJson(old));
+                var oldRun=store.Load(false).run;
+                Require(oldRun.frontCleared&&oldRun.finalDraft&&oldRun.fork==1,"M2 beyond crossing");
                 string future = JsonUtility.ToJson(new Envelope { schema = Schema + 1 });
                 File.WriteAllText(store.path, future);
                 store.Load(false);

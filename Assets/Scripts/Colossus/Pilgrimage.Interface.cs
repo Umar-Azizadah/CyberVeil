@@ -10,10 +10,10 @@ namespace CyberVeil.Colossus
         Font serif,sans;
         float width,scale;
         static readonly Color paper=new Color32(255,249,255,255),gold=new Color32(244,211,158,255),
-            ink=new Color32(11,4,20,225),aqua=new Color32(126,193,255,255),purple=new Color32(237,119,255,255),
-            rose=new Color32(255,87,113,255),dim=new Color32(209,201,220,255);
+            ink=new Color32(11,4,20,225),aqua=new Color32(145,207,255,255),purple=new Color32(221,154,255,255),
+            rose=new Color32(245,97,121,255),dim=new Color32(195,187,213,255);
         static Color Fade(Color color,float a){color.a*=Mathf.Clamp01(a);return color;}
-        void InitType(){serif=Resources.Load<Font>("Cinzel");sans=Resources.Load<Font>("Rajdhani");}
+        void InitType(){serif=Resources.Load<Font>("Cinzel");sans=Resources.Load<Font>("Rajdhani");InitIllustrations();PrepareCurtain();}
         string Key(string keyboard,string gamepad)=>pad?gamepad:keyboard;
         string Interact(string s)=>Key("E","Y")+"     "+s;
         void SelectPrompts(Gamepad gp){
@@ -28,7 +28,7 @@ namespace CyberVeil.Colossus
                gp.leftTrigger.wasPressedThisFrame||gp.rightTrigger.wasPressedThisFrame||
                gp.rightStickButton.wasPressedThisFrame||gp.dpad.ReadValue().sqrMagnitude>.05f))pad=true;
         }
-        bool replaceRun,confirmAbandon;
+        bool replaceRun,confirmAbandon,showArchive,showControls;
         void Menus(){
             var gp=Gamepad.current;
             bool ok=Input.GetKeyDown(KeyCode.Return)||gp!=null&&gp.buttonSouth.wasPressedThisFrame;
@@ -36,18 +36,32 @@ namespace CyberVeil.Colossus
             bool map=Input.GetKeyDown(KeyCode.Tab)||gp!=null&&gp.selectButton.wasPressedThisFrame;
             SelectPrompts(gp);
             if(page==Page.Draft){ChooseDraft(gp,ok);return;}
+            if(page==Page.Fork){
+                if(elapsed<=.25f)return;
+                if(ok)ChooseFork(1);
+                else if(Input.GetKeyDown(KeyCode.X)||gp!=null&&gp.buttonNorth.wasPressedThisFrame)ChooseFork(2);
+                return;
+            }
             if(page==Page.Triage){ChooseTreatment(gp,back);return;}
             if(page==Page.Title){
+                if(showArchive){
+                    if(back||map||ok||gp!=null&&gp.buttonEast.wasPressedThisFrame)showArchive=false;
+                    return;
+                }
                 if(replaceRun){
                     if(back||gp!=null&&gp.buttonEast.wasPressedThisFrame)replaceRun=false;
                     else if(ok){replaceRun=false;Begin(false);}
-                }else if(ok)Begin(HasSave);
+                }else if(map&&HasArchive)showArchive=true;
+                else if(profile.endings>0&&(Input.GetKeyDown(KeyCode.V)||gp!=null&&gp.buttonNorth.wasPressedThisFrame))CycleVow();
+                else if(ok)Begin(HasSave);
                 else if(Input.GetKeyDown(KeyCode.N)||gp!=null&&gp.buttonWest.wasPressedThisFrame){
                     if(HasSave)replaceRun=true;
                     else Begin(false);
-                }else if(Input.GetKeyDown(KeyCode.Escape))Quit();
+                }else if(Input.GetKeyDown(KeyCode.Escape)||gp!=null&&gp.buttonEast.wasPressedThisFrame)Quit();
             }else if(page==Page.Pause){
                 bool cancel=back||gp!=null&&gp.buttonEast.wasPressedThisFrame;
+                if(!confirmAbandon&&map){showControls=!showControls;return;}
+                if(showControls){if(cancel||ok)showControls=false;return;}
                 if(confirmAbandon){
                     if(cancel)confirmAbandon=false;
                     else if(ok)FinishPause(true);
@@ -68,11 +82,11 @@ namespace CyberVeil.Colossus
                 else if(map)SetPage(Page.Map);
             }else if(page==Page.Choice&&elapsed>.35f){
                 if(Input.GetKeyDown(KeyCode.E)||gp!=null&&gp.buttonNorth.wasPressedThisFrame)End(true);
-                if(Input.GetKeyDown(KeyCode.X)||gp!=null&&gp.buttonEast.wasPressedThisFrame)End(false);
+                else if(Input.GetKeyDown(KeyCode.X)||gp!=null&&gp.buttonEast.wasPressedThisFrame)End(false);
             }else if(page==Page.End&&elapsed>1&&ok)Restart();
         }
         void RememberSettings(){
-            confirmAbandon=false;
+            confirmAbandon=showControls=false;
             if(!testing){
                 PlayerPrefs.SetFloat(SaveKey+"volume",volume);
                 PlayerPrefs.SetFloat(SaveKey+"look",sensitivity);
@@ -106,18 +120,39 @@ namespace CyberVeil.Colossus
         void Label(string s,float x,float y,float w,int size,Color c,bool title=false,TextAnchor align=TextAnchor.MiddleLeft){
             var style=title?display:small;
             style.alignment=align;style.fontSize=size;
-            var r=new Rect(x+1.4f,y-size*.83f+2,w,size*1.66f);
-            GUI.color=new Color(0,0,.03f,.86f*c.a);GUI.Label(r,s,style);
-            r.x-=1.4f;r.y-=2;GUI.color=c;GUI.Label(r,s,style);GUI.color=Color.white;
+            captionText.text=s;
+            if(w>0){
+                float fit=style.CalcSize(captionText).x;
+                if(fit>w)style.fontSize=Max(11,FloorToInt(size*w/fit));
+            }
+            var r=new Rect(x,y-size*.83f,w,size*1.66f);
+            GUI.color=c;GUI.Label(r,s,style);GUI.color=Color.white;
         }
         void Center(string s,float y,int size,Color color,bool title=false)=>Label(s,0,y,width,size,color,title,TextAnchor.MiddleCenter);
+        // One hierarchy for keyboard prompts, controller prompts and clickable
+        // choices. The emphasized action never relies on hover for legibility.
+        bool Command(string key,string caption,float x,float y,float w,bool primary,Color accent){
+            var rect=new Rect(x,y-24,w,48);
+            bool hot=!testing&&!pad&&rect.Contains(Event.current.mousePosition);
+            Color bg=primary?Color.Lerp(accent,paper,hot?.55f:.12f):hot?Color.Lerp(inset,accent,.15f):Fade(slate,.91f);
+            Color text=primary?ink:hot?accent:paper;
+            Box(x,y-24,w,48,bg);
+            if(!primary)Box(x,y+23,w,1,Fade(accent,hot?.9f:.26f));
+            if(primary||hot)Box(x,y-24,3,48,primary?paper:accent);
+            if(key.Length>0){
+                float kw=key.Length>3?47:33;
+                Box(x+w-kw-13,y-13,kw,26,primary?Fade(ink,.12f):Fade(accent,.1f));
+                Label(key,x+w-kw-11,y,kw-4,16,primary?ink:accent,false,TextAnchor.MiddleCenter);
+                w-=kw+14;
+            }
+            Label(caption,x+20,y,w-27,21,text);
+            if(!testing&&GUI.Button(rect,GUIContent.none,GUIStyle.none)){music.Cue("ui");return true;}
+            return false;
+        }
         bool Button(string caption,float x,float y,float w=300){
-            var r=new Rect(x,y-22,w,44);
-            bool hover=!testing&&r.Contains(Event.current.mousePosition);
-            Box(x,y-22,w,44,hover?new Color(.22f,.115f,.295f,.92f):Fade(ink,.8f));
-            Box(x,y+21,w,1,Fade(gold,hover?.94f:.32f));Gem(x+20,y,hover?8:5,hover?paper:gold);
-            Label(caption,x+39,y,w-40,21,hover?gold:paper);
-            if(!testing&&GUI.Button(r,GUIContent.none,GUIStyle.none)){music.Cue("ui");return true;}return false;
+            int split=caption.IndexOf("  ",System.StringComparison.Ordinal);
+            return split>0?Command(caption.Substring(0,split),caption.Substring(split).TrimStart(),x,y,w,false,gold):
+                Command("",caption,x,y,w,false,gold);
         }
         void Bar(float x,float y,float w,float h,float amount,Color c){
             Box(x-2,y-2,w+4,h+4,ink);Box(x,y,w,h,new Color(.28f,.22f,.34f,.74f));
@@ -150,12 +185,13 @@ namespace CyberVeil.Colossus
             GUI.matrix=saved;
         }
         void Socket(float x,float y,float remaining,float duration,Color color,string key){
-            if(remaining<=0&&!engaged)return;
+            if(remaining<=0&&!engaged&&notice<=0)return;
             Label(remaining>0?secondsLeft[Clamp(CeilToInt(remaining),1,5)]:key,x-21,y,42,17,paper,false,TextAnchor.MiddleCenter);
             if(remaining>0)Bar(x-14,y-16,28,2,1-remaining/duration,color);
         }
         void Heraldry(){
-            var r=new Rect(8,646,284,53.25f);
+            DrawCorruption();
+            var r=new Rect(8,635,284,53.25f);
             GUI.DrawTexture(r,archive.healthBack);
             // The red mask spans pixels 224–1028 of the 1600px texture.
             float fraction=Clamp01(hp/MaxHealth);
@@ -170,15 +206,12 @@ namespace CyberVeil.Colossus
             if(lifeGhost>fraction)Life(lifeGhost,new Color(1,.62f,.77f,.44f));
             Life(fraction,Color.white);
             GUI.DrawTexture(r,archive.healthRim);
-            if(Learned(0))Socket(207,672,phantomCD,3.4f,aqua,Key("Q","LB"));
-            if(Learned(1))Socket(241,672,gravityCD,5,purple,Key("R","RB"));
-            DrawCorruption();
-            if(awakeBoss)VeilMeter(14,625,251);
-            else VeilMeter(width*.5f-157,48,314);
+            if(Learned(0))Socket(207,661,phantomCD,3.4f,aqua,Key("Q","LB"));
+            if(Learned(1))Socket(241,661,gravityCD,5,purple,Key("R","RB"));
+            VeilMeter(14,617,251);
             if(gauge>=100||surge>0){
-                string s=surge>0?"Veil Surge":Key("X    Veil Surge","B    Veil Surge");
-                if(awakeBoss)Label(s,15,599,250,17,paper,true,TextAnchor.MiddleCenter);
-                else Center(s,77,17,paper,true);
+                string s=surge>0?"Surge":Key("X    Surge","B    Surge");
+                Label(s,40,590,209,17,paper,false,TextAnchor.MiddleCenter);
             }
         }
         Texture2D curtain;
@@ -193,28 +226,37 @@ namespace CyberVeil.Colossus
             PrepareCurtain();
             GUI.DrawTexture(new Rect(0,0,width,720),curtain);
         }
-        void PhaseTitle(float center,string text){
+        void PhaseBacking(float center,string text,float y,float a){
             // Shield the lettering from silver ribs and moving tethers. Fade
             // both ends before they reach the tips of the health bar.
             PrepareCurtain();
-            display.fontSize=21;
+            display.fontSize=29;
             captionText.text=text;
             float half=Min(170,display.CalcSize(captionText).x*.5f+10);
-            GUI.color=Fade(Color.white,.82f);
-            GUI.DrawTextureWithTexCoords(new Rect(center-half-52,20,52,38),curtain,new Rect(1,0,-1,1));
-            GUI.DrawTextureWithTexCoords(new Rect(center-half,20,half*2,38),curtain,new Rect(0,0,.004f,1));
-            GUI.DrawTexture(new Rect(center+half,20,52,38),curtain);
+            GUI.color=Fade(Color.white,.82f*a);
+            GUI.DrawTextureWithTexCoords(new Rect(center-half-52,y-23,52,46),curtain,new Rect(1,0,-1,1));
+            GUI.DrawTextureWithTexCoords(new Rect(center-half,y-23,half*2,46),curtain,new Rect(0,0,.004f,1));
+            GUI.DrawTexture(new Rect(center+half,y-23,52,46),curtain);
             GUI.color=Color.white;
+            GUI.color=Color.white;
+        }
+        void PhaseTitle(float center,string text){
+            PhaseBacking(center,text,39,1);
             Center(text,39,21,paper,true);
         }
         string Task(){
+            if(district>=7)return OuterObjective;
             if(InGarden)return gardenChoice==0?"Approach the wounded keeper":"Return to the nave";
             if(finished)return "Touch the heart";
             if(awakeBoss)return ward?"Cut the living tethers":"Defeat Vesper";
+            if(run.fork==2&&!run.conduitWon)return "Defeat the conduit ambush";
+            if(spineActive&&!SpineCleared)return "Break the Spine patrol";
+            if(waveLive)return "Blink through the red pressure wave";
             if(pos.z>52)return "Cross the spine";
             if(district==2&&!found[0]||district==3&&!found[1])return "Clear the shrine and take its current";
             if(district==2&&city.Closed(0))return "Split the orchard seal with Phantom";
             if(district==3&&city.Closed(1))return "Break the amber seal with Gravity";
+            if(run.fork==0&&(!city.Closed(0)||!city.Closed(1)))return "Choose a path at the upper crossing";
             if(found[0]&&found[1])return "Reach the north gate";
             return !found[0]&&!found[1]?"Find the two organ shrines":found[0]?"Take the eastern current":"Take the western current";
         }
@@ -222,8 +264,8 @@ namespace CyberVeil.Colossus
         string lastStory,lastHint;
         float storyAt,hintAt,startedAt=-1;
         void Caption(string text,float y,float alpha,bool prompt){
-            var style=prompt?display:small;
-            int size=prompt?18:21;
+            var style=small;
+            int size=prompt?19:21;
             style.fontSize=size;
             captionText.text=text;
             float span=Min(width-46,style.CalcSize(captionText).x+54);
@@ -233,7 +275,7 @@ namespace CyberVeil.Colossus
             if(prompt){
                 Gem(x+10,y,4,Fade(gold,alpha));Gem(x+span-10,y,4,Fade(gold,alpha));
             }
-            Center(text,y,size,Fade(paper,alpha),prompt);
+            Label(text,x+18,y,span-36,size,Fade(paper,alpha),false,TextAnchor.MiddleCenter);
         }
         void Guidance(){
             if(startedAt<0)startedAt=clock;
@@ -243,13 +285,17 @@ namespace CyberVeil.Colossus
             else if(counterTime>0)message=!engaged?"Perfect Blink":Key("Perfect Blink    ·    Left click","Perfect Blink    ·    X");
             if(message.Length==0&&!awakeBoss&&!finished){
                 if(engaged&&hitCount==0&&district==1)message=Key("Left click    ·    Slash","X    ·    Slash");
+                else if(engaged&&charge>0&&age<24)message=Key("Right click    ·    Release on gold","RT    ·    Release on gold");
                 else if(engaged&&hitCount>0&&age<11&&blinkCD<=0)message=Key("Space    ·    Blink as the rings meet","A    ·    Blink as the rings meet");
+                else if(notice<=0&&run.fork==2&&!run.conduitWon)message="Defeat the ambush to earn a reroll";
+                else if(notice<=0&&spineActive&&!SpineCleared)message="Clear the Spine patrol";
+                else if(notice<=0&&!engaged&&run.fork==0&&pos.z>32&&pos.z<49)message="Follow the upper crossing to the junction";
                 else if(!engaged&&age>7&&age<14&&notice<=0)message=Key("Tab    ·    Map","View    ·    Map");
             }
             if(message!=lastHint){lastHint=message;hintAt=clock;}
             if(story!=lastStory){lastStory=story;storyAt=clock;}
-            if(message.Length>0)Caption(message,notice>0?(awakeBoss?499:537):560,SmoothStep(0,1,(clock-hintAt)*8),true);
-            if(notice>0)Caption(story,awakeBoss?557:605,SmoothStep(0,1,Min(notice*2.6f,(clock-storyAt)*6)),false);
+            if(message.Length>0)Caption(message,notice>0?531:568,SmoothStep(0,1,(clock-hintAt)*8),true);
+            if(notice>0)Caption(story,578,SmoothStep(0,1,Min(notice*2.6f,(clock-storyAt)*6)),false);
         }
         void ShowHUD(){
             if(Event.current.type!=EventType.Repaint)return;
@@ -261,9 +307,18 @@ namespace CyberVeil.Colossus
                 return;
             }
             if(hurt>0)Box(0,0,width,720,Fade(rose,hurt*.34f));
+            Foe guardian=null;
+            if(!awakeBoss&&engaged){
+                foreach(var e in foes){
+                    if(!IsGuardian(e)||!Available(e))continue;
+                    if((e.p-pos).sqrMagnitude<15*15||guardianOwner==e){guardian=e;break;}
+                }
+            }
             foreach(var e in foes){
                 if(!Available(e)||e==boss||Vector3.Distance(pos,e.p)>13)continue;
-                if(locked!=e&&e.hp>=e.life&&e.fracture<=0)continue;
+                if(e==guardian&&locked!=e)continue;
+                bool markedFoe=e==stitcher||e==courier;
+                if(!markedFoe&&locked!=e&&e.hp>=e.life&&e.fracture<=0)continue;
                 var p=eye.WorldToScreenPoint(city.Surface(e.p)+Vector3.up*(e.kind==1?1.75f:3.28f));
                 if(p.z<=0)continue;
                 float x=p.x/scale,y=720-p.y/scale;
@@ -271,6 +326,22 @@ namespace CyberVeil.Colossus
                 Bar(x-27,y,54,4,e.hp/e.life,rose);
                 if(e.fracture>0)Bar(x-27,y+7,54,2,e.fracture/2.45f,aqua);
                 if(locked==e)Gem(x,y-12,7,gold);
+                if(markedFoe){
+                    Box(x-44,y-44,88,23,ink);
+                    Label(e==stitcher?"Repair":"Courier",x-44,y-33,88,16,e==stitcher?gold:rose,false,TextAnchor.MiddleCenter);
+                }
+            }
+            if(charge>0){
+                // A pair of ticks converge on the same frame as the weapon flash.
+                float cx=width*.5f, gap=Max(0,1-charge/.79f)*42;
+                bool ready=InGoldWindow;
+                if(ready)Stamp(halo,cx,468,61,Fade(gold,.53f));
+                Box(cx-48,467,96,2,Fade(ink,.82f));
+                Box(cx-48,467,48-gap,2,ready?gold:paper);
+                Box(cx+gap,467,48-gap,2,ready?gold:paper);
+                Gem(cx,468,ready?13:9,ink);
+                Gem(cx,468,ready?10:6,ready?gold:dim);
+                if(!ready)Gem(cx,468,4,ink);
             }
             Heraldry();
             if(awakeBoss){
@@ -279,10 +350,17 @@ namespace CyberVeil.Colossus
                 Bar(x-213,63,426,6,boss.hp/boss.life,ward?purple:rose);
                 Gem(x-220,66,6,gold);Gem(x+220,66,6,gold);
                 if(boss.fracture>0&&!ward)Bar(x-213,74,426,3,boss.fracture/2.45f,aqua);
+            }else if(guardian!=null){
+                float center=width*.5f;
+                PhaseTitle(center,guardian.room==1?"Glass Crown":"Costal Guard");
+                Color tint=guardianOwner==guardian?gold:rose;
+                Bar(center-158,64,316,5,guardian.hp/guardian.life,tint);
+                if(guardian.fracture>0)Bar(center-158,73,316,2,guardian.fracture/2.45f,aqua);
             }else if(areaTime>0&&district>0&&!engaged){
                 float total=district==4?1.3f:3;
                 float a=SmoothStep(0,1,Min(areaTime,total-areaTime)*2.5f);
-                float y=122+7*(1-a);
+                float y=74+7*(1-a);
+                PhaseBacking(width*.5f,areas[district],y,a);
                 Center(areas[district],y,29,Fade(paper,a),true);
                 Box(width/2-69,y+26,138,1,Fade(gold,a));Gem(width/2,y+26,5,Fade(gold,a));
             }
@@ -293,52 +371,85 @@ namespace CyberVeil.Colossus
             return mercyReady?"Mender   ·   First pulse guarded":"Mender   ·   Oath fulfilled";
         }
         void ShowMap(){
-            Box(0,0,width,720,new Color(.032f,.018f,.058f,.95f));
-            float mid=width*.345f,x=width*.66f;
-            float unit=Min(5.55f,width*.00475f);
-            float Z(float z)=>535-z*3.62f;
-            float X(float value)=>mid+value*unit;
-            Color path=new Color32(64,48,83,255);
-            void Road(float h,float z,float w,float d)=>Box(X(h-w/2),Z(z+d/2),w*unit,d*3.62f,path);
-            void MapName(string name,float h,float z,float span,Color tint){
-                Label(name,X(h)-span/2,Z(z),span,17,tint,true,TextAnchor.MiddleCenter);
+            Box(0,0,width,720,Fade(ink,.96f));
+            float mid=width*.34f, x=width*.672f, col=width-x-36, ux=Min(width*.0031f,5);
+            const float uz=2.95f;
+            float Z(float z)=>432-z*uz;
+            float X(float v)=>mid+v*ux;
+            Stamp(faceplate,mid,Z(35),Min(640,mid*1.8f),Fade(gold,.09f));
+            Color stone=new Color32(58,46,78,255),wet=new Color32(28,67,81,255);
+            void Road(float h,float z,float w,float d,bool lit=false){
+                Box(X(h-w/2),Z(z+d/2),w*ux,d*uz,lit?wet:stone);
             }
-            Road(0,38,10,138);
-            Road(0,0,30,30);Road(0,0,69,9);Road(0,42,76,12);Road(0,106,34,32);
-            for(int i=-1;i<=1;i+=2){Road(i*32,12,23,32);Road(i*32,29,10,28);Road(i*47,12,18,8);}
+            void Place(string name,float h,float z,float span,Color tint){
+                float room=span*ux;
+                Label(name,X(h)-room*.5f,Z(z),room,18,tint,false,TextAnchor.MiddleCenter);
+            }
+            void Pin(Vector3 p,bool done,Color tint){
+                float a=X(p.x),b=Z(p.z);
+                Gem(a,b,11,done?dim:tint);
+                Gem(a,b,8,ink);
+                if(!done)Gem(a,b,5,tint);
+            }
+            Road(0,21,9,170);Road(0,0,28,27);Road(0,0,67,8);
+            Road(0,42,74,10);Road(0,108,34,33);
+            for(int i=-1;i<=1;i+=2){
+                Road(i*32,11,22,31);
+                Road(i*32,29,9,27);
+                Road(i*59,12,38,7);
+                bool open=(run.outworks&(i<0?1:2))!=0;
+                Road(i*78,12,25,25,open);
+                Road(i*78,-28,7,62,open);
+                Road(i*39,-56,78,7,open);
+            }
+            Road(0,-56,23,20,(run.outworks&4)!=0);
             if(!city.Closed(2)){
                 Road(-10,32,20,4);Road(-15.5f,31,9,7);
-                Gem(X(-16),Z(32),10,gardenChoice==0?purple:dim);
+                Gem(X(-16),Z(32),7,gardenChoice==0?purple:dim);
+                Place("Garden",-17,40,22,purple);
             }
-            for(int i=0;i<4;i++)if(city.Closed(i)){var a=Cathedral.Seals[i];Box(X(a.x)-28,Z(a.z),56,4,rose);}
-            for(int i=0;i<5;i++){
-                var a=city.shrines[i].position;
-                Gem(X(a.x),Z(a.z),12,found[i]?Fade(dim,.42f):i==0?aqua:gold);
+            for(int i=0;i<4;i++){
+                if(!city.Closed(i))continue;
+                var a=Cathedral.Seals[i];Box(X(a.x)-5*ux,Z(a.z)-2,10*ux,4,rose);
             }
-            MapName("Heart",0,106,148,rose);
-            MapName("Orchard",-32,6,112,aqua);MapName("Lung",32,6,112,gold);
-            MapName("Nave",0,0,112,dim);
-            Gem(X(pos.x),Z(pos.z),18,Fade(aqua,.42f+.18f*Sin(Time.unscaledTime*4)));
-            Gem(X(pos.x),Z(pos.z),10,paper);
-            Box(x-38,88,1,540,Fade(dim,.31f));
-            Label("Veymar",x,115,365,39,paper,true);
-            int mapSize=width<1100?17:20;
-            Label(areas[district],x,178,410,mapSize+1,gold,true);
-            Label(Task(),x,210,450,mapSize,paper);
-            Label("White    /    Your position",x,282,365,19,paper);
-            Label("Red    /    Sealed passage",x,313,365,19,rose);
-            Label(Key("West    /    Phantom   ·   Q","West    /    Phantom   ·   LB"),x,344,365,19,aqua);
-            Label(Key("East    /    Gravity   ·   R","East    /    Gravity   ·   RB"),x,375,365,19,purple);
-            if(!city.Closed(2))Label("Garden    /    West of the shortcut",x,406,400,19,dim);
-            if(!city.Closed(2)&&!run.returned&&run.corruption>0&&!awakeBoss&&!finished)
-                Label("Return power at the upper crossing",x,437,400,mapSize,aqua);
-            Label("Memories found     "+Names+" / 3",x,476,365,21,paper);
-            if(gardenChoice!=0)Label(Oath(),x,509,390,19,gardenChoice==2?rose:aqua);
-            if(Button(Key("Tab     Return","View     Return"),x,603,240))SetPage(Page.Run);
+            for(int i=0;i<5;i++)Pin(city.shrines[i].position,found[i],i==0?aqua:i==1?purple:gold);
+            for(int i=0;i<3;i++)Pin(valves[i],(run.outworks&(1<<i))!=0,seaglass);
+            Place("Black Heart",0,107,31,blush);
+            Place(SpineBusy?"Patrol":"Spine",15,71,20,SpineBusy?blush:dim);
+            Place(run.fork==0?"Crossing":run.fork==1?"Shelter":"Conduit",18,51,31,run.fork==0?gold:run.fork==1?seaglass:blush);
+            Place("Orchard",-32,6,22,aqua);Place("Lung",32,6,22,purple);
+            Place("Nave",0,0,26,paper);
+            Place("Starwell",-78,31,30,seaglass);Place("Bellows",78,31,30,seaglass);
+            Place("Hanging Aqueduct",0,-76,57,seaglass);
+            var pin=new Vector2(X(pos.x),Z(pos.z));
+            Stamp(halo,pin.x,pin.y,61,Fade(aqua,.55f+.15f*Sin(Time.unscaledTime*4)));
+            var old=GUI.matrix;
+            GUIUtility.RotateAroundPivot(yaw,pin);
+            Gem(pin.x,pin.y,13,ink);
+            Gem(pin.x,pin.y,10,paper);
+            Gem(pin.x,pin.y-14,5,paper);
+            GUI.matrix=old;
+            Box(x-30,66,1,580,Fade(dim,.22f));
+            Label("Veymar",x,94,col,38,paper,true);
+            Label(district==0?"The Hollow Nave":areas[district],x,167,col,21,gold,true);
+            Label(Task(),x,202,col,20,paper);
+            void KeyToMap(int row,Color tint,string title){
+                Gem(x+7,285+row*36,8,tint);
+                Label(title,x+32,285+row*36,col-32,19,tint);
+            }
+            KeyToMap(0,paper,"You");
+            KeyToMap(1,blush,"Sealed passage");
+            KeyToMap(2,aqua,found[0]?"Phantom claimed":"Phantom shrine");
+            KeyToMap(3,purple,found[1]?"Gravity claimed":"Gravity shrine");
+            KeyToMap(4,gold,"Memories    "+Names+" / 3");
+            KeyToMap(5,seaglass,(run.outworks&4)!=0?"Lightning bound":"Outer valves    "+((run.outworks&1)+((run.outworks>>1)&1))+" / 2");
+            if(gardenChoice!=0)Label(Oath(),x,521,col,18,gardenChoice==2?blush:aqua);
+            if(CanReturn)Label("Return power at the crossing",x,554,col,18,seaglass);
+            if(Command(Key("Tab","View"),"Return",x,616,Min(col,240),false,gold))SetPage(Page.Run);
         }
         static readonly string[] gamepadTips={
             "LS     Move       LT     Sprint       RS     Camera",
-            "X     Chain cuts       RT     Hold and release",
+            "X     Chain cuts       RT     Release on gold",
             "A     Blink       RS click     Lock on",
             "LB     Phantom       RB     Gravity",
             "B     Veil Surge       Y     Interact",
@@ -346,7 +457,7 @@ namespace CyberVeil.Colossus
         };
         static readonly string[] keyboardTips={
             "WASD     Move       Shift     Sprint       Mouse     Look",
-            "LMB     Chain cuts       RMB     Hold and release",
+            "LMB     Chain cuts       RMB     Release on gold",
             "Space     Blink       F     Lock on",
             "Q     Phantom       R     Gravity",
             "X     Veil Surge       E     Interact",
@@ -367,58 +478,16 @@ namespace CyberVeil.Colossus
                 float fade=SmoothStep(0,1,elapsed/.24f);
                 GUI.matrix*=Matrix4x4.Translate(new Vector3(0,6*(1-fade),0));
             }
-            if(page==Page.Title){
-                Shade();
-                GUI.DrawTexture(new Rect(x-65,12,570,380),archive.title,ScaleMode.ScaleToFit);
-                Label("A dying god. A city asleep on his shoulders.",x,324,614,22,dim);
-                Box(x,359,85,1,Fade(gold,.78f));Gem(x+91,359,4,gold);
-                if(replaceRun){
-                    Label("Abandon this expedition?",x,411,620,25,paper,true);
-                    Label("Lose relics and currents. Keep learned powers and memories.",x,455,590,21,dim);
-                    if(Button(Key("Esc    Keep save","B    Keep save"),x,518))replaceRun=false;
-                    if(Button(Key("Enter    Start over","A    Start over"),x,577)){replaceRun=false;Begin(false);}
-                }else{
-                    var original=small.font;
-                    if(archive.lettering)small.font=archive.lettering;
-                    if(Button(HasSave?"Continue":"Enter",x,427,254))Begin(HasSave);
-                    if(HasSave&&Button("New expedition",x,485,254))replaceRun=true;
-                    if(Button("Leave",x,HasSave?543:485,254))Quit();
-                    small.font=original;
-                    if(profile!=null&&profile.endings!=0){
-                        Gem(x+293,427,8,gold);
-                        Label("Remembered endings",x+313,427,310,18,gold,true);
-                        Label("Save Veymar",x+313,465,290,21,(profile.endings&1)!=0?paper:Fade(dim,.47f));
-                        Label("Carry the City",x+313,499,290,21,(profile.endings&2)!=0?paper:Fade(dim,.47f));
-                        if((profile.endings&1)!=0)Gem(x+293,465,6,aqua);
-                        if((profile.endings&2)!=0)Gem(x+293,499,6,purple);
-                    }
-                    if(profile!=null&&profile.deaths+profile.learned+profile.endings+profile.memories>0)
-                        Label(ProfileLine(),x,598,width-x-20,19,gold);
-                    Label(HasSave?Key("Enter    Continue       /       N    New","A    Continue       /       X    New"):
-                        Key("Enter    Begin       /       Esc    Leave","A    Begin"),x,664,500,18,dim);
-                }
-                SaveMessage(630);
-            }else if(page==Page.Run)ShowHUD();
+            if(page==Page.Title)DrawFrontPage();
+            else if(page==Page.Run)ShowHUD();
             else if(page==Page.Map)ShowMap();
             else if(page==Page.Triage)DrawTreatment();
             else if(page==Page.Draft)DrawDraft();
+            else if(page==Page.Fork)DrawFork();
             else if(page==Page.Pause)DrawRest();
             else if(page==Page.Dead)DrawReconstruction();
-            else if(page==Page.Choice){
-                Shade();Label("One beat left",x,191,675,54,paper,true);
-                Label("The city needs a new heart. Veymar needs rest.",x,277,678,23,gold);
-                Label("Whose life will sustain the heart?",x,318,680,22,paper);
-                if(Button(Key("E","Y")+"     Save Veymar",x,421,335))End(true);
-                if(Button(Key("X","B")+"     Carry the City",x,483,335))End(false);
-            }else{
-                Box(0,0,width,720,new Color(.05f,.026f,.083f,.79f));
-                Center(spare?"The gift":"The bearer",190,55,gold,true);
-                Center(spare?"Your little heart starts the great one. At dawn, Veymar takes a step.":"Veymar closes his eyes. The weight of a city settles on your shoulders.",294,24,paper);
-                Center(Names==3?"A forest. A shield. A hand on iron. The city remembers.":"Somewhere above, a child takes a breath.",340,22,dim);
-                if(gardenChoice!=0)Center(gardenChoice==3?"Far above the garden, one lamp burns again.":gardenChoice==1?"In the garden a keeper rises. A little red hand waves.":"The wound closes around your name. The red hands keep searching.",386,20,purple);
-                Center("C Y B E R V E I L     /     "+Names+"   O F   3   M E M O R I E S",442,18,gold);
-                if(Button("Return to title",width/2-150,541))Restart();
-            }
+            else if(page==Page.Choice)DrawLastChoice(x);
+            else if(page==Page.End)DrawCoda();
             if(current!=Page.Run&&current!=Page.Dead&&elapsed<.24f){
                 GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1));
                 float weight=current==Page.Pause||current==Page.Map?.44f:1;
