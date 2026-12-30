@@ -1,10 +1,10 @@
 # CyberVeil implementation plan
 
-**The campaign redesign and M6 are approved. Stop at the M6 Windows review build. M7 and M8 await authorization.**
+**M6 is ready for Windows playtesting. Development stops at the second shop. M7 and M8 await owner approval.**
 
 [Campaign design](GAME_DESIGN.md) · [M0–M5 adaptation](#2-approved-campaign-slice) · [Save and combat changes](#3-technical-design) · [M6](#m6--prove-one-campaign-across-multiple-expeditions) · [M7](#m7--finish-the-finite-route-through-vesper) · [M8](#m8--balance-replayability-and-release-validation)
 
-One campaign spans the whole order's journey to Vesper. A successful expedition advances the frontier and opens one Armory shop. Permanent death takes one knight. Losing the last ends the campaign. Only archive discoveries and unlock options carry to a fresh order. The verification record and sections for M0–M5 describe the older implementation, including reconstruction and field upgrades that this proposal retires.
+One campaign spans the whole order's journey to Vesper. A successful expedition advances the frontier and opens one Armory shop. Permanent death takes one knight. Losing the last ends the campaign. Only archive discoveries and unlock options carry to a fresh order. M0–M5 describe the older implementation. M6 retires reconstruction and field upgrades for guild campaigns.
 
 [Game design](GAME_DESIGN.md) governs the experience. The original audit below describes the project at `e698b8d`, including the updated working copy of the design and owner-only content. Use the verification record for subsequent changes. M7 and M8 remain future work.
 
@@ -76,6 +76,25 @@ The owner requested fewer, stronger enemies and more impact. The first deploymen
 
 **Owner review remains open.** Check whether a new player can name an attack tell, explain a relic pairing and predict the price of awakening. Compare shake comfort and time real encounters against the 1–3 minute goal and typical trips against 3–8 minutes. The automated routes are much faster. Confirm those observations before tuning for M6.
 
+### M6 Windows review
+
+**Play the private build** in `Build/CyberVeil-M6-Review/CyberVeil`. Launch `CyberVeil.exe` and see `PLAY.txt` for controls. The portable copy is `Build/CyberVeil-M6-Windows-x64.zip`. Unity 6000.7.0f1 produced Mono x64 build `1b0a496724304274b4ae2cb80f9f5f7d` in the restored project. Verified all 141 files through extraction. ZIP SHA-256 is `79edfb9bf8ab926d096db450ce8c31583649bc3bac839f9f188423a3cf4da70a`.
+
+| Checkpoint | Verified result |
+| --- | --- |
+| M6.1 · `5e0c1ce` | Schema 8 lives in `Heart/Order`. Verified archive import from four v7 states, byte-identical originals, interrupted writes, duplicate settlement, locked objectives, permanent losses and restart. |
+| M6.2 · `c87fbf1` | Played the sentries, continuous waves, both shrine lessons and both optional fights. Reloaded a second wave in a new process. Carried health, Veil, build, corruption, cooldowns and pending fragments into the bonus. |
+| M6.3 · `4489e1d` | Unity passed legacy, campaign and shop self-tests. Checked 1,000 seeds per wing, then cleared the Crown with Split Bell and Toll and the Lung with Afterimage and Backdraft in Windows. Third socket and voucher tests use fixtures. |
+| M6.4 · `668110f` | Inspected zero through three live knights, the reused court, Muster lanterns and Armory. Exercised hiring, selection, retirement, death before income, last-knight forfeit, extinction with five fragments and clean restart. A Unity fixture tested veteran loss, retained purchased ranks and a winded solo deployment. |
+| M6.5 | Inspected live Editor HUD, purchase and awakening previews, Lung counterattack, Crown victory, founder killed by Glass charge, vacant post and Warden retry. Adjusted the return walk to reduce overlap. The last shop explains the review boundary and disables reservations. |
+
+Run [check_campaign.py](Tools/Colossus/check_campaign.py) with the extracted `--exe`, an unused `--out` directory and `--jobs 5`. The review run in `Build/M6-QA/summary.json` passed 14 scenarios in 21 processes through shutdown. UI walkthroughs logged 23 unique receipts across profiles, comprising 12 extractions, two combat deaths and nine confirmed forfeits. Separate field fixtures and suspension are excluded.
+
+- A six-launch sequence reloaded the shop, wing decision, hunt entry, bonus decision and pending result. Reviewing the receipt left ten fragments. Buying the reserved Toll rank left seven. An alternate loss kept one fragment and the Bell, dropped the five at risk and left Phantom unsecured. The Warden had to regain it. The safe Orchard return left six fragments.
+- Checked camera, listener and input ownership, mouse portal selection, held input, failed load and retry, focus pause and suspend. Three consecutive extinction and restart cycles in one process returned to 103 court objects and 29 audio sources each. After warmup, allocated memory at two-knight returns ranged from 393.5 to 395.1 MB.
+- Recorded 383 impacts including charged hits, ripostes and both spells. Peak kick was 0.246 m. The separate Heart build passed East and West through Vesper, Pad and Soak in `Build/M6-HeartQA`. Vesper and later campaign stages are outside the M6 route.
+- QA uses virtual input and a combat pilot. The Editor supplied HUD captures and cursor checks. Hidden players supplied camera renders. Compilation passed with existing warnings. Concurrent runs cannot establish desktop frame rate. Human review remains open for pacing, physical controls, the first hire versus a linked purchase, and whether to extract or take the extra risk.
+
 ## Recommendation
 
 Keep the existing Hollow Nave and Heart scenes and one active combat rig. Use campaign records to carry the guild through finite departures. The first test should prove an uninterrupted fight, a purchase, a permanent loss and a successor using the guild build. See section 2.
@@ -137,7 +156,7 @@ Keep the original unadorned silver CyberKnight, dual axes and toon materials. Th
 
 ### What changes in M0–M5
 
-| Existing checkpoint | Retain | Adapt after approval |
+| Existing checkpoint | Retain | M6 adaptation |
 | --- | --- | --- |
 | M0 baseline | Restored workspace, owner assets, Heart reference player, both ending captures, attack and performance probes | Freeze a separate M5 player and v7 fixtures. Keep the original Heart path for regression and old saves. |
 | M1 durable settlement | `ExpeditionStore` envelope, revision checks, verified backups, candidate validation, `GuildLedger` receipts | Add a campaign inside the profile. Replace founder-only validation, fixed two-depth payout and founder recovery with roster membership, unique claims and terminal states. |
@@ -146,7 +165,7 @@ Keep the original unadorned silver CyberKnight, dual axes and toon materials. Th
 | M4 return loop | Death cause, result, acknowledgment, archive, recovery from interrupted writes and repeated deployment tests | Commit permanent death once. Switch to a living knight or end the campaign. Remove free recovery, failure XP and the old abandon escape. Keep the original M5 player available separately for historic saves. No revival action exists in the proposed campaign. |
 | M5 combat | Formations, role limits, named keeper, hunt targeting, shrine lesson, counters, impact, pause controls, effect masks and links | Swap random second destinations for a seeded frontier with player choice of first wing. Move effect ownership to the Armory. Preserve combat triggers. Replace reward screens with automatic progression between ranks. |
 
-### First playable proof after approval
+### M6 playtest walkthrough
 
 1. Start with the founder and one living reserve. Select the founder and play the sentry exchange and both waves without a draft or evolution page. A safe return creates one five-fragment receipt and one four-offer shop.
 2. Use a known seed with Split Bell. Buy it, equip it, reserve Toll and compare both knights. Close the game. Confirm identical offers, one fragment, reservation, specialty previews and loadout on relaunch.
@@ -188,7 +207,7 @@ Put the selected knight in the foreground. The reserve waits or trains, a winded
 
 ## 4. Milestones and evidence required
 
-M0–M5 below are historical acceptance criteria. Use M6 onward for the proposed campaign.
+M0–M5 below are historical acceptance criteria. M6 is the review build. M7–M8 remain proposed.
 
 For implementation, record the revision, Editor and player version, content manifest, fixture or seed, observed result, logs and material regressions. Use disposable QA saves. Keep captures, binaries and private assets outside Git. Stop expansion and fix a failed gate before depending on it.
 
@@ -241,7 +260,7 @@ For implementation, record the revision, Editor and player version, content mani
 
 ### M6 — Prove one campaign across multiple expeditions
 
-**Requires** owner approval of this proposal and a reproducible M5 checkpoint. Each step depends on the previous one. Keep the approved M5 player available throughout.
+**Implemented for review.** Each step depends on the previous one. The M5 player remains available separately.
 
 | Step | Deliverable | Acceptance and verification |
 | --- | --- | --- |
@@ -278,4 +297,4 @@ The approved rules include the campaign boundary, two starting knights plus one 
 
 Defer additional regions, classes, weapons, buildings, dispatch missions, passive income, permanent stat purchases, crafting, multiple currencies, a calendar and endless play. Keep the existing identity, scenes, lore, dual axes, settings and Vesper. Follow the revised campaign rules in AGENTS.md.
 
-**Approval boundary.** Complete M6 and stop for owner playtesting before M7.
+**Approval boundary.** M6 is complete for owner playtesting. Do not begin M7 without approval.

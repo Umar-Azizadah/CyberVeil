@@ -16,6 +16,7 @@ namespace CyberVeil.Colossus
         const ButtonId Accept=ButtonId.South, Back=ButtonId.East, Other=ButtonId.West,
             Extra=ButtonId.North, Right=ButtonId.DpadRight;
         HollowNave home;
+        string stopAt;
 
         static IEnumerator Delay(float seconds)
         {
@@ -107,7 +108,13 @@ namespace CyberVeil.Colossus
                     }
                     continue;
                 }
-                if(state=="Arrival")continue;
+                if(state=="Arrival"){
+                    if(stopAt=="OrderEntry" && game.Depth==2){
+                        Check(CampaignRead().run.depth==2,"entry not committed");
+                        yield break;
+                    }
+                    continue;
+                }
                 if(state=="Pause"){
                     if(Application.isEditor && !forfeit){
                         Debug.Log("CV M6 resume after Editor focus change");
@@ -128,6 +135,7 @@ namespace CyberVeil.Colossus
                 Check(state=="Decision","unknown screen "+state);
                 Check(CampaignRead().run.phase==ExpeditionPhase.Decision,"unsaved decision");
                 Capture("Decide"+zone+game.Depth);
+                if(stopAt=="OrderDecision"&&game.Depth==1 || stopAt=="OrderFinal"&&game.Depth==2)yield break;
                 if(risk&&game.Depth==1){
                     carry=game.Carry;
                     yield return Press(Other);
@@ -150,6 +158,7 @@ namespace CyberVeil.Colossus
                 "bad settlement "+JsonUtility.ToJson(r));
             Debug.Log($"CV M6 receipt {r.runId} zone={zone} {r.outcome} banked={reward} lost={r.lost} cash={next.cash} living={next.Living}");
             Capture("Receipt"+zone+lose);
+            if(stopAt=="OrderReceipt")yield break;
             yield return Press();
             Check(CampaignRead().result.acknowledged,"acknowledge");
             yield return Delay(1);
@@ -164,7 +173,44 @@ namespace CyberVeil.Colossus
             if(!Application.isEditor){QualitySettings.vSyncCount=0;Application.targetFrameRate=100;}
             yield return AtCourt();
             string original=CampaignRead().campaign.id;
-            if(mode=="OrderExtinct"){
+            if(mode=="OrderSeries"){
+                // Repeated owner teardown in a single process. Spend neither
+                // money nor lives outside the QA slot, including on a retry.
+                for(int i=0;i<3;i++){
+                    yield return Deploy(0,false,0,true);
+                    yield return Deploy(0,false,0,true);
+                    Check(home.Panel=="Summary","last knight");
+                    yield return Press();
+                    yield return Press();
+                    yield return AtCourt();
+                    Check(CampaignRead().campaign.Living==2,"missing new roster");
+                }
+            }else if(mode=="OrderFunds"){
+                yield return Deploy(0);
+                yield return Deploy(1,false,0,true);
+                Check(CampaignRead().campaign.selected==1,"winded founder forfeit");
+                yield return Deploy(1,false,0,true);
+                var lost=CampaignRead().campaign;
+                Check(home.Panel=="Summary" && lost.Extinct && lost.cash==5,"last chance shop");
+            }else if(mode=="OrderReview"){
+                var last=CampaignRead();
+                Check(home.Panel=="Result" && !last.result.acknowledged && last.result.banked==9 &&
+                    last.campaign.Complete && last.campaign.cash==10,"pending receipt");
+                yield return Press();
+                yield return Press(ButtonId.Start);
+                yield return Press(Extra);
+                Check(home.Panel=="Result","no archived receipt");
+                yield return Press();
+                yield return Press(Back);
+                yield return Facility(3,"Armory");
+                yield return Press(Other);
+                Check(CampaignRead().campaign.shop.reserved==0,"phantom next shop");
+                yield return Press();
+                var order=CampaignRead().campaign;
+                Check(order.cash==7 && order.purchased==1 && order.Effective(0)==3,"rank after review");
+                yield return Press(Back);
+                yield return Facility(0,"Summary");
+            }else if(mode=="OrderExtinct"){
                 yield return Deploy(0,false,1);
                 Check(CampaignRead().campaign.selected==1,"successor");
                 yield return Facility(2,"Muster");
@@ -225,6 +271,21 @@ namespace CyberVeil.Colossus
                     }
                     var stock=CampaignRead().campaign;
                     Check(stock.shop.reserved==-1 && stock.equipped==1 && stock.cash==(mode=="OrderLung"?0:1),"shop persistence");
+                    if(mode=="OrderDecision"||mode=="OrderEntry"||mode=="OrderFinal"||mode=="OrderReceipt"){
+                        var saved=CampaignRead().run;
+                        if(mode!="OrderDecision")Check(saved!=null && saved.cargo==5+(mode=="OrderReceipt"?4:0) &&
+                            saved.phase==(mode=="OrderFinal"?ExpeditionPhase.Entry:ExpeditionPhase.Decision) &&
+                            saved.depth==(mode=="OrderEntry"?1:2),"wrong checkpoint");
+                        stopAt=mode;
+                        yield return Deploy(1,true);
+                        var boundary=CampaignRead();
+                        Check(mode=="OrderDecision"?boundary.run?.phase==ExpeditionPhase.Decision&&boundary.run.depth==1:
+                            mode=="OrderEntry"?boundary.run?.phase==ExpeditionPhase.Entry&&boundary.run.depth==2:
+                            mode=="OrderFinal"?boundary.run?.phase==ExpeditionPhase.Decision&&boundary.run.depth==2:
+                            boundary.run==null&&!boundary.result.acknowledged,"boundary not reached");
+                        Debug.Log("CV M6 PASS "+mode);
+                        yield break;
+                    }
                     if(mode=="OrderLoss")yield return Deploy(1,true,2);
                     if(mode!="OrderShop"){
                         yield return Deploy(mode=="OrderLung"?2:1,mode=="OrderCrown"||mode=="OrderLung");

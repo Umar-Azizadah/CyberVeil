@@ -209,7 +209,7 @@ namespace CyberVeil.Colossus
                     if(s.reserved==item)s.reserved=0;
                     return true;
                 case Trade.Reserve:
-                    if(item==0 || index<0 || s.visit>=5)return false;
+                    if(item==0 || index<0 || c.Complete || s.visit>=5)return false;
                     s.reserved=s.reserved==item ? 0 : item;
                     return true;
                 case Trade.Reroll:

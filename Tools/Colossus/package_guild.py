@@ -115,7 +115,7 @@ def guide(files, assembly_hash):
     build = re.search(r"^build-guid=([0-9a-fA-F]{32})$", files[DATA + "boot.config"].read_text("utf-8"), re.M)
     if not version or not build:
         raise ValueError("Missing Unity 6000.7 version or Windows build ID.")
-    return f"""CYBERVEIL    /    HOLLOW NAVE
+    return f"""CYBERVEIL    /    HOLLOW NAVE    /    M6
 Windows x64   |   Unity {version[0].decode()}   |   Mono   |   Private playtest
 Build ID  {build[1]}
 Gameplay assembly SHA-256  {assembly_hash}
@@ -124,9 +124,23 @@ Extract the entire CyberVeil folder, then launch CyberVeil.exe.
 The city is going dark. Lead the first CyberKnight into Veymar.
 
 AT HEADQUARTERS
-Click the gold portal and confirm Deploy. You can also cycle facilities
-with the arrow keys or D-pad and confirm with Enter or controller A.
-Esc or B closes a panel. Open Order to quit.
+Click a knight or facility, or use Left / Right and Enter (D-pad and A).
+Esc or B closes a panel. Open Order to quit or start a new campaign.
+Choose the gold portal to deploy. The founder leads the first lesson.
+Return with 5 fragments. Spend them on shared equipment or a third knight.
+Only one recruit can join. A returning knight starts at 75 HP until another
+knight completes an expedition. Losing a knight is permanent.
+
+HOLLOW NAVE                          KEYBOARD / MOUSE      XBOX-STYLE PAD
+Choose wing / browse records         Left and Right        D-pad
+Switch knight in Portal              R                     Y
+Hire in Muster / review in Order     R                     Y
+Browse Armory stock or relics        Arrows                D-pad
+Switch stock / owned relics          Up or Down            D-pad up / down
+Buy / equip / store                  Enter                 A
+Reserve offer / awaken owned relic   X                     X
+Reroll unsold offers                 R                     Y
+New campaign from Order              Tab, then Enter       View, then A
 
 IN THE FIELD                         KEYBOARD / MOUSE      XBOX-STYLE PAD
 Move and look                        WASD and mouse        Left / right sticks
@@ -140,33 +154,27 @@ Phantom / Gravity when learned       Q / R                 LB / RB
 Veil Surge when full                 X                     B
 Map / pause                          Tab / Esc             View / Start
 Cycle camera shake while paused      F2                    RB
-Choose an upgrade                    A or D                LB or RB
-Take / awaken a relic                Enter / X             A / Y
-Return with fragments                Enter                 A
-Explore further                      X                     X
+Bank the haul at the decision        Enter                 A
+Accept the optional fight            X                     X
 
-Return with 3 fragments or risk them for 5 more in the Orchard or Red
-Lung. The first deployment leads to the Orchard. Later expeditions can
-also offer a Glass Crown hunt worth 6 more. Claim the shrine, then use
-Phantom at the blue seal or Gravity at the Lung seal to start the fight.
-Death costs unsecured fragments. Reconstruct for free at the left chamber.
+At the wing shrine, take Phantom or Gravity and cast it at the seal.
+Return with 5 fragments or risk them and the new power. A successful
+Glass Crown hunt adds 4. The Lung counterattack adds 3. Death takes
+the knight and all unbanked rewards. The order keeps secured resources,
+purchases and corruption. Losing the last knight ends the campaign.
 
-Awakening a relic darkens one circuit and increases pressure. Look for a
-matching evolution. Heavy hits break shields. Blink through a charge or
-an erupting vent, then slash. Camera shake cycles Full / Reduced / Off.
+Look for a relic that links to a knight's specialty. Awakening it darkens
+one circuit and increases pressure. Keep an eye on the first roll price.
+Blink through a charge or vent, then slash. Heavy hits break shields.
+This preview ends at the second shop. Try the other wing in a new campaign.
 
 SAVES
-Before playing, back up your existing Heart folder with the game closed.
-%USERPROFILE%\\AppData\\LocalLow\\DefaultCompany\\CyberVeil\\Heart\\expedition.json
-An active older pilgrimage can resume at the portal. To start the guild
-route instead, select Abandon expedition and confirm. This forfeits the
-active run. Keep the backup if you intend to return to an older build.
-When available, suspend from pause with S or Y. Resume at the portal.
-
-For an isolated playtest, launch from the extracted folder with
-CyberVeil.exe -cvGuildTest -cvGuildSlot YourUniqueName
-Use a new name of 1 to 64 letters or digits. Repeat the same command
-to resume. This temporary test slot is separate from normal progress.
+%USERPROFILE%\\AppData\\LocalLow\\DefaultCompany\\CyberVeil\\Heart\\Order\\expedition.json
+You can copy discoveries from a valid M5 save on first launch. The older
+file stays separate. This build does not continue M5 battles or builds.
+Automatic checkpoints replay interrupted waves. Suspend from pause with
+S or Y when available, then resume at the portal. Confirming a forfeit
+kills the knight. Starting a new campaign retires the entire current order.
 
 CREDITS
 Cinzel and Rajdhani font licenses accompany the player. See Notices

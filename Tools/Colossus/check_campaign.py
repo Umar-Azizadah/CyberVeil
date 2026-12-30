@@ -19,6 +19,10 @@ CASES = {
     "safe": ["OrderSafe"],
     "succession": ["OrderLoss"],
     "counterattack": ["OrderLung"],
+    "chain": ["OrderShop", "OrderDecision", "OrderEntry", "OrderFinal", "OrderReceipt", "OrderReview"],
+    "funds": ["OrderFunds"],
+    "series": ["OrderSeries"],
+    "travel": ["Travel"],
     "checkpoint": ["FieldNavePause", "FieldNave"],
 }
 
@@ -33,6 +37,8 @@ def run(name, exe, out):
         args = [str(exe), "-batchmode", "-screen-fullscreen", "0", "-screen-width", str(width),
                 "-screen-height", "720", "-cvGuildTest", "-cvGuildSlot", slot, "-cvGuildLoop", step,
                 "-logFile", str(log)]
+        if step == "Travel":
+            args[args.index("-cvGuildLoop"):args.index("-logFile")] = ["-cvGuildTravel"]
         if name == "lung":
             args.append("-cvThirty")
         try:

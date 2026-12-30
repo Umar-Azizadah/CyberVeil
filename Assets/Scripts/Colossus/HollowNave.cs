@@ -443,7 +443,7 @@ namespace CyberVeil.Colossus
                     back = "";
                     break;
                 case View.Portal:
-                    title = wing == 0 ? "Nave assault" : wing == 1 ? "The Orchard" : "Red Lung";
+                    title = wing == 0 ? "Nave assault" : wing == 1 ? "Orchard of Glass" : "Red Lung";
                     if (run != null)
                     {
                         body = $"{k.Role}    /    {CeilToInt(run.hp)} HP    /    {run.cargo} fragments at risk";
@@ -592,7 +592,7 @@ namespace CyberVeil.Colossus
             Link(second,Second,panel==View.Portal && CanChooseWing && wing==2);
             if (review.Length>0) Link((pad?"Y":"R")+"     "+review,Review);
             Fill(Main,Main.Contains(pointer) ? silver : gold);
-            Text(action+(pad?"      /      A":"      /      Enter"),Main,20,night);
+            Text(action+(pad?"    /    A":"    /    Enter"),new Rect(Main.x+10,Main.y,Main.width-20,Main.height),20,night);
             if (back.Length>0) Text((pad?"B":"Esc")+"     "+back,Back,17,Back.Contains(pointer)?gold:silver);
         }
     }

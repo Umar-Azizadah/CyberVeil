@@ -166,8 +166,11 @@ namespace CyberVeil.Colossus
                 // Reserved places leave a visible gap when someone falls.
                 var post=i==0?new Vector3(-.45f,.075f,-2):new Vector3(i==1?1.86f:-1.95f,.075f,-.28f);
                 float t=arriving==i?SmoothStep(0,1,time/1.75f):1;
-                var start=new Vector3(3.12f,.075f,-1.47f);
+                // Cross in front of the Warden. A recruit walks behind both
+                // stations so no two helmets share the same screen position.
+                var start=new Vector3(3.15f,.075f,i==2?2.45f:-2.48f);
                 var at=Lerp(start,post,t);
+                if(i==2)at.z=Lerp(start.z,post.z,SmoothStep(0,1,Max(0,t-.65f)/.35f));
                 var rest=Quaternion.Euler(record.winded?8:0,i==1?211:153,0);
                 var facing=t<1?Quaternion.Slerp(Quaternion.LookRotation(post-start),rest,SmoothStep(0,1,(t-.8f)*5)):rest;
                 rig.transform.SetLocalPositionAndRotation(at,facing);

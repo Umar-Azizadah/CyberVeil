@@ -6,15 +6,19 @@ A cyber-medieval action roguelite in development. The design brings together man
 
 ## Current direction
 
-[Game design](GAME_DESIGN.md) defines the creative direction. The [project audit and proposed implementation plan](IMPLEMENTATION_PLAN.md) describes the transition to guild management and shorter expeditions. Development guidance is in [AGENTS.md](AGENTS.md).
+[Game design](GAME_DESIGN.md) defines the creative direction. The [project audit and implementation plan](IMPLEMENTATION_PLAN.md) describes the transition to guild management and shorter expeditions. Development guidance is in [AGENTS.md](AGENTS.md).
 
 ## Current playable build
 
-The M4 Windows playtest starts in the Hollow Nave. Click the gold portal, confirm deployment and fight through the Nave assault. Return with three fragments or risk them for five more in the Orchard of Glass. Take Phantom at its shrine and use it near the seal. If you fall, the left chamber reconstructs your knight for free. The Armory is for inspection. Recruitment, spending and campaign expansion await the playtest.
+The M6 Windows playtest covers the first two stages of one campaign. Click the gold portal, confirm deployment and clear the Nave. Bring home five fragments. At the rear Armory, look for a relic that links to a living knight's specialty, buy a shared rank, or reserve an offer. The Muster on the left lets you hire one more knight for five fragments. A successful knight starts the next deployment at 75 HP until someone else brings home a bounty.
 
-Extract the whole ZIP and open `CyberVeil/CyberVeil.exe`. See `PLAY.txt` beside it for controls. To try the first visit separately from your existing save, run `.\CyberVeil.exe -cvGuildTest -cvGuildSlot FirstVisit` in that folder. This uses a temporary profile. A normal launch uses your Heart save. Back up that folder before playing, especially if you want to switch back to an older player. Existing pilgrimages can be resumed from the portal.
+Choose the Orchard of Glass or Red Lung at the portal. Claim the shrine and cast Phantom or Gravity at the seal. Return with five fragments or risk them and the new power for four more against the Glass Crown or three more in the Lung. Death or confirmed forfeit permanently kills that knight. Survivors keep the treasury, equipment and shop. The last death ends the campaign. After a win, inspect the second shop. The portal stops here for review. Use **Order → New campaign** to try the other wing.
 
-For local development, restore the owner-only content first. Git alone lacks the complete Heart scene and recovered assets. In Unity 6000.7.0f1 use **CyberVeil / Guild / Configure build scenes**, then open `Assets/Scenes/CyberVeil_HollowNave.unity`. The Guild Windows build command supplies its own scene list. Use [package_guild.py](Tools/Colossus/package_guild.py) to package it and [check_guild.py](Tools/Colossus/check_guild.py) to exercise the unpacked player. The separate Heart build command and [Heart controls and test guide](docs/Colossus.md) remain available for campaign and Vesper regression checks.
+Waves are smaller and individual enemies hit harder. Heavy strikes open shields. Blink just before a vent erupts to turn it against the pack. Break the hunted Crown’s charge to prevent a second pass. Pause and use **F2** or **RB** to cycle camera shake through Full, Reduced and Off.
+
+Extract the whole ZIP and open `CyberVeil/CyberVeil.exe`. See `PLAY.txt` beside it for controls. To try the first visit separately from your existing save, run `.\CyberVeil.exe -cvGuildTest -cvGuildSlot FirstVisit` in that folder. This uses a temporary profile. Normal launches save under `Heart/Order`. If an M5 save exists, choose whether to copy its discoveries, tutorial and ending history. The original file remains available to M5.
+
+For local development, restore the owner-only content first. Git alone lacks the complete Heart scene and recovered assets. In Unity 6000.7.0f1 use **CyberVeil / Guild / Configure build scenes**, then open `Assets/Scenes/CyberVeil_HollowNave.unity`. The Guild Windows build command supplies its own scene list. Use [package_guild.py](Tools/Colossus/package_guild.py) to package it and [check_campaign.py](Tools/Colossus/check_campaign.py) to exercise the unpacked player. The separate Heart build command and [Heart controls and test guide](docs/Colossus.md) remain available for campaign and Vesper regression checks.
 
 ## Original project archive
 

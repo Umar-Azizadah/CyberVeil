@@ -111,7 +111,7 @@ namespace CyberVeil.Colossus
             int item=Inspected;
             if(action!=Trade.Socket && item==0)return "Select another offer.";
             if(action==Trade.Buy && c.cash<ExpeditionStore.Price(item))return "Not enough fragments.";
-            if(action==Trade.Reserve && s.visit>=5)return "Last visit. No further reservations.";
+            if(action==Trade.Reserve && (s.visit>=5 || c.Complete))return "Final visit. No further reservations.";
             if(action==Trade.Store && !ExpeditionStore.HasMarkSource(c,c.equipped&~item))
                 return "Store relics that need a mark first.";
             if(action==Trade.Equip)
@@ -319,11 +319,12 @@ namespace CyberVeil.Colossus
                 string verb=inventory?(item&c.equipped)!=0?"Store":"Equip":item==0?"Empty":
                     c.cash>=s.prices[rack]?$"Buy    /    {c.cash-s.prices[rack]} left":"Need fragments";
                 Control(0,Shortcut("Enter","A")+"    "+verb,item!=0 && (inventory || c.cash>=s.prices[rack]));
-                Control(1,"X    "+(inventory?"Awaken":item!=0 && item==s.reserved?"Unreserve":"Reserve"));
+                if(inventory || !c.Complete)Control(1,"X    "+(inventory?"Awaken":item!=0 && item==s.reserved?"Unreserve":"Reserve"));
                 Control(2,Shortcut("R","Y")+"    "+(s.rolls>=2?"Rerolls spent":!ExpeditionStore.CanReroll(data)?"Unavailable":$"Reroll    /    {s.Fee}"));
             }
             Control(3,Shortcut("Esc","B")+"    "+(confirmingTrade?"Cancel":"Back"));
             string guidance=confirmingTrade?"One circuit per visit. Your choice lasts for the entire campaign.":
+                c.Complete?"Last shop of this preview. Start a new campaign from Order to try the other wing.":
                 Shortcut("Arrows","D-pad")+"    Browse stock and relics      /      Reserve one offer for the next visit at no cost.";
             Text(tradeNote.Length>0?tradeNote:guidance,new Rect(x+22,626,w-44,32),18,tradeNote.Length>0?gold:lilac);
         }
