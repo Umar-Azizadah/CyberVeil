@@ -82,7 +82,7 @@ Play Mode uses the saved environment. Ordinary scenery can be moved and saved in
 
 **CyberVeil → Heart → Build Windows x64** builds only the Heart scene to `Build/Heart-Restored` with Mono and restores the previous scripting backend. The original scene list is separate.
 
-The lung press, Garden and Veymar's articulated hand appear in Play Mode. They reuse the saved terrain and existing scene composition. The scene and several recovered resources stay in the owner's local backup. A clean Git checkout alone cannot recreate this Windows build. See `docs/Heart-Progress.md` in the source project.
+The lung press, Garden and Veymar's articulated hand appear in Play Mode. They reuse the saved terrain and existing scene composition. The scene and several recovered resources require the owner's private files. A clean Git checkout alone cannot recreate this Windows build. See the recovery inventory in `IMPLEMENTATION_PLAN.md` in the source project.
 
 Use `-cvTest -cvImpact` for the opening three cuts or add `-cvTrial` for a charged release. Add `-cvThirty` to cap the review at 30 fps. Add `-cvReel` to save camera JPEGs named by elapsed listener milliseconds and a matching Combat.wav. Recording adds frame time. Keep these short checks separate from the full campaign logs.
 

@@ -2,11 +2,11 @@
 
 ## Project Identity
 
-CyberVeil is a third-person, campaign-driven cyber-medieval hack-and-slash horde roguelite built in Unity.
+CyberVeil is a cyber-medieval guild-management and hack-and-slash action roguelite built in Unity.
 
 The game combines responsive melee combat, handcrafted exploration, cinematic environmental storytelling, randomized encounters, transformative corruption relics, synergistic combat builds, and persistent progression across expeditions.
 
-The campaign and roguelite mechanics form one unified experience, not separate game modes.
+Guild management, the campaign and repeated expeditions form one unified experience.
 
 Preserve and enhance its recognizable identity: stylized cyber-medieval environments, futuristic machinery, medieval fantasy, neon corruption, responsive dual-axe combat, and impactful visual and audio effects.
 
@@ -18,18 +18,20 @@ Use the original gameplay footage, compiled build, recovered assets, source code
 
 ## Creative Direction and Production Scope
 
-Develop CyberVeil as a unified narrative-driven action roguelite centered around repeated expeditions into Veymar, a dying mechanical god.
+Follow [GAME_DESIGN.md](GAME_DESIGN.md) as the authoritative creative direction. Rebuild the order of CyberKnights in the Hollow Nave and lead one knight at a time into Veymar, the dying mechanical god. Keep the inhabitants nameless and their species ambiguous.
 
 Preserve and enhance the established narrative, CyberKnight, dual-axe combat, corruption abilities, handcrafted environments, exterior reveal, Vesper encounter, and narrative endings.
 
 Core gameplay pillars:
 
-- Every horde is Veymar's immune response to the Knight's passage. Use authored regional waves, fast combat upgrades and dangerous optional fights in one continuous expedition. Leave space for discovery and the exterior reveal.
+- Present the Hollow Nave as a living 3D diorama with an elevated, angled camera, visible knights and directly clickable facilities. Use the Expedition Portal, Armory and Reconstruction Chamber. Start with one knight and limit the initial roster to three.
+- Deploy into short, handcrafted third-person encounters. Every horde is Veymar's immune response. Reuse existing regions, cinematic entrances, optional discoveries and the exterior reveal. Allow returning players to skip familiar introductions.
+- At safe encounter boundaries, offer extraction to bank rewards or continuation into greater danger with health, build, corruption and unsecured rewards intact. A short extraction is a success. Campaign objectives can span expeditions.
 - Teach through the first expedition. Establish the Knight's purpose, let players try the axes before the first build choice, and show new controls when useful. Verify a new profile and a returning one separately.
 - Preserve the original unadorned CyberKnight and dual axes. Match the original enemies' rich crimson, dark shadows and ivory accents. Integrate role cues into their anatomy and armour.
-- Keep the current Vesper encounter functional and unchanged until the owner supplies a separate redesign. Keep hordes out of the final arena.
+- Preserve Vesper's arena, encounter, balance, warnings and both endings unchanged pending explicit owner approval. Adapt only campaign access and return. Keep hordes out of the final arena.
 - Responsive, weighty, satisfying hack-and-slash combat.
-- Death and reconstruction cycles with persistent character and narrative progression.
+- Death ends the expedition, loses unsecured rewards and returns the order to headquarters. Preserve secured resources, individual progression and permanent discoveries. Always provide a recovery path for the original knight.
 - Transformative corruption relics and synergistic combat builds.
 - Meaningful risk-reward corruption mechanics connected to Veymar's immune response.
 - Variable encounters, rewards, hazards, and branching pathways within handcrafted environments.
@@ -38,7 +40,7 @@ Core gameplay pillars:
 
 The objective is to finish and release a distinctive, highly polished, replayable indie game within a focused production scope.
 
-Target approximately 15 minutes for a successful expedition, with substantial replayability through build experimentation, permanent progression, encounter variation, and narrative discoveries.
+Target approximately 1–3 minutes per encounter and 3–8 minutes per typical expedition, with optional longer continuation. Validate the single-knight headquarters, deployment, continuation, extraction, death and reconstruction loop before expanding the guild.
 
 Prioritize expanding and repurposing existing content.
 
@@ -50,7 +52,7 @@ Distinguish essential release requirements from optional stretch goals. Establis
 
 Advance through milestones using observed gameplay and verified outcomes. Judge changes by gameplay value, implementation complexity, maintainability, and alignment with the vision. Keep production estimates and deadlines out of planning. Gameplay pacing and performance targets remain testable design goals.
 
-Maintain the detailed game design and production roadmap in dedicated repository documentation. Treat the latest approved design as authoritative over historical plans.
+Maintain the roadmap in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md). Distinguish proposed work from approved milestones and verified results.
 
 ## Autonomy
 
@@ -144,6 +146,7 @@ Preserve editable asset sources and reproducible generation scripts where practi
 - Validate scenes, prefabs, dependencies, and asset references.
 - Add focused automated tests for important gameplay systems.
 - Exercise combat, movement, progression, interactions, and completion flows.
+- Verify repeated headquarters round trips, knight selection, cross-encounter carry, one-time rewards, failure at zero fragments, and save recovery at each decision. Check camera, cursor, input and audio ownership on every transition.
 - Inspect heavy waves with fog, projectiles, dodges and evolved attacks active. Check both wing orders, optional detours, reconstruction, save migration and the unpacked Windows player. Check distant survivors and softlocks.
 - Inspect gameplay visually and refine presentation.
 - Produce and test standalone Windows builds.

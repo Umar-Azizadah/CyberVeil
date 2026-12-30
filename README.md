@@ -1,12 +1,14 @@
 # CyberVeil
 
-A third-person, campaign-driven cyber-medieval action roguelite in development. Each expedition takes the CyberKnight deeper into Veymar, the dying mechanical god that sustains the city.
+A cyber-medieval action roguelite in development. The design brings together management of a small order of CyberKnights in the Hollow Nave and third-person expeditions into Veymar, the dying mechanical god that sustains the city.
 
 ![CyberVeil](Assets/Art/UI/CyberVeilMainMenu.png)
 
 ## Current direction
 
-[Game vision](GAME_DESIGN.md) and [agent guide](AGENTS.md) govern this phase. See the [approved expedition design](docs/Expedition-Design.md), [milestone roadmap](docs/Release-Plan.md) and [playable review notes](docs/Journey.md). The [baseline audit](docs/Heart-Audit.md) records the campaign before reconstruction.
+[Game design](GAME_DESIGN.md) defines the creative direction. The [project audit and proposed implementation plan](IMPLEMENTATION_PLAN.md) describes the transition to guild management and shorter expeditions. Development guidance is in [AGENTS.md](AGENTS.md).
+
+## Current playable build
 
 The Heart campaign weaves regional hordes into both routes through Veymar. Learn the axes against the Nave sentries, evolve during each expedition, awaken relics at the city's expense and confront the existing Vesper encounter. For local play with the private assets restored, use Unity 6000.7.0f1 and open `Assets/Scenes/CyberVeil_Heart.unity` alone. See the [Heart controls and test guide](docs/Colossus.md). Git alone lacks the complete scene and recovered content.
 
@@ -118,9 +120,10 @@ The enabled build sequence is:
 
 ## Documentation
 
-- [Performance optimization case study](docs/PERFORMANCE_CASE_STUDY.md)
-- [Architecture overview](docs/ARCHITECTURE.md)
-- [Build and testing guide](docs/BUILD_AND_TESTING.md)
+- [Heart controls, build and testing guide](docs/Colossus.md)
+- [Crimson playtest record](docs/Journey.md)
+- [Original artwork and recovery notes](docs/CyberVeil-Art.md)
+- [Earlier project documents in Git history](https://github.com/Umar-Azizadah/CyberVeil/tree/e698b8d5ab0e2c29336df0f2fe2ae511e8c2f5ed/docs)
 - [Third-party software and asset notices](THIRD_PARTY_NOTICES.md)
 
 ## Project Status

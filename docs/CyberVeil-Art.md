@@ -1,6 +1,6 @@
 # CyberVeil art restoration
 
-> Historical reference. See the [current audit](Heart-Audit.md), [game vision](../GAME_DESIGN.md) and [release plan](Release-Plan.md).
+> Visual reference and asset provenance for Heart. See the [game design](../GAME_DESIGN.md) and [project audit and implementation plan](../IMPLEMENTATION_PLAN.md).
 
 ## What the two recordings establish
 

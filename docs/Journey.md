@@ -1,6 +1,6 @@
 # CyberVeil | The first awakening
 
-Review the Windows x64 player in `Build/Heart-Crimson` or extract `Build/CyberVeil-Crimson-Windows-x64.zip`. See [controls and credits](Colossus.md) and the [release checklist](Release-Plan.md). The existing Vesper encounter remains in place. The encounter uses its original timings and attacks. The shared hit flash now updates on the first frame of a recalled attack.
+This record covers the Crimson build before guild management. Review the Windows x64 player in `Build/Heart-Crimson` or extract `Build/CyberVeil-Crimson-Windows-x64.zip`. See [controls and credits](Colossus.md) and the [proposed implementation plan](../IMPLEMENTATION_PLAN.md). The existing Vesper encounter retains its timings and attacks. The shared hit flash updates on the first frame of a recalled attack.
 
 ## What to play
 
