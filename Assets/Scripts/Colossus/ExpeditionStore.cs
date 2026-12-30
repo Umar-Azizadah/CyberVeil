@@ -10,6 +10,8 @@ namespace CyberVeil.Colossus
     [Serializable]
     internal sealed class ExpeditionData
     {
+        public CampaignData campaign;
+        public bool IsCampaign => !string.IsNullOrEmpty(campaign?.id);
         public bool inducted;
         public int learned, memories, endings, deaths, remembrances;
         public int discoveries, vowsWon, clears, lastBuild, lastSeed;
@@ -30,7 +32,8 @@ namespace CyberVeil.Colossus
         public GuildDestination destination;
         public int depth, cleared, cargo, startLearned, startMemories;
         public int restRank;
-        public bool evolving;
+        public bool evolving, campaign, lessonDone;
+        public int variant;
         public float blinkCD, phantomCD, gravityCD, surge;
         public int seed, checkpoint, currents, memories, seals, garden, route;
         public int outworks, vow;
@@ -58,7 +61,7 @@ namespace CyberVeil.Colossus
     // Profile rewards and the checkpoint that granted them always commit together.
     internal sealed partial class ExpeditionStore
     {
-        const int Schema = 7;
+        const int Schema = 8;
         const string Legacy = "CyberVeil.Heart.v1.";
         readonly string folder, path;
         string Backup => path + ".bak";
@@ -136,6 +139,7 @@ namespace CyberVeil.Colossus
                 schema = envelope.schema;
                 var data = JsonUtility.FromJson<ExpeditionData>(envelope.payload);
                 if (data == null || (envelope.active && data.run == null)) return null;
+                if ((schema==8)!=data.IsCampaign) return null;
                 if (!envelope.active) data.run = null;
                 else if (envelope.schema==2 && data.run!=null) UpgradeRoute(data.run);
                 if(envelope.schema<5&&data.run!=null)CatchUp(data.run);
@@ -241,7 +245,7 @@ namespace CyberVeil.Colossus
                     throw new IOException(Notice);
                 }
                 if (current.revision != data.revision) throw new IOException("Save changed. Reload to continue.");
-                if (schema < Schema)
+                if (schema < 7)
                 {
                     string backup = PreMigration(schema);
                     // Preserve previous backups if an older profile has been restored into this slot.
@@ -261,7 +265,7 @@ namespace CyberVeil.Colossus
             string payload;
             try { payload = JsonUtility.ToJson(data); }
             finally { data.revision = previous; }
-            var envelope = new Envelope { schema = Schema, active = data.run != null, payload = payload };
+            var envelope = new Envelope { schema = data.IsCampaign?Schema:7, active = data.run != null, payload = payload };
             envelope.checksum = Checksum(envelope);
             string json = JsonUtility.ToJson(envelope);
             byte[] bytes = Encoding.UTF8.GetBytes(json);

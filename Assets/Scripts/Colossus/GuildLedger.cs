@@ -96,6 +96,7 @@ namespace CyberVeil.Colossus
         static bool ValidGuild(ExpeditionData data)
         {
             if (data.revision < 0 || data.secured < 0 || data.founderXp < 0 || data.seenIntros < 0) return false;
+            if (data.IsCampaign) return ValidCampaign(data);
             if (data.lastDestination < -1 || data.lastDestination > (int)GuildDestination.Hunt) return false;
             var result = data.result;
             var run = data.run;
@@ -137,7 +138,7 @@ namespace CyberVeil.Colossus
                 Notice = "";
                 return true;
             }
-            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException ||
+            catch (Exception e) when (e is NotSupportedException || e is IOException || e is UnauthorizedAccessException ||
                                       e is InvalidDataException || e is OverflowException)
             {
                 if (!Blocked) Notice = "Could not save this choice. Retry or reload the last save.";
@@ -150,7 +151,7 @@ namespace CyberVeil.Colossus
 
         static bool Deploy(ExpeditionData data, int seed, int vow, GuildDestination? force = null)
         {
-            if (data.run != null || data.founderFallen ||
+            if (data.IsCampaign || data.run != null || data.founderFallen ||
                 (data.result.outcome != ExpeditionOutcome.None && !data.result.acknowledged) ||
                 (uint)vow > 3 || (vow != 0 && data.endings == 0) || (vow == 3 && data.vowsWon == 0)) return false;
             int pack = (seed & int.MaxValue) % 3;
@@ -176,6 +177,7 @@ namespace CyberVeil.Colossus
             if (run == null || run.id != runId || run.depth != ordinal || run.cleared != ordinal - 1 ||
                 (run.waves & (1 << run.checkpoint)) == 0 ||
                 run.pending || run.evolving || (run.phase != ExpeditionPhase.Entry && run.phase != ExpeditionPhase.Reward)) return false;
+            if(run.campaign)return ClearStage(run);
             run.cleared = ordinal;
             run.cargo = Haul(run);
             run.restRank = 0;
@@ -189,6 +191,7 @@ namespace CyberVeil.Colossus
         static bool Continue(ExpeditionRun run, string runId)
         {
             if (run == null || run.id != runId || run.depth != 1 || run.phase != ExpeditionPhase.Decision) return false;
+            if(run.campaign)return RiskStage(run);
             run.depth = 2;
             run.checkpoint = WingRoom(run.destination);
             run.fallen = Array.Empty<string>();
@@ -203,6 +206,7 @@ namespace CyberVeil.Colossus
         {
             var run = data.run;
             if (run == null || run.id != runId || !ValidGuild(data)) return false;
+            if(data.IsCampaign)return SettleStage(data,outcome,cause);
             var result = new ExpeditionResult
             {
                 runId = run.id, knightId = run.knightId, outcome = outcome,
