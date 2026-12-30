@@ -229,11 +229,8 @@ namespace CyberVeil.Colossus
             if(!string.IsNullOrEmpty(saveNotice))Center(saveNotice,y,18,SaveBlocked?rose:gold);
             else if(SaveBlocked)Center("Progress cannot be saved. Existing data is protected.",y,18,rose);
         }
-        void DrawReconstruction(){
-            Box(0,0,width,720,Fade(ink,.86f*elapsed));
-            if(elapsed<.16f)return;
-            string cause=GuildRun?deathCause:profile.lastDeath;
-            string counter=cause switch{
+        internal static string CounterTip(string cause)=>cause switch{
+                "Forfeit"=>"Suspend in a quiet court to leave without losing a knight.",
                 "Bat bolt"=>"Keep moving across its aim, or Blink at impact to return the bolt.",
                 "Slime leap"=>"Move clear of the landing ring. Strike as the slime flattens.",
                 "Shield bash"=>"Sidestep the rush. Break its guard with a heavy strike.",
@@ -252,9 +249,15 @@ namespace CyberVeil.Colossus
                 "Vesper’s leap"=>"Leave the landing circle before Vesper hits the ground.",
                 _=>"Blink as the attacker flashes gold. Strike immediately to riposte."
             };
+        void DrawReconstruction(){
+            Box(0,0,width,720,Fade(ink,.86f*elapsed));
+            if(elapsed<.16f)return;
+            string cause=GuildRun?deathCause:profile.lastDeath;
+            string counter=CounterTip(cause);
             float f=SmoothStep(0,1,(elapsed-.16f)*2.5f);
             Medal(width*.5f,211-17*f,0,146+18*f,Fade(gold,f),.9f);
-            Center("A beat missed",322,43,Fade(paper,f),true);
+            var fallenKnight=CampaignRun?System.Array.Find(profile.campaign.knights,k=>k.id==run.knightId):null;
+            Center(CampaignRun?fallenKnight.Role+" has fallen":"A beat missed",322,43,Fade(paper,f),true);
             Center(cause,387,22,Fade(blush,f));
             Center(counter,426,21,Fade(dim,f));
             string kept=profile.learned switch{
@@ -262,7 +265,15 @@ namespace CyberVeil.Colossus
                 _=>profile.memories!=0?"The cradle keeps your memories.":"A memory waits behind the cradle."
             };
             string price=run.relics!=0||run.growth!=0?"Relics and wave powers fade.":"Return to the Hollow Nave.";
-            if(GuildRun){
+            if(CampaignRun){
+                string loss=GuildZone>0&&run.currents!=0?"     /     Shrine power lost":"";
+                Center($"Service   {fallenKnight.service}     /     {run.cargo} fragments lost{loss}",480,21,Fade(gold,f));
+                string fate=profile.run!=null?"Confirm to record the loss and return." :
+                    profile.campaign.Extinct?"The last knight has fallen. The campaign ends." :
+                    profile.campaign.Living==1?"One knight remains. The order keeps its purchases and treasury." :
+                    "The knight is gone forever. The order keeps its purchases and treasury.";
+                Center(fate,515,19,Fade(dim,f));
+            }else if(GuildRun){
                 Center($"{run.cargo} lost     /     {profile.secured} secured     /     +{run.cleared} knight XP",480,21,Fade(gold,f));
                 Center("Memories and learned powers stay. The chamber can rebuild you for free.",515,19,Fade(dim,f));
             }else Center(kept+"   "+price,493,19,Fade(gold,f));
@@ -272,13 +283,26 @@ namespace CyberVeil.Colossus
         void DrawRest(){
             Box(0,0,width,720,new Color32(10,6,21,232));
             float x=width*.5f-Min(501,width*.434f);
+            if(CampaignRun&&saveFailed&&!confirmAbandon){
+                Center("Checkpoint interrupted",240,38,paper,true);
+                SaveMessage(311);
+                if(Command(Key("Enter","A"),"Retry save",width/2-135,418,270,true,gold)&&CommitProfile())ResumeGame();
+                return;
+            }
             if(confirmAbandon){
-                Center("Abandon this expedition?",241,38,paper,true);
-                Center(GuildRun?$"Lose {run.cargo} unsecured fragments, relics and wave powers. Keep memories and abilities.":
-                    "Relics and wave powers fade. Learned abilities and memories stay.",315,22,dim);
+                if(CampaignRun){
+                    Center("Forfeit this knight?",241,38,paper,true);
+                    Center($"Lose this knight permanently and forfeit {run.cargo} unsecured fragments.",308,22,blush);
+                    Center(profile.campaign.Living==1?"This is your last knight. Forfeiting ends the campaign.":
+                        "The order keeps its gear and treasury. All pending progress is lost.",348,20,dim);
+                }else{
+                    Center("Abandon this expedition?",241,38,paper,true);
+                    Center(GuildRun?$"Lose {run.cargo} unsecured fragments, relics and wave powers. Keep memories and abilities.":
+                        "Relics and wave powers fade. Learned abilities and memories stay.",315,22,dim);
+                }
                 SaveMessage(524);
                 if(Button(Key("Esc    Keep playing","B    Keep playing"),width/2-311,425))confirmAbandon=false;
-                if(Button(Key("Enter    Abandon","A    Abandon"),width/2+11,425))FinishPause(true);
+                if(Button(CampaignRun?Key("Enter    Forfeit knight","A    Forfeit knight"):Key("Enter    Abandon","A    Abandon"),width/2+11,425))FinishPause(true);
                 return;
             }
             float r=x+Min(width*.407f,454);
@@ -296,10 +320,10 @@ namespace CyberVeil.Colossus
                     }else Label(controls[i],x,165+i*57,left,19,paper);
                 }
                 Box(r-35,76,1,565,Fade(dim,.23f));
-                Label("Wave powers",r,78,col,29,paper,true);
+                Label(CampaignRun?"Evolutions":"Wave powers",r,78,col,29,paper,true);
                 if(GrowthLevel==0){
-                    Label("Defeat waves to earn upgrades.",r,158,col,21,gold);
-                    Label("They last for this expedition.",r,195,col,19,dim);
+                    Label(CampaignRun?"Buy evolutions at the Armory.":"Defeat waves to earn upgrades.",r,158,col,21,gold);
+                    Label(CampaignRun?"Each rank stays with your order.":"They last for this expedition.",r,195,col,19,dim);
                     Label("Perfect Blink",r,282,col,23,aqua,true);
                     Label("Dodge just before impact.",r,320,col,19,paper);
                     Label("Slash as you reappear to strike back.",r,349,col,19,paper);
@@ -328,8 +352,8 @@ namespace CyberVeil.Colossus
             if(CanSuspend){
                 if(Button(Key("S","Y")+(travel?"    Suspend to the Nave":"    Suspend to title"),x,250,295))FinishPause(false);
             }else Label(SaveBlocked?"Saving unavailable":"Suspend after combat",x,250,290,19,dim);
-            if(Command(Key("Tab","View"),GrowthLevel>0?"Controls & wave powers":"Controls & combat tips",x,308,295,false,gold))showControls=true;
-            if(Button(Key("T","X")+"    Abandon expedition",x,366,295))confirmAbandon=true;
+            if(Command(Key("Tab","View"),GrowthLevel>0?CampaignRun?"Controls & evolutions":"Controls & wave powers":"Controls & combat tips",x,308,295,false,gold))showControls=true;
+            if(Button(Key("T","X")+(CampaignRun?"    Forfeit knight":"    Abandon expedition"),x,366,295))confirmAbandon=true;
             if(Button("Quit",x,424,295)){RememberSettings();Quit();}
             Label("Quitting restores the last save.",x,470,296,17,dim);
             Label(Key("Volume","Volume    ·    D-pad left / right"),x,516,296,18,gold);
@@ -353,7 +377,14 @@ namespace CyberVeil.Colossus
                 Label(SigilBase(id),r+83,y+24,col-83,18,paper);
                 if(awake)Label(SigilGift(id),r+83,y+45,col-83,18,blush);
             }
-            if(slot==0){
+            if(slot==0&&CampaignRun){
+                Label("No relics equipped",r,146,col,20,gold);
+                Label("Buy and equip relics at the Hollow Nave.",r,180,col,18,paper);
+                Label("Order",r,284,col,24,paper,true);
+                Label(profile.campaign.Living==1?"Last knight. Death ends the campaign.":
+                    "The next knight inherits your purchases.",r,325,col,19,dim);
+                Label("Return alive to secure fragments and new powers.",r,358,col,19,dim);
+            }else if(slot==0){
                 Label("Win your first fight to earn a relic.",r,146,col,20,gold);
                 Label("Take it freely or risk corruption for extra power.",r,180,col,18,paper);
                 Label("Memories",r,284,col,24,paper,true);

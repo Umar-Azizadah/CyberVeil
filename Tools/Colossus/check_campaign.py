@@ -1,0 +1,68 @@
+"""Exercise the M6 Windows player on disposable profiles, including cold restarts."""
+import argparse
+from concurrent.futures import ThreadPoolExecutor
+import json
+from pathlib import Path
+import subprocess
+from uuid import uuid4
+
+from check_heart import FAULT
+
+# One save slot per scenario. Every string launches a new process.
+CASES = {
+    "opening": ["FieldNave"],
+    "hunt": ["FieldCrown"],
+    "lung": ["FieldLung"],
+    "checkpoint": ["FieldNavePause", "FieldNave"],
+}
+
+
+def run(name, exe, out):
+    slot = "M6" + uuid4().hex
+    width = 1160 + 20 * list(CASES).index(name)
+    report = {"slot": slot, "steps": [], "errors": []}
+    for i, step in enumerate(CASES[name]):
+        print(name, step, flush=True)
+        log = out / f"{name}-{i}-{step}.log"
+        args = [str(exe), "-batchmode", "-screen-fullscreen", "0", "-screen-width", str(width),
+                "-screen-height", "720", "-cvGuildTest", "-cvGuildSlot", slot, "-cvGuildLoop", step,
+                "-logFile", str(log)]
+        if name == "lung":
+            args.append("-cvThirty")
+        try:
+            player = subprocess.run(args, cwd=exe.parent, timeout=300,
+                                    creationflags=subprocess.CREATE_NO_WINDOW)
+            text = log.read_text(encoding="utf-8", errors="replace")
+            report["steps"].append({"step": step, "log": log.name, "exit": player.returncode})
+            fault = FAULT.search(text)
+            if fault:
+                raise ValueError(text[fault.start():].splitlines()[0])
+            if player.returncode or any(v not in text for v in ("CV TRAVEL PASS",
+                    "CV M6 PASS " + step, "CodeReloadManager destroyed")):
+                raise ValueError("player failed or stopped before shutdown")
+        except (OSError, ValueError, subprocess.TimeoutExpired) as err:
+            report["errors"].append(f"{step} failed. {err}")
+            break
+    print(name, report["errors"] or "PASS", flush=True)
+    return name, report
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--exe", type=Path, required=True)
+    parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--jobs", type=int, default=4, choices=range(1, 6))
+    parser.add_argument("--only", nargs="+", choices=list(CASES), default=list(CASES))
+    args = parser.parse_args()
+    exe = args.exe.resolve(strict=True)
+    out = args.out.resolve()
+    out.mkdir(parents=True)
+    with ThreadPoolExecutor(args.jobs) as pool:
+        cases = dict(pool.map(lambda name: run(name, exe, out), args.only))
+    (out / "summary.json").write_text(json.dumps({"exe": str(exe), "cases": cases}, indent=2),
+                                      encoding="utf-8")
+    return int(any(case["errors"] for case in cases.values()))
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

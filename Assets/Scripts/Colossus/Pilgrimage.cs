@@ -285,7 +285,7 @@ namespace CyberVeil.Colossus
             }
             for(int j=0;j<5;j++){
                 if(found[j])continue;
-                if(GuildRun&&(run.depth==1?j!=4||InWave||engaged:j!=WingZone-1))continue;
+                if(GuildRun&&(GuildZone==0?j!=4||InWave||engaged:j!=WingZone-1))continue;
                 var p=city.shrines[j].position;
                 p.y=0;
                 if(Distance(pos,p)>13)continue;
@@ -359,7 +359,8 @@ namespace CyberVeil.Colossus
                     yaw=180;pan=zero;
                     knight.transform.rotation=Quaternion.Euler(0,180,0);
                     Say(EliteHunt?"The Glass Crown answers. Blink through its charge.":
-                        i==1?"Blink as the vent erupts to turn it against the pack.":"Watch the flanks. Blink through the charge.",4);
+                        i==1?"Blink as the vent erupts to turn it against the pack.":
+                        CampaignRun?"Watch the flanks. Blink through the leap.":"Watch the flanks. Blink through the charge.",4);
                 }
                 if(GuildRun)return;
                 if(i==1)Say("The press is seizing. A perfect Blink can free it.",3.4f);

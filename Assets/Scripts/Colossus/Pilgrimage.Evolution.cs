@@ -37,13 +37,14 @@ namespace CyberVeil.Colossus
         void Harvest(Foe e,bool primary)
         {
             run.hiveKills++;
-            // Carry a partial bar to the next wave, never an entire second
-            // choice. Overflow becomes a short refill for the next attack.
-            int reward=e.kind==Bearer?2:1;
-            int ceiling=NextLevel+3;
-            if(run.experience>=ceiling){
-                if(primary)Feed(2);
-            }else run.experience=Min(ceiling,run.experience+reward);
+            // Legacy XP and its overflow stay out of campaign combat.
+            if(!CampaignRun){
+                int reward=e.kind==Bearer?2:1;
+                int ceiling=NextLevel+3;
+                if(run.experience>=ceiling){
+                    if(primary)Feed(2);
+                }else run.experience=Min(ceiling,run.experience+reward);
+            }
             if(chainClock<=0)streak=0;
             chainClock=2.9f;
             bestStreak=Max(bestStreak,++streak);
@@ -252,12 +253,15 @@ namespace CyberVeil.Colossus
             float x=width-232;
             Box(x-14,24,216,59,Fade(ink,.86f));
             Label(InWave?EliteHunt?"Elite hunt":$"Wave   {volley} / {packCount}":"Cleared",x,46,120,20,paper,true);
-            bool last=InWave&&volley==packCount&&(response==4||GuildRun&&run.depth==2);
+            bool countFoes=InWave&&(CampaignRun||volley==packCount&&(response==4||GuildRun&&run.depth==2));
             int remaining=survivors;
-            if(last&&GuildRun)foreach(var e in foes)if(e.hp>0&&LocalDefender(e))remaining++;
-            string status=!InWave?(run.hiveKills-lastWaveKills)+" slain":last?remaining+" left":GrowthLevel==0?"XP":"Lv. "+GrowthLevel;
+            if(countFoes&&GuildRun)
+                foreach(var e in foes)
+                    if(e.hp>0&&LocalDefender(e)&&(!CampaignRun||!IsGuardian(e)||volley==packCount))remaining++;
+            string status=!InWave?(run.hiveKills-lastWaveKills)+" slain":countFoes?remaining+" left":GrowthLevel==0?"XP":"Lv. "+GrowthLevel;
             Label(status,x+113,46,75,18,seaglass,false,TextAnchor.MiddleRight);
-            float progress=last?1-remaining/(float)Max(1,openingCount+(GuildRun?1:0)):run.experience/(float)NextLevel;
+            int total=openingCount+(CampaignRun?namedCount:GuildRun?1:0);
+            float progress=countFoes?1-remaining/(float)Max(1,total):run.experience/(float)NextLevel;
             Bar(x,68,188,4,InWave?progress:1,seaglass);
             if(chainClock>0&&streak>=3)Label(streak+"  chain",x,104,188,20,gold,false,TextAnchor.MiddleRight);
         }

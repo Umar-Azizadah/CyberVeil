@@ -11,7 +11,7 @@ namespace CyberVeil.Colossus
         // and earned powers enter a checkpoint, never these temporary identities.
         const int Swarm=10;
         readonly List<Foe> swarm=new(32);
-        int response=-1, volley, packCount, survivors, openingCount, lastWaveKills;
+        int response=-1, volley, packCount, survivors, openingCount, namedCount, lastWaveKills;
         float announce, fighting, ventLife, ventRest, aftermath;
         bool ventFlipped;
         Vector3 ventMark;
@@ -57,7 +57,7 @@ namespace CyberVeil.Colossus
 
         void ResetWaves()
         {
-            response=-1;volley=packCount=survivors=openingCount=lastWaveKills=0;
+            response=-1;volley=packCount=survivors=openingCount=namedCount=lastWaveKills=0;
             announce=fighting=ventLife=ventRest=aftermath=0;
             ventFlipped=false;
             foreach(var e in foes){
@@ -125,6 +125,14 @@ namespace CyberVeil.Colossus
         // delivers the threat shown at the portal. Extra slots add pressure.
         int GuildRole(int slot,int phase)
         {
+            if(BonusFight){
+                // Substitute pressure within the advertised budget. The Crown
+                // gets two leapers or two bats. A mobile Lung drops its shields.
+                if(EliteHunt)return slot switch{
+                    0 or 1=>run.variant==0?Slime:Bat,2=>run.variant==0?Bat:Slime,4=>Bearer,_=>1
+                };
+                if(run.variant==1)return slot switch{2 or 7=>Slime,4=>Bat,_=>1};
+            }
             if(EliteHunt)return slot switch{0=>Bat,1=>Slime,4=>Bearer,_=>1};
             if(response==2)return slot switch{
                 0 or 1=>Bearer,4 or 5=>Bat,2=>phase%2==0?Slime:1,
@@ -158,13 +166,16 @@ namespace CyberVeil.Colossus
             // the ordinal, seed or interlude until the entire new rank fits.
             if(GuildRun&&!CanStageRank(count))return;
             volley=next;fighting=0;offeredRank=false;
-            var seed=new System.Random(unchecked(run.seed+response*2389+volley*6719));
+            var seed=new System.Random(unchecked(run.seed+response*2389+volley*6719+(BonusFight?4217:0)));
             int phase=seed.Next(9);
             float spin=seed.Next(360)*Deg2Rad;
             var c=WaveCenter;
             announce=1.18f+interlude;
             interlude=0;
-            openingCount=0;
+            openingCount=namedCount=0;
+            if(CampaignRun)
+                foreach(var e in foes)
+                    if(e.hp>0&&LocalDefender(e)&&(!IsGuardian(e)||volley==packCount))namedCount++;
             for(int i=0;i<count;i++){
                 int role=(i+phase)%9;
                 int kind;
@@ -280,12 +291,12 @@ namespace CyberVeil.Colossus
         {
             aftermath-=dt;
             if(impactReview)return;
-            if(Initiation&&(!GuildRun||run.depth==1)){FirstLesson(dt);return;}
+            if(Initiation&&(!GuildRun||GuildZone==0)){FirstLesson(dt);return;}
             if(interlude>0)interlude=Max(0,interlude-dt);
             if(!InWave){
                 response=NextResponse();
                 if(!InWave)return;
-                volley=0;ventRest=3;ventLife=0;
+                volley=0;ventRest=BonusFight&&response==2&&run.variant==1?1.8f:3;ventLife=0;
                 packCount=GuildRun?GuildRanks:response switch{0=>2,3=>1,4=>3,_=>run.route==0?2:3};
                 lastWaveKills=run.hiveKills;
                 QueueRank();
@@ -308,7 +319,7 @@ namespace CyberVeil.Colossus
             // Spend XP once per break. Reserve surplus for the next wave and
             // keep the final push to the Heart free of redundant drafts.
             bool terminal=volley==packCount&&(response==4||GuildRun&&run.depth==2);
-            bool evolve=!terminal&&!offeredRank&&run.experience>=NextLevel&&GrowthLevel<18;
+            bool evolve=!CampaignRun&&!terminal&&!offeredRank&&run.experience>=NextLevel&&GrowthLevel<18;
             if(GuildRun&&!QuietRank)return;
             if(evolve){
                 offeredRank=true;
@@ -316,6 +327,13 @@ namespace CyberVeil.Colossus
                 return;
             }
             if(volley<packCount){
+                // Only a quiet court is resumable. On reload volley already
+                // names the saved rank, so queue its successor exactly once.
+                if(CampaignRun&&run.restRank!=volley){
+                    run.restRank=volley;
+                    Camp(checkpointIndex);
+                    if(page!=Page.Run)return;
+                }
                 QueueRank();
                 return;
             }

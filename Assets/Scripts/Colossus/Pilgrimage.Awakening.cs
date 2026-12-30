@@ -8,7 +8,7 @@ namespace CyberVeil.Colossus
     {
         // A first visit uses the actual Nave sentries. Their normal save IDs
         // also handle the case where the player leaves halfway through.
-        bool Initiation=>run!=null&&run.initiation&&run.drafts==0&&!run.pending;
+        bool Initiation=>run!=null&&run.initiation&&(CampaignRun ? GuildZone==0&&!run.lessonDone : run.drafts==0&&!run.pending);
         Vector3? memorialOrigin;
         bool pairAwake,offeredRank,spentSurge;
         float welcomeRest,interlude,teachingTime;
@@ -29,7 +29,7 @@ namespace CyberVeil.Colossus
         {
             // A pilgrim who has chosen the long aqueduct route may approach
             // a wing from behind. Give them their equipment at its entrance.
-            if(Abs(pos.x)>47||pos.z< -39){
+            if(!CampaignRun&&(Abs(pos.x)>47||pos.z< -39)){
                 for(int i=1;i<=2;i++)if(foes[i].hp>0)foes[i].rig.gameObject.SetActive(true);
                 OfferRelics();
                 return;
@@ -61,6 +61,13 @@ namespace CyberVeil.Colossus
                 return;
             }
             if(welcomeRest<.85f)return;
+            if(CampaignRun){
+                if(!QuietRank)return;
+                run.lessonDone=true;
+                profile.inducted=true;
+                Camp(0);
+                return;
+            }
             if(testing)Debug.Log($"QA first relic after {hitCount} axe impacts, {perfectBlinks} perfect blinks");
             OfferRelics();
         }
@@ -75,9 +82,10 @@ namespace CyberVeil.Colossus
                 if(pairAwake&&!RoomCleared(0))return Key("Hold right click    Release on the gold flash","Hold RT    Release on the gold flash");
                 return "";
             }
-            if(GuildRun&&run.depth==2&&!InWave&&!engaged&&(GuildLesson||WaveWon(GuildZone)))return Task();
+            if(GuildRun&&GuildZone>0&&!InWave&&!engaged&&(GuildLesson||WaveWon(GuildZone)))return Task();
             if(GuildRun&&InWave&&volley==1&&fighting<5&&ventLife<=0&&guardianOwner==null){
                 if(EliteHunt)return Key("Space    Blink through the Crown’s charge","A    Blink through the Crown’s charge");
+                if(GuildZone==2&&BonusFight&&run.variant==1)return Key("Space    Turn the vent as it erupts","A    Turn the vent as it erupts");
                 if(GuildZone==2)return Key("Right click    Break shields with a heavy","RT    Break shields with a heavy");
             }
             if(!run.initiation||awakeBoss||finished||arrival>0||pressure>=0||guardianOwner!=null||ventLife>0)return "";

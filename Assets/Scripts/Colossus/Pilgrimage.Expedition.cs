@@ -15,15 +15,20 @@ namespace CyberVeil.Colossus
         bool SaveBlocked=>store?.Blocked==true||saveFailed;
         bool saveFailed;
         bool HasSave=>padProbe!=null||profile?.run!=null;
-        bool Learned(int index)=>profile!=null&&(profile.learned&(1<<index))!=0;
+        bool Learned(int index)=>profile!=null&&((profile.learned|(CampaignRun?run.currents:0))&(1<<index))!=0;
         bool CanSuspend=>!InWave&&!OuterBusy&&!ForkCombat&&!SpineBusy&&!SaveBlocked && !engaged && !awakeBoss && !ward && pressure<0 &&
                          arrival<=0 && hp>0 && dash<=0 && stun<=0 && courier==null && stitcher==null;
 
         void LoadProfile()
         {
             if(testing && !saveProbe){profile=new ExpeditionData();return;}
-            store=testing?new ExpeditionStore(Path.Combine(Application.temporaryCachePath,"HeartQaSlot")):ExpeditionStore.OpenGuild();
-            profile=store.Load(!testing&&!ExpeditionStore.GuildTesting);
+            if(!testing&&GuildTravel.InGuild&&GuildProbe.CampaignDriving){
+                store=ExpeditionStore.OpenCampaign();
+                profile=store.LoadCampaign();
+            }else{
+                store=testing?new ExpeditionStore(Path.Combine(Application.temporaryCachePath,"HeartQaSlot")):ExpeditionStore.OpenGuild();
+                profile=store.Load(!testing&&!ExpeditionStore.GuildTesting);
+            }
             saveNotice=store.Notice;
         }
 
@@ -51,7 +56,7 @@ namespace CyberVeil.Colossus
         {
             if(page==Page.Dead||hp<=0||profile.run==null)return;
             WriteSnapshot(index);
-            CommitProfile();
+            if(!CommitProfile()&&CampaignRun)SetPage(Page.Pause);
         }
 
         void WriteSnapshot(int index)
@@ -70,7 +75,7 @@ namespace CyberVeil.Colossus
             run.seals=0;
             for(int i=0;i<4;i++)if(!city.Closed(i))run.seals|=1<<i;
             var dead=new List<string>();
-            foreach(var e in foes)if(e.room!=5&&e.room!=7&&e.room!=10&&e.hp<=0&&(!GuildRun||e.room==GuildZone))dead.Add(e.id);
+            foreach(var e in foes)if(e.room!=5&&e.room!=7&&e.room!=10&&e.hp<=0&&(!CampaignRun?(!GuildRun||e.room==GuildZone):LocalDefender(e)))dead.Add(e.id);
             run.fallen=dead.ToArray();
             run.courierCalls=calls;
             run.repairs=repairs;
@@ -103,7 +108,7 @@ namespace CyberVeil.Colossus
                 if(testing)Debug.Log("QA first awakening before relic selection");
                 return;
             }
-            if(!resume)OfferRelics();
+            if(!CampaignRun&&!resume)OfferRelics();
             else if(run.pending)SetPage(Page.Draft);
             Say(resume?"Veymar remembers your footsteps.":
                 profile.deaths>0?"The cradle kept your memories. Claim both currents again.":
@@ -355,10 +360,11 @@ namespace CyberVeil.Colossus
         void TakeShrine(int j)
         {
             if(j<2){
-                profile.learned|=1<<j;
+                if(!CampaignRun)profile.learned|=1<<j;
                 if(run.route==0)run.route=j+1;
                 checkpointIndex=j+1;
-                OfferRelics();
+                if(CampaignRun)Camp(checkpointIndex);
+                else OfferRelics();
             }else{
                 int bit=1<<(j-2);
                 if((profile.memories&bit)==0){

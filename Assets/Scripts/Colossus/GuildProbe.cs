@@ -48,7 +48,7 @@ namespace CyberVeil.Colossus
             background = Application.runInBackground;
             Application.runInBackground = true;
             Application.logMessageReceived += Observe;
-            test = Route()=="" ? Travel() : RunLoop(Route());
+            test = Route().StartsWith("Field") ? CampaignField(Route()) : Route()=="" ? Travel() : RunLoop(Route());
 #if UNITY_EDITOR
             UnityEditor.SessionState.EraseString("CyberVeil.GuildLoop");
             UnityEditor.SessionState.EraseBool("CyberVeil.GuildTravel");
@@ -58,7 +58,7 @@ namespace CyberVeil.Colossus
 
         void OnDestroy()
         {
-            Driving = Fresh = false;
+            CampaignDriving = Driving = Fresh = false;
             ForcedWing = null;
             Application.logMessageReceived -= Observe;
             if (Application.isEditor) Application.runInBackground = background;

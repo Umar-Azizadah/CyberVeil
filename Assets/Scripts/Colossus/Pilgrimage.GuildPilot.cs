@@ -34,10 +34,10 @@ namespace CyberVeil.Colossus
 
             if(GuildProbe.Idle) return default;
             if(GuildProbe.FallAt==run.depth && !GuildLesson){
-                var victimGoal=run.depth==1?At(0,-8):At(checkpoint.x,9);
+                var victimGoal=GuildZone==0?At(0,-8):At(checkpoint.x,9);
                 return new Intent { walk=(victimGoal-pos).normalized, run=true };
             }
-            bool nave = run.depth == 1;
+            bool nave = GuildZone == 0;
             var cmd = new Intent { run = true };
             Vector3 goal = nave ? At(0, 0) : At(checkpoint.x,11);
             var foe = InWave ? NearestDefender() : Closest(10.5f);

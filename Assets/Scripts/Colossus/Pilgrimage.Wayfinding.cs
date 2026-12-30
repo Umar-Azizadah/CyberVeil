@@ -18,7 +18,7 @@ namespace CyberVeil.Colossus
                ForkCombat||OuterRegion!=0||InGarden||pressure>=0&&pressure<PressAt)return;
 
             if(GuildRun){
-                if(run.depth==1)FlowTo(zero,heartLight);
+                if(GuildZone==0)FlowTo(zero,heartLight);
                 else {
                     int index=WingZone-1;
                     var glow=index==0?orchardLight:lungLight;

@@ -7,9 +7,15 @@ namespace CyberVeil.Colossus
     {
         const float GuildStrength = 1.28f, HuntStrength = 1.6f;
 
-        // The hunt substitutes a single Crown and its summoned escorts for
-        // the Orchard packs. Keep the courier pair dormant for this variant.
-        bool LocalDefender(Foe e) => e.room == GuildZone && (!EliteHunt || e.id == "f5");
+        // The Crown belongs to the hunt alone. The Lung's extra response is
+        // an assault by the swarm, never a second appearance by the Guard.
+        bool LocalDefender(Foe e)
+        {
+            if (e.room != GuildZone) return false;
+            if (EliteHunt) return e.id == "f5";
+            if (!CampaignRun) return true;
+            return !BonusFight && e.id != "f5";
+        }
 
         // Keep the authored foe identities, including the indices used by the
         // sentry lesson and courier. Hidden actors must also leave combat queries.
@@ -32,6 +38,11 @@ namespace CyberVeil.Colossus
                 ResetGuardians();
                 bellMark = ringing = courier = runner = stitcher = recipient = null;
                 echoDelay = callTime = repairTime = 0;
+                if (CampaignRun)
+                {
+                    calls = run.courierCalls;
+                    repairs = run.repairs;
+                }
                 // Keep the current Surge's repeat entitlement and timed buffs.
                 trackingDash = cutting = false;
                 seamTime = arcDelay = repeatDelay = 0;

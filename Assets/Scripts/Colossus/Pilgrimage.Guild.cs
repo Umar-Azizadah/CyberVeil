@@ -14,14 +14,20 @@ namespace CyberVeil.Colossus
         internal bool FirstStrike => swing >= 0 || blinkCD > 0;
         bool GuildRun => run != null && run.phase != ExpeditionPhase.Legacy;
 
+        // The campaign's checkpoint names the physical court. Depth only
+        // distinguishes a required encounter from the risk in that same court.
+        bool CampaignRun => run != null && run.campaign;
         int WingZone => run.destination == GuildDestination.Lung ? 2 : 1;
-        int GuildZone => GuildRun && run.depth == 2 ? WingZone : 0;
-        bool EliteHunt => GuildRun && run.depth == 2 && run.destination == GuildDestination.Hunt;
-        int GuildRanks => EliteHunt ? 1 : 2;
+        int GuildZone => CampaignRun ? run.checkpoint : GuildRun && run.depth == 2 ? WingZone : 0;
+        bool BonusFight => CampaignRun && run.depth == 2;
+        bool EliteHunt => CampaignRun ? BonusFight && GuildZone == 1 :
+            GuildRun && run.depth == 2 && run.destination == GuildDestination.Hunt;
+        int GuildRanks => BonusFight || EliteHunt ? 1 : 2;
         int GuildPackSize(int rank) => ExpeditionStore.PackSize(GuildZone,EliteHunt,rank,run.corruption);
-        int IntroFlag => 1 << (run.depth == 1 ? 1 : 2 + (int)run.destination);
+        int IntroFlag => 1 << (CampaignRun ? GuildZone + (BonusFight ? 3 : 1) :
+            run.depth == 1 ? 1 : 2 + (int)run.destination);
         // A migrated, partly cleared Orchard keeps its original post-combat shrine.
-        bool GuildLesson => GuildRun && run.depth == 2 && run.restRank == 0 && !WaveWon(GuildZone) &&
+        bool GuildLesson => GuildRun && GuildZone > 0 && run.restRank == 0 && !WaveWon(GuildZone) &&
                             (run.seals & (1 << (GuildZone-1))) == 0;
         internal static string DestinationName(GuildDestination destination) => destination switch
         {
@@ -29,7 +35,8 @@ namespace CyberVeil.Colossus
             GuildDestination.Hunt => "Hunt the Glass Crown",
             _ => "Orchard of Glass"
         };
-        string WingName => DestinationName(run.destination);
+        string WingName => BonusFight ? GuildZone == 1 ? "Hunt the Glass Crown" : "Lung counterattack" :
+            DestinationName(run.destination);
         Color WingColor => WingZone == 2 ? purple : aqua;
 
         void EnterFromHome()
@@ -45,17 +52,17 @@ namespace CyberVeil.Colossus
         {
             ClearGuildImpact();
             StageEncounter(continuing);
-            if (GuildDriving && run.depth == 1 && run.drafts == 0 && !run.pending) CheckEncounterGuards();
+            if (GuildDriving && GuildZone == 0 && run.drafts == 0 && !run.pending) CheckEncounterGuards();
             checkpointIndex = GuildZone;
             checkpoint = camps[checkpointIndex];
-            if (run.depth == 2)
+            if (GuildZone > 0)
             {
                 pos = GuildLesson && !found[WingZone-1] ? At(checkpoint.x,12) : checkpoint;
                 if (GuildLesson) Say("Break the seal to wake the defenders.",4);
             }
             pan = Vector3.zero;
             readPitch = shake = 0;
-            yaw = run.depth == 2 && !GuildLesson && !WaveWon(GuildZone) ? 180 : 0;
+            yaw = GuildZone > 0 && !GuildLesson && !WaveWon(GuildZone) ? 180 : 0;
             pitch = 14;
             knight.transform.rotation = Quaternion.Euler(0,yaw,0);
             blinkCD = run.blinkCD;
@@ -76,10 +83,10 @@ namespace CyberVeil.Colossus
                 announce = 0;
                 fighting = 2;
                 offeredRank = true;
-                if (run.evolving) OfferEvolution();
+                if (!CampaignRun && run.evolving) OfferEvolution();
             }
-            if (!Initiation && !run.pending && run.drafts == 0) OfferRelics();
-            if (GuildDriving && GuildProbe.Fresh && run.depth == 1) AssertRebuilt();
+            if (!CampaignRun && !Initiation && !run.pending && run.drafts == 0) OfferRelics();
+            if (!CampaignRun && GuildDriving && GuildProbe.Fresh && run.depth == 1) AssertRebuilt();
             if (run.pending || run.evolving) return;
             StartEntry();
         }
@@ -112,7 +119,7 @@ namespace CyberVeil.Colossus
                 profile.seenIntros |= flag;
                 CommitProfile();
             }
-            SetPage(arrivalTarget);
+            SetPage(CampaignRun && saveFailed ? Page.Pause : arrivalTarget);
         }
 
         void FrameEntry()
@@ -129,7 +136,7 @@ namespace CyberVeil.Colossus
         {
             Box(0,0,width,61,ink);
             Box(0,659,width,61,ink);
-            Center(run.depth == 1 ? "Nave assault" : WingName,31,27,gold,true);
+            Center(GuildZone == 0 ? "Nave assault" : WingName,31,27,gold,true);
             Center(Key("Enter    Skip","A    Skip"),690,18,paper);
         }
 

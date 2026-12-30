@@ -71,6 +71,10 @@ namespace CyberVeil.Colossus
                     else Begin(false);
                 }else if(Input.GetKeyDown(KeyCode.Escape)||gp!=null&&gp.buttonEast.wasPressedThisFrame)Quit();
             }else if(page==Page.Pause){
+                if(CampaignRun&&saveFailed&&!confirmAbandon){
+                    if(ok&&CommitProfile())ResumeGame();
+                    return;
+                }
                 bool cancel=back||gp!=null&&gp.buttonEast.wasPressedThisFrame;
                 if(!confirmAbandon&&map){showControls=!showControls;return;}
                 if(showControls){if(cancel||ok)showControls=false;return;}
@@ -266,10 +270,11 @@ namespace CyberVeil.Colossus
             if(Initiation)return foes[0].hp>0?"Follow the lamps into the Nave":"Defeat the two sentries";
             if(InWave)return EliteHunt?"Slay the Crown and its escort":$"Break wave {volley} of {packCount}";
             if(GuildRun){
-                if(run.depth==1)return "Enter the Nave and break the response";
+                if(GuildZone==0)return "Enter the Nave and break the response";
                 if(!found[WingZone-1])return WingZone==2?"Take Gravity at the Lung shrine":"Take Phantom at the blue shrine";
                 if(city.Closed(WingZone-1))return WingZone==2?Key("R    Break the Lung seal","RB    Break the Lung seal"):
                     Key("Q    Split the blue seal","LB    Split the blue seal");
+                if(BonusFight)return EliteHunt?"Hunt the Glass Crown":"Break the Lung counterattack";
                 return WaveWon(GuildZone)?"Wing cleared":"Defeat the keepers";
             }
             if(district>=7)return OuterObjective;
