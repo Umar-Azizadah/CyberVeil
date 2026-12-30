@@ -156,6 +156,11 @@ namespace CyberVeil.Colossus
             growthIndex=0;
             music.Cue("secret");
             SetPage(Page.Evolve);
+            if(GuildRun&&!run.evolving){
+                run.restRank=volley;
+                run.evolving=true;
+                Camp(checkpointIndex);
+            }
         }
         void TakeEvolution(int slot)
         {
@@ -170,6 +175,10 @@ namespace CyberVeil.Colossus
             music.Cue("interact");
             if(testing)Debug.Log($"QA evolution {evolutions[id]} {Rank(id)} level {GrowthLevel} chain {bestStreak}");
             SetPage(Page.Run);
+            if(GuildRun){
+                run.evolving=false;
+                Camp(checkpointIndex);
+            }
         }
         void ChooseEvolution(Gamepad gp,bool ok)
         {

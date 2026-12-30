@@ -28,6 +28,8 @@ namespace CyberVeil.Colossus
         public string knightId = ExpeditionStore.Founder;
         public ExpeditionPhase phase;
         public int depth, cleared, cargo, startLearned, startMemories;
+        public int restRank;
+        public bool evolving;
         public float blinkCD, phantomCD, gravityCD, surge;
         public int seed, checkpoint, currents, memories, seals, garden, route;
         public int outworks, vow;

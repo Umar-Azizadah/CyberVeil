@@ -59,6 +59,8 @@ namespace CyberVeil.Colossus
             if (run == null) return;
             run.knightId = Founder;
             run.phase = ExpeditionPhase.Legacy;
+            run.restRank = 0;
+            run.evolving = false;
             run.depth = run.cleared = run.cargo = run.startLearned = run.startMemories = 0;
             run.blinkCD = run.phantomCD = run.gravityCD = run.surge = 0;
         }
@@ -85,6 +87,7 @@ namespace CyberVeil.Colossus
             if (run.phase == ExpeditionPhase.Legacy) return run.depth == 0 && run.cleared == 0 && run.cargo == 0;
             bool decided = run.phase == ExpeditionPhase.Decision;
             return run.depth >= 1 && run.depth <= 2 && run.cleared == (decided ? run.depth : run.depth - 1) &&
+                (uint)run.restRank <= 2 && (!run.evolving || run.restRank > 0 && run.phase == ExpeditionPhase.Reward && !run.pending) &&
                 run.cargo == Haul(run.cleared) && !(decided && run.pending) &&
                 (run.startLearned & ~data.learned) == 0 && (run.startMemories & ~data.memories) == 0 &&
                 run.blinkCD >= 0 && run.blinkCD <= .72f && run.phantomCD >= 0 && run.phantomCD <= 3.4f &&
@@ -136,9 +139,10 @@ namespace CyberVeil.Colossus
         {
             var run = data.run;
             if (run == null || run.id != runId || run.depth != ordinal || run.cleared != ordinal - 1 ||
-                run.pending || (run.phase != ExpeditionPhase.Entry && run.phase != ExpeditionPhase.Reward)) return false;
+                run.pending || run.evolving || (run.phase != ExpeditionPhase.Entry && run.phase != ExpeditionPhase.Reward)) return false;
             run.cleared = ordinal;
             run.cargo = Haul(ordinal);
+            run.restRank = 0;
             run.phase = ExpeditionPhase.Decision;
             return true;
         });
@@ -148,6 +152,8 @@ namespace CyberVeil.Colossus
             var run = data.run;
             if (run == null || run.id != runId || run.depth != 1 || run.phase != ExpeditionPhase.Decision) return false;
             run.depth = 2;
+            run.checkpoint = 1;
+            run.fallen = Array.Empty<string>();
             run.phase = ExpeditionPhase.Entry;
             return true;
         });

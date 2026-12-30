@@ -52,6 +52,19 @@ namespace CyberVeil.Colossus
         void Camp(int index)
         {
             if(page==Page.Dead||hp<=0||profile.run==null)return;
+            WriteSnapshot(index);
+            CommitProfile();
+        }
+
+        void WriteSnapshot(int index)
+        {
+            if(GuildRun){
+                run.blinkCD=Max(0,blinkCD);
+                run.phantomCD=Max(0,phantomCD);
+                run.gravityCD=Max(0,gravityCD);
+                run.surge=Max(0,surge);
+                run.phase=run.pending||run.evolving?ExpeditionPhase.Reward:ExpeditionPhase.Entry;
+            }
             checkpointIndex=run.checkpoint=index;
             checkpoint=camps[index];
             run.currents=(found[0]?1:0)|(found[1]?2:0);
@@ -59,7 +72,7 @@ namespace CyberVeil.Colossus
             run.seals=0;
             for(int i=0;i<4;i++)if(!city.Closed(i))run.seals|=1<<i;
             var dead=new List<string>();
-            foreach(var e in foes)if(e.room!=5&&e.room!=7&&e.room!=10&&e.hp<=0)dead.Add(e.id);
+            foreach(var e in foes)if(e.room!=5&&e.room!=7&&e.room!=10&&e.hp<=0&&(!GuildRun||e.room==run.depth-1))dead.Add(e.id);
             run.fallen=dead.ToArray();
             run.courierCalls=calls;
             run.repairs=repairs;
@@ -68,7 +81,6 @@ namespace CyberVeil.Colossus
             run.lung=vented;
             run.garden=gardenChoice;
             run.shieldSpent=gardenChoice==1&&!mercyReady;
-            CommitProfile();
         }
 
         void Begin(bool resume)
@@ -306,6 +318,7 @@ namespace CyberVeil.Colossus
                 interlude=1.42f;
                 Say(awaken?"A city lamp goes dark. More defenders hear the call.":"Your axes carry the relic. The city keeps its light.",3.3f);
             }
+            else if(awaken&&GuildRun)Say("A lamp fades. Veymar hears you.",3);
             else if(awaken)Say(run.corruption switch{
                 1=>"One lamp goes dark. Kill the courier before it calls for aid.",
                 2=>"Strike the crown at the gold thread’s source to stop repairs.",

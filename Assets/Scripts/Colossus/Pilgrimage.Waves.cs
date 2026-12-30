@@ -10,7 +10,7 @@ namespace CyberVeil.Colossus
         // Reserve actors keep their rigs across pulses. Only completed regions
         // and earned powers enter a checkpoint, never these temporary identities.
         const int Swarm=10;
-        readonly List<Foe> swarm=new(30);
+        readonly List<Foe> swarm=new(32);
         int response=-1, volley, packCount, survivors, openingCount, lastWaveKills;
         float announce, fighting, ventLife, ventRest, aftermath;
         bool ventFlipped;
@@ -61,6 +61,12 @@ namespace CyberVeil.Colossus
 
         int NextResponse()
         {
+            if(GuildRun){
+                int zone=run.depth-1;
+                if(WaveWon(zone))return -1;
+                if(zone==0)return pos.z>=-10&&pos.z<11&&Abs(pos.x)<12?0:-1;
+                return zone==1&&pos.x< -20&&pos.x> -44&&pos.z> -5&&pos.z<27?1:-1;
+            }
             if(!WaveWon(0)&&Abs(pos.x)<12&&pos.z>=-10&&pos.z<11)return 0;
             if(pos.z>-4.7f&&pos.z<26.6f&&Abs(pos.x)>21&&Abs(pos.x)<43.8f){
                 int wing=pos.x<0?1:2;
@@ -86,12 +92,36 @@ namespace CyberVeil.Colossus
                 response==4?Clamp(p.z,SpineRear,SpineExit):Clamp(p.z,c.z-b.z,c.z+b.z));
         }
 
+        static bool FreeReserve(Foe e)=>e.hp<=0&&e.spawn<=0&&!e.rig.gameObject.activeSelf;
+
+        Foe ReserveFor(int kind)
+        {
+            Foe biter=null,spare=null;
+            foreach(var e in swarm){
+                if(!FreeReserve(e))continue;
+                if(e.kind==kind)return e;
+                if(e.kind==1)biter??=e;
+                spare??=e;
+            }
+            return biter??(GuildRun?spare:null);
+        }
+
+        bool CanStageRank(int count)
+        {
+            foreach(var e in swarm)if(FreeReserve(e)&&--count==0)return true;
+            return false;
+        }
+
         void QueueRank()
         {
-            volley++;fighting=0;offeredRank=false;
-            var seed=new System.Random(unchecked(run.seed+response*2389+volley*6719));
-            int count=(response switch{0=>volley==1?7:10,3=>10,4=>13,_=>volley==packCount?8:11})
+            int next=volley+1;
+            int count=(response switch{0=>next==1?7:10,3=>10,4=>13,_=>next==packCount?8:11})
                 +run.corruption+(run.route!=0&&response is 1 or 2?2:0);
+            // An overlapping rank can still own dying rigs. Retry without spending
+            // the ordinal, seed or interlude until the entire new rank fits.
+            if(GuildRun&&!CanStageRank(count))return;
+            volley=next;fighting=0;offeredRank=false;
+            var seed=new System.Random(unchecked(run.seed+response*2389+volley*6719));
             int phase=seed.Next(9);
             float spin=seed.Next(360)*Deg2Rad;
             var c=WaveCenter;
@@ -109,10 +139,7 @@ namespace CyberVeil.Colossus
                 if(response>0&&volley!=packCount&&role==2&&i<9)kind=2;
                 if(response==0&&volley==1)kind=i==0||i==count-2?5:i==1&&!run.initiation?4:1;
                 if(response==0&&run.initiation&&kind==6)kind=1;
-                Foe add=null;
-                for(int pass=0;pass<2&&add==null;pass++)
-                    foreach(var e in swarm)
-                        if(e.kind==(pass==0?kind:1)&&e.hp<=0&&e.spawn<=0&&!e.rig.gameObject.activeSelf){add=e;break;}
+                var add=ReserveFor(kind);
                 if(add==null)continue;
                 float turn=spin+i*PI*2/count;
                 Vector3 local=response switch{
@@ -207,7 +234,7 @@ namespace CyberVeil.Colossus
         {
             aftermath-=dt;
             if(impactReview)return;
-            if(Initiation){FirstLesson(dt);return;}
+            if(Initiation&&(!GuildRun||run.depth==1)){FirstLesson(dt);return;}
             if(interlude>0)interlude=Max(0,interlude-dt);
             if(!InWave){
                 response=NextResponse();
@@ -216,6 +243,7 @@ namespace CyberVeil.Colossus
                 packCount=response switch{0=>2,3=>1,4=>3,_=>run.route==0?2:3};
                 lastWaveKills=run.hiveKills;
                 QueueRank();
+                if(volley==0){response=-1;return;}
             }
             pos=Confine(pos);
             SpawnRanks(dt);
@@ -233,7 +261,9 @@ namespace CyberVeil.Colossus
             if(volley==packCount&&!RoomCleared(response==4?6:response==3?7:response))return;
             // Spend XP once per break. Reserve surplus for the next wave and
             // keep the final push to the Heart free of redundant drafts.
-            if(!offeredRank&&run.experience>=NextLevel&&GrowthLevel<18&&!(response==4&&volley==packCount)){
+            bool evolve=!offeredRank&&run.experience>=NextLevel&&GrowthLevel<18&&!(response==4&&volley==packCount);
+            if(GuildRun&&(evolve||volley==packCount)&&!QuietRank)return;
+            if(evolve){
                 offeredRank=true;
                 OfferEvolution();
                 return;
@@ -249,7 +279,7 @@ namespace CyberVeil.Colossus
             aftermath=2.6f;
             fx.Wave(pos+up*.12f,5,aquaGlow,.52f,.1f,inward:true);
             music.Cue("interact");
-            if(cleared==0){
+            if(cleared==0&&!GuildRun){
                 Camp(0);
                 if(!found[0]&&!found[1])Say("Two currents open the Heart. Choose the Orchard or the Lung.",5);
             }

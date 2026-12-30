@@ -17,6 +17,12 @@ namespace CyberVeil.Colossus
             if(page!=Page.Run||InWave||engaged||dash>0||awakeBoss||finished||pos.z>=52||
                ForkCombat||OuterRegion!=0||InGarden||pressure>=0&&pressure<PressAt)return;
 
+            if(GuildRun){
+                if(run.depth==1)FlowTo(zero,heartLight);
+                else if(!found[0])FlowTo(At(-32,18),orchardLight);
+                else if(city.Closed(0))FlowTo(Cathedral.Seals[0],orchardLight);
+                return;
+            }
             float x=Abs(pos.x);
             int wing=pos.x<0?0:1;
             int side=wing==0?-1:1;

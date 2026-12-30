@@ -35,6 +35,13 @@ namespace CyberVeil.Colossus
             bool back=Input.GetKeyDown(KeyCode.Escape)||gp!=null&&gp.startButton.wasPressedThisFrame;
             bool map=Input.GetKeyDown(KeyCode.Tab)||gp!=null&&gp.selectButton.wasPressedThisFrame;
             SelectPrompts(gp);
+            if(page==Page.Decision){
+                if(elapsed>.35f){
+                    if(ok)Decide(false);
+                    else if(Input.GetKeyDown(KeyCode.X)||gp?.buttonWest.wasPressedThisFrame==true)Decide(true);
+                }
+                return;
+            }
             if(page==Page.Evolve){ChooseEvolution(gp,ok);return;}
             if(page==Page.Draft){ChooseDraft(gp,ok);return;}
             if(page==Page.Fork){
@@ -248,6 +255,9 @@ namespace CyberVeil.Colossus
         string Task(){
             if(Initiation)return foes[0].hp>0?"Follow the lamps into the Nave":"Defeat the two sentries";
             if(InWave)return $"Break wave {volley} of {packCount}";
+            if(GuildRun)return run.depth==1?"Enter the Nave and break the response":
+                !WaveWon(1)?"Defeat the Glass Crown":!found[0]?"Take Phantom at the blue shrine":
+                city.Closed(0)?Key("Q    Split the blue seal","LB    Split the blue seal"):"Orchard cleared";
             if(district>=7)return OuterObjective;
             if(InGarden)return gardenChoice==0?"Approach the wounded keeper":"Return to the nave";
             if(finished)return "Touch the heart";
@@ -353,6 +363,11 @@ namespace CyberVeil.Colossus
             }
             if(!Initiation||pos.z>=-19)Heraldry();
             ResponseHud();
+            if(GuildRun&&!Initiation){
+                Box(23,24,197,38,Fade(ink,.86f));
+                Gem(44,43,10,gold);
+                Label($"{run.cargo}   /   At risk",63,43,142,19,gold);
+            }
             if(awakeBoss){
                 float x=width*.5f;
                 PhaseTitle(x,ward?"Cut the two living tethers":boss.angry?"Vesper  ·  Second Pulse":"Vesper");
@@ -487,10 +502,11 @@ namespace CyberVeil.Colossus
                 float fade=SmoothStep(0,1,elapsed/.24f);
                 GUI.matrix*=Matrix4x4.Translate(new Vector3(0,6*(1-fade),0));
             }
-            if(page==Page.Arrival)DrawEntry();
+            if(page==Page.Decision)DrawDecision();
+            else if(page==Page.Arrival)DrawEntry();
             else if(page==Page.Title)DrawFrontPage();
             else if(page==Page.Run)ShowHUD();
-            else if(page==Page.Map)ShowMap();
+            else if(page==Page.Map){if(GuildRun)DrawRoute();else ShowMap();}
             else if(page==Page.Triage)DrawTreatment();
             else if(page==Page.Evolve)DrawEvolution();
             else if(page==Page.Draft)DrawDraft();

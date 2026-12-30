@@ -86,7 +86,8 @@ namespace CyberVeil.Colossus
                 foreach(var e in swarm)if(e.kind==Bearer&&e.hp>0)
                     return Key("Right click    Break shields with a heavy","RT    Break shields with a heavy");
             }
-            if(!InWave&&!engaged&&notice<=0&&WaveWon(0)&&district==1&&run.route==0)
+            if(GuildRun&&run.depth==2&&!InWave&&!engaged&&WaveWon(1))return Task();
+            if(!GuildRun&&!InWave&&!engaged&&notice<=0&&WaveWon(0)&&district==1&&run.route==0)
                 return Key("Tab    Locate the two shrines","View    Locate the two shrines");
             return "";
         }

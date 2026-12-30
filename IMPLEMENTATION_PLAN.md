@@ -30,6 +30,12 @@
 
 - `GuildProbe` passed in the Editor and in the Windows `Guild-M2c` player at 1280×720, 1280×800 and 960×720 (`Build/TravelD0.log` through `TravelD2.log`). Each fresh disposable slot drove the portal by mouse, forced and retried a failed load with Enter held, skipped arrival, moved with a virtual pad, paused on focus loss, suspended and returned with the same ID. No first-frame attack or duplicate listener.
 
+### M3 two encounters
+
+- Reused the actual manual combat path, defenders, ranked response pools, drafts, shrine and Phantom seal. Each guild fight has local bounds, threat and objective checks. An evolution at a quiet rank saves both the pending and selected state. The two-stage run ends at the Orchard decision. The unchanged Heart-only route remains available.
+- Both first visit and redeployment reached the cap in Play Mode. The first draft followed six axe impacts on the fresh profile. The returning knight opened with a draft and 100 HP. Inspected live court, combat, risk screen and cap frames. The returning decision and arrival matched including 0.351 s of Blink cooldown, 1.751 s of Phantom cooldown and 0.418 s of Surge. The guard probe passed boundary, reserve exhaustion, pending spawn, far survivor, living keeper, delayed hit, lethal frame and hazard checks.
+- The restored Windows player passed both fights in one process (`Build/Strike01.log`). A second run in five independent launches (`Build/M3ChainA*.log`) stopped at the relic draft, evolution, first decision and Orchard entry, then finished with Phantom and 8 at risk. The same ID, HP, Veil, growth, XP, relic bits, corruption, cargo and timers survived reload. QA drives axes through normal gameplay intents and menus with virtual devices. Human pacing and difficulty still need review.
+
 ## Recommendation
 
 Build **one small Hollow Nave headquarters scene** and keep **one Heart combat scene**. Load Heart once per expedition. Stage consecutive encounters at its existing coordinates, keeping the same player, camera, health and build alive. Return to headquarters only after resolving the attempt. This makes a short extraction a complete success and lets the story progress across visits.

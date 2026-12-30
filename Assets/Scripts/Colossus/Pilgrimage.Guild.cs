@@ -20,7 +20,46 @@ namespace CyberVeil.Colossus
             if (profile.run == null || SaveBlocked) { ReturnHome(); return; }
             Begin(true);
             if (!GuildRun) return;
+            PrepareFight(false);
+        }
+
+        void PrepareFight(bool continuing)
+        {
+            StageEncounter(continuing);
+            if (GuildDriving && run.depth == 1 && run.drafts == 0 && !run.pending) CheckEncounterGuards();
+            checkpointIndex = run.depth - 1;
+            checkpoint = camps[checkpointIndex];
+            if (run.depth == 2)
+            {
+                pos = WaveWon(1) ? checkpoint : At(-32,-2);
+                Say("The Orchard stirs. Break the response and claim Phantom.",4);
+            }
+            pan = Vector3.zero;
+            yaw = readPitch = shake = 0;
+            pitch = 14;
+            knight.transform.rotation = Quaternion.identity;
+            blinkCD = run.blinkCD;
+            phantomCD = run.phantomCD;
+            gravityCD = run.gravityCD;
+            surge = run.surge;
+            if (run.phase == ExpeditionPhase.Decision)
+            {
+                SetPage(Page.Decision);
+                return;
+            }
+            if (run.restRank > 0 && !WaveWon(run.depth-1))
+            {
+                // A saved lull owes the chosen evolution or the next wave, never a replay of the last rank.
+                response = run.depth-1;
+                packCount = 2;
+                volley = run.restRank;
+                announce = 0;
+                fighting = 2;
+                offeredRank = true;
+                if (run.evolving) OfferEvolution();
+            }
             if (!Initiation && !run.pending && run.drafts == 0) OfferRelics();
+            if (run.pending || run.evolving) return;
             StartEntry();
         }
 

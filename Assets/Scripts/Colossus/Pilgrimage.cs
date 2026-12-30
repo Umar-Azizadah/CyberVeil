@@ -11,7 +11,7 @@ namespace CyberVeil.Colossus
     public sealed partial class Pilgrimage : MonoBehaviour
     {
         public Shader lit,unlit,sky,surface;
-        enum Page { Title, Run, Pause, Map, Dead, Choice, End, Triage, Draft, Fork, Evolve, Arrival }
+        enum Page { Title, Run, Pause, Map, Dead, Choice, End, Triage, Draft, Fork, Evolve, Arrival, Decision }
         Page page;
         Camera eye;
         ColossusStep strideScene;
@@ -91,6 +91,7 @@ namespace CyberVeil.Colossus
         }
         void OnApplicationFocus(bool focus){
             if(!focus&&!testing&&page==Page.Run)SetPage(Page.Pause);
+            if(!focus&&page==Page.Arrival&&arrivalTarget==Page.Run)arrivalTarget=Page.Pause;
         }
         void OnDestroy(){
             if(curtain)Destroy(curtain);
@@ -148,10 +149,11 @@ namespace CyberVeil.Colossus
             fx.Clear();
             if(page==Page.Run&&!justAnswered){
                 clock+=dt;notice-=dt;areaTime-=dt;
-                var input=testing&&padProbe==null?Pilot(dt):arrival>0?default:ReadInput(dt);
+                var input=testing&&padProbe==null?Pilot(dt):GuildDriving?GuildPilot(dt):arrival>0?default:ReadInput(dt);
                 if(!stop.Holding)pinAxes=false;
                 if(page==Page.Run&&arrival<=0){
                     PlayerStep(input,dt);
+                    if(GuildRun)ConfineEncounter();
                     TickBonds(dt);
                     TickHeirlooms(dt);
                     TickEvolution(dt);
@@ -160,13 +162,14 @@ namespace CyberVeil.Colossus
                 else{invincible=.4f;stride=0;swing=-1;charge=0;}
                 // Includes dash and hit reactions, which return early from PlayerStep.
                 if(awakeBoss&&pos.z<91)pos.z=91;
-                if(page==Page.Run)TickPress(dt);
-                if(page==Page.Run)TickSpine(dt);
-                if(page==Page.Run)TickOutworks(dt);
+                if(page==Page.Run&&!GuildRun)TickPress(dt);
+                if(page==Page.Run&&!GuildRun)TickSpine(dt);
+                if(page==Page.Run&&!GuildRun)TickOutworks(dt);
                 if(page==Page.Run)TickWaves(dt);
                 if(page==Page.Run)EnemyStep(dt);
                 if(testing)CheckDamageSkins();
                 if(page==Page.Run)Explore(input,dt);
+                if(page==Page.Run&&GuildRun)CheckObjective();
                 if(page==Page.Run)GuidePath();
             }else if(page==Page.Dead)fallen=Min(1,fallen+dt);
             else if(page==Page.Title||page==Page.End||page==Page.Choice)clock+=dt;
@@ -175,7 +178,7 @@ namespace CyberVeil.Colossus
             effects.Surge(surge>0&&hp>0);
             music.SetSurge(surge>0&&hp>0);
             foreach(var e in foes)if(e.hp>0&&(!ward||e!=boss))e.rig.transform.position=city.Surface(e.p);
-            if(page!=Page.Pause&&page!=Page.Map&&page!=Page.Triage&&page!=Page.Draft&&page!=Page.Fork&&page!=Page.Evolve){
+            if(page!=Page.Decision&&page!=Page.Pause&&page!=Page.Map&&page!=Page.Triage&&page!=Page.Draft&&page!=Page.Fork&&page!=Page.Evolve){
                 // Pin the authored contact pose through hitstop without discarding
                 // fractional swing time or closing the next input window.
                 float poseSwing=pinAxes&&swing>=ContactPhase?ContactPhase:swing;
@@ -185,7 +188,7 @@ namespace CyberVeil.Colossus
             PresentFoes(page==Page.Run?dt:0);
             VitalSigns(dt);
             city.Animate(pos,clock,contraction,oxygen);
-            float effectsDelta=page==Page.Pause||page==Page.Map||page==Page.Triage||page==Page.Draft||page==Page.Fork||page==Page.Evolve?0:dt;
+            float effectsDelta=page==Page.Arrival||page==Page.Decision||page==Page.Pause||page==Page.Map||page==Page.Triage||page==Page.Draft||page==Page.Fork||page==Page.Evolve?0:dt;
             if(page==Page.Run&&strideScene.Tick(pos,dt)&&!gateFired){
                 gateFired=true;
                 Kick(back,.105f,.26f,4,.68f);
@@ -280,6 +283,7 @@ namespace CyberVeil.Colossus
             }
             for(int j=0;j<5;j++){
                 if(found[j])continue;
+                if(GuildRun&&(run.depth==1?j!=4||InWave||engaged:j!=0))continue;
                 var p=city.shrines[j].position;
                 p.y=0;
                 if(Distance(pos,p)>13)continue;
@@ -309,6 +313,7 @@ namespace CyberVeil.Colossus
                 if(!city.Closed(i)||Distance(pos,Cathedral.Seals[i])>6.8f)continue;
                 hint=!found[i]?"Its power sleeps inside the chamber":i==0?Key("Q","LB")+"    Split the seal":Key("R","RB")+"    Break the seal";
             }
+            if(GuildRun)return;
             if(TickFork(dt))return;
             if(city.Closed(2)&&Distance(pos,Cathedral.Seals[2])<6)hint="Barred from the upper crossing";
             if(city.Closed(3)&&Distance(pos,Cathedral.Seals[3])<7){

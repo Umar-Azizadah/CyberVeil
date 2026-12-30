@@ -9,7 +9,7 @@ namespace CyberVeil.Colossus
 {
     // Opt-in smoke test of the real scene entry points, input handlers and disk handoff.
     // Run once per fresh -cvGuildSlot with -cvGuildTest -cvGuildTravel.
-    internal sealed class GuildProbe : MonoBehaviour
+    internal sealed partial class GuildProbe : MonoBehaviour
     {
         Mouse mouse;
         Keyboard keyboard;
@@ -19,13 +19,24 @@ namespace CyberVeil.Colossus
         float deadline;
         bool background;
 
+        static string Route()
+        {
+#if UNITY_EDITOR
+            return UnityEditor.SessionState.GetString("CyberVeil.GuildLoop","");
+#else
+            var args = Environment.GetCommandLineArgs();
+            int i = Array.IndexOf(args,"-cvGuildLoop");
+            return i>=0 && i+1<args.Length ? args[i+1] : "";
+#endif
+        }
+
         internal static void Attach()
         {
             if (!ExpeditionStore.GuildTesting || FindFirstObjectByType<GuildProbe>()) return;
 #if UNITY_EDITOR
-            if (!UnityEditor.SessionState.GetBool("CyberVeil.GuildTravel", false)) return;
+            if (Route()=="" && !UnityEditor.SessionState.GetBool("CyberVeil.GuildTravel", false)) return;
 #else
-            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-cvGuildTravel") < 0) return;
+            if (Route()=="" && Array.IndexOf(Environment.GetCommandLineArgs(), "-cvGuildTravel") < 0) return;
 #endif
             var owner = new GameObject("Guild travel QA");
             DontDestroyOnLoad(owner);
@@ -37,7 +48,7 @@ namespace CyberVeil.Colossus
             background = Application.runInBackground;
             Application.runInBackground = true;
             Application.logMessageReceived += Observe;
-            test = Travel();
+            test = Route()=="" ? Travel() : RunLoop(Route());
             Step("initialize");
         }
 
@@ -61,7 +72,7 @@ namespace CyberVeil.Colossus
         void Step(string label)
         {
             step = label;
-            deadline = Time.realtimeSinceStartup + 35;
+            deadline = Time.realtimeSinceStartup + 65;
             Debug.Log("CV TRAVEL " + label);
         }
 
