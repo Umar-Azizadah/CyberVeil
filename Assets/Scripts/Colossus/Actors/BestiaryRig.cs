@@ -258,6 +258,23 @@ namespace CyberVeil.Colossus
                 +recoil*(.136f*kick);
             frame.localRotation=Quaternion.Euler((small?6:3)*impact-4*crouch+recoil.z*11*kick,
                 (hammer?5:-4)*crouch+recoil.x*8*kick,-recoil.x*14*kick);
+            if(!king&&striking&&death<=0)
+            {
+                // Keep both feet planted during the draw. The cap compresses,
+                // then springs over the leading foot. A hammer rocks back
+                // on its heels and drives through the floor with the shoulders.
+                float load=SmoothStep(0,1,wind/.47f)*(1-SmoothStep(0,1,(wind-.65f)/.31f));
+                float release=SmoothStep(0,1,(wind-.645f)/.35f)*(1-SmoothStep(0,1,recover/.56f));
+                float arc=Sin(PI*InverseLerp(.6f,1,wind));
+                if(small){
+                    frame.localScale=Vector3.Scale(frame.localScale,new Vector3(1+.085f*load,1-.19f*load+.07f*arc,1+.09f*load));
+                    frame.localPosition+=new Vector3(0,arc*.33f,.17f*release-.145f*load);
+                    frame.localRotation*=Quaternion.Euler(-15*load+12*release,0,7*load);
+                }else{
+                    frame.localPosition+=new Vector3(0,-.065f*load,(hammer?.34f:.21f)*release-.22f*load);
+                    frame.localRotation*=Quaternion.Euler((hammer?-13:-6)*load+8*release,0,hammer?0:7*(load-release));
+                }
+            }
             Color fire=surge ? new Color(3.45f,.29f,.035f) :
                 king ? new Color(2.13f,.09f,1.42f) : new Color(2.2f,.63f,.08f);
             fire*=1+breath*.1f+.58f*anticipation+.31f*impact;

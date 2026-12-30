@@ -2,7 +2,7 @@
 
 Approved design • [Vision](../GAME_DESIGN.md) · [Baseline](Heart-Audit.md) · [Production](Release-Plan.md)
 
-This describes the full approved design. [Review notes](Heart-M2.md) distinguish the playable subset from later milestones.
+[Current review notes](Journey.md) and [the game design](../GAME_DESIGN.md) govern the playable campaign. The following economy and pacing examples describe the earlier design. Regional waves now provide the main combat rhythm, with fast upgrades at breaks, an introductory skirmish before the first relic, and a quieter approach to the existing Vesper encounter.
 
 **Every time the Knight takes power, show where it came from.** Pull life through a conduit and the axes grow a second edge. A row of lamps above goes dark. A red creature abandons the fight to stitch the wound. By the time Vesper kneels, the player has personally repeated the act that is killing the world.
 

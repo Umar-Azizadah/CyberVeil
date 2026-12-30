@@ -137,6 +137,9 @@ namespace CyberVeil.Colossus
             // Placement nodes remain in the coordinate system used by Forge.
             var axes=new Vector3(Sign(rod.bounds.center.x),1,-Sign(wheel.bounds.center.z));
             foreach(var r in new[]{wheel,rod,piston,support}){
+                // The moving piston can cross the boom behind the Knight in
+                // the Lung. Test each part after its crank has been sampled.
+                piers.Add(r);
                 var asset=r.transform;
                 while(asset.parent!=bank&&asset.parent.parent!=bank)asset=asset.parent;
                 asset.localScale=Vector3.Scale(asset.localScale,axes);
@@ -159,7 +162,26 @@ namespace CyberVeil.Colossus
             var anchor=pos+Vector3.up*2;
             var gap=lens.position-anchor;
             var ray=new Ray(anchor,gap);
-            foreach(var r in piers)r.forceRenderingOff=r.bounds.IntersectRay(ray,out float d)&&d<gap.magnitude;
+            foreach(var r in piers){
+                var b=r.bounds;
+                b.Expand(1.35f);
+                r.forceRenderingOff=b.Contains(lens.position)||(b.IntersectRay(ray,out float d)&&d<gap.magnitude);
+            }
+        }
+
+        // Called by the isolated soak test after each orbit sample.
+        internal int CheckSight(Vector3 pivot)
+        {
+            int count=0;
+            var gap=pivot+Vector3.up*2-lens.position;
+            var sight=new Ray(lens.position,gap);
+            foreach(var part in piers){
+                var b=part.bounds;
+                if(!b.Contains(lens.position)&&(!b.IntersectRay(sight,out var t)||t>gap.magnitude))continue;
+                if(!part.forceRenderingOff)throw new System.InvalidOperationException("Blocked view at "+part.name);
+                count++;
+            }
+            return count;
         }
 
         public void Dispose()

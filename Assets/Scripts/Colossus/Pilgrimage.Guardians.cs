@@ -109,6 +109,7 @@ namespace CyberVeil.Colossus
         void BeginGuardianAttack(Foe e,bool glass)
         {
             guardianOwner=e;
+            if(e!=boss)FoeCommit(e);
             glassAttack=glass;
             rushing=shattered=false;
             guardianTime=glass?SetRoots+GlassWind:PressWind;
@@ -155,38 +156,58 @@ namespace CyberVeil.Colossus
                     music.Cue("charge");
                 }
                 float wind=glassAttack?1-guardianTime/(GlassWind+SetRoots):1-guardianTime/PressWind;
+                if(e!=boss)FoeTell(e,wind);
                 e.rig.Pose(0,wind*.46f,glassAttack?0:2,0,e.hit,0,false);
                 if(e.room==1)SyncCrown();
                 if(e.room==2){
-                    piston.localPosition=up*1.39f+forward*(.76f+.4f*wind);
-                    piston.localRotation=Quaternion.Slerp(piston.localRotation,Quaternion.identity,dt*14);
+                    float brace=SmoothStep(0,1,wind/.46f)*(1-SmoothStep(0,1,(wind-.77f)/.23f));
+                    piston.localPosition=up*(1.39f+.66f*brace)+forward*(.76f+.4f*wind-.38f*brace);
+                    piston.localRotation=Quaternion.Slerp(piston.localRotation,Quaternion.Euler(-26*brace,0,0),dt*14);
                 }
             }
             if(glassAttack){
                 float rise=SmoothStep(.02f,1,Clamp01((GlassWind+SetRoots-guardianTime)*3));
                 for(int i=0;i<2;i++){
                     growths[i].localScale=one*rise;
+                    if(e!=boss)continue;
                     fx.Ring(roots[i]+up*.16f,1.63f,.08f,frost);
                     if(guardianTime>GlassWind)PaintLane(roots[i],frost,.48f);
                 }
                 if(guardianTime<=GlassWind){
-                    PaintLane(laneEnd,fire,LaneWidth);
-                    var tip=Lerp(laneStart,laneEnd,1-guardianTime/GlassWind);
-                    fx.Ring(tip+up*.19f,.53f,.115f,fire);
+                    if(e==boss){
+                        PaintLane(laneEnd,fire,LaneWidth);
+                        var tip=Lerp(laneStart,laneEnd,1-guardianTime/GlassWind);
+                        fx.Ring(tip+up*.19f,.53f,.115f,fire);
+                    }else if(!rushing){
+                        var grit=Cross(up,e.aim)*1.05f;
+                        for(int i=-1;i<=1;i+=2)
+                            fx.Fissure(e.p+up*.09f+grit*i,frost,guardianTime);
+                    }
                     if(testing&&guardianTime<.68f)Snap(e==boss?"65_Recall":"61_Glass");
                 }
                 if(guardianTime<=0)Rush(e,dt);
             }else{
                 var p=laneEnd+up*.16f;
-                fx.Ring(p,PistonRadius,.11f,fire);
-                fx.Ring(p,PistonRadius*(1-guardianTime/PressWind),.19f,fire);
-                fx.Ring(e.p+up*.19f,1.72f,.13f,aquaGlow,-e.aim,157);
+                if(e==boss){
+                    fx.Ring(p,PistonRadius,.11f,fire);
+                    fx.Ring(p,PistonRadius*(1-guardianTime/PressWind),.19f,fire);
+                    fx.Ring(e.p+up*.19f,1.72f,.13f,aquaGlow,-e.aim,157);
+                }else WarnBlast(p,PistonRadius,guardianTime);
                 if(testing&&guardianTime<.65f)Snap(e==boss?"65_Recall":"62_Piston");
                 if(guardianTime>0)return;
                 if((pos-laneEnd).sqrMagnitude<PistonRadius*PistonRadius)
                     Wound(29,(pos-e.p).normalized,"Costal piston");
                 if(e.room==2)piston.localPosition=up*.94f+forward*1.63f;
                 FinishGuardianAttack(e,laneEnd);
+            }
+        }
+
+        void WarnBlast(Vector3 point,float radius,float left)
+        {
+            float heat=SmoothStep(0,1,1-left/.48f);
+            for(int i=0;i<6;i++){
+                var axis=Quaternion.Euler(0,60*i,0)*forward;
+                fx.Ring(point,radius,.069f+heat*.074f,Color.Lerp(clay,glint,heat),axis,56);
             }
         }
 
@@ -231,6 +252,7 @@ namespace CyberVeil.Colossus
             if(IsGuardian(e)&&!followThrough&&!shattered&&e.hp<e.life*.5f&&hp>0&&
                (pos-e.p).sqrMagnitude<12*12){
                 followThrough=true;
+                FoeCommit(e);
                 rushing=false;
                 laneStart=e.p;
                 if((pos-e.p).sqrMagnitude>.01f)e.aim=(pos-e.p).normalized;
@@ -303,8 +325,10 @@ namespace CyberVeil.Colossus
             shockTime-=dt;
             var p=shockAt+up*.2f;
             if(shockTime>0){
-                fx.Ring(p,ShockRadius,.085f,fire);
-                fx.Ring(p,ShockRadius*(1-shockTime/1.03f),.16f,fire);
+                if(shockOwner==boss){
+                    fx.Ring(p,ShockRadius,.085f,fire);
+                    fx.Ring(p,ShockRadius*(1-shockTime/1.03f),.16f,fire);
+                }else WarnBlast(p,ShockRadius,shockTime);
                 if(testing&&shockTime<.65f)Snap("64_Aftershock");
                 return;
             }

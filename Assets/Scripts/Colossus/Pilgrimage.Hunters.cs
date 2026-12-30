@@ -74,30 +74,18 @@ namespace CyberVeil.Colossus
             return distance<=(e.room==5?45:14);
         }
 
-        // The harpoon lands exactly at the marked point. Running wide works,
-        // and an incoming heavy can break the cast before the tip descends.
-        void WindHunter(Foe e)
-        {
-            e.center=pos;
-            e.duration=e.wind=e.catching?1.16f:.79f;
-            e.radius=e.catching?2.63f:2.04f;
-            if(testing)Debug.Log("QA hunter "+(e.catching?"hook ":"thorn ")+e.id);
-        }
-
+        // A bright barb trails a single cable from the anchor and descends
+        // to the locked point even if the Knight has moved.
         void DrawHunter(Foe e,float t)
         {
             if(e.catching){
                 var source=e.p+up*2.65f;
                 var aim=Lerp(source,e.center+up*.2f,t)+up*(3.8f*Sin(PI*t));
-                fx.Strand(source,aim,fire,clock);
-                fx.Ring(aim,.4f,.1f,fire);
-                fx.Ring(aim+up*.17f,.27f,.07f,amber);
+                fx.Strand(source,aim,amber,clock);
+                fx.Ring(aim,.33f,.14f,amber,e.aim,113,-.43f);
+                fx.Ring(aim+up*.09f,.24f,.09f,fire,e.aim,104,.35f);
                 if(testing&&t>.48f)Snap("70_Harpoon");
             }else{
-                var side=Cross(up,e.aim)*.45f;
-                fx.Strand(e.p+side+up*.34f,e.center+up*.11f,fire,clock);
-                fx.Strand(e.p-side+up*.34f,e.center+up*.11f,fire,clock);
-                if(t>.67f)e.p=city.Move(e.p,(e.center-e.p)*Clamp01(Time.deltaTime/Max(.001f,e.wind+Time.deltaTime)));
                 if(testing&&t>.47f)Snap("71_Thorn");
             }
         }

@@ -192,10 +192,8 @@ namespace CyberVeil.Colossus
             }
             var crest=courier.p+up*1.91f;
             var socket=runner.p+up*.32f;
-            fx.Ring(crest,.52f,.1f,fire,right,290,.33f);
-            fx.Ring(crest+up*.19f,.37f,.061f,fire,left,290,-.33f);
             fx.Strand(crest,socket,fire,clock);
-            fx.Ring(socket,.9f*callTime/AlertDuration,.06f,fire);
+            fx.Crown(crest,fire,callTime/AlertDuration);
             callTime-=dt;
             if(callTime>0)return;
             runner.frenzy=8;
@@ -250,9 +248,7 @@ namespace CyberVeil.Colossus
             var a=stitcher.p+up*(stitcher.kind==1?2:3.1f);
             var b=recipient.p+up*1.1f;
             fx.Strand(a,b,amber,clock);
-            fx.Ring(a,.72f,.12f,amber);
-            fx.Ring(a+up*.21f,.51f,.07f,amber);
-            fx.Ring(b,1.6f*repairTime/RepairDuration,.11f,amber);
+            fx.Crown(a,amber,repairTime/RepairDuration);
             repairTime-=dt;
             if(repairTime>0)return;
             recipient.hp=Min(recipient.life,recipient.hp+65);

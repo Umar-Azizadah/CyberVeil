@@ -115,6 +115,7 @@ namespace CyberVeil.Colossus
                 source.volume = 0;
             }
             BindOriginals();
+            ForgeCalls();
             double start = AudioSettings.dspTime + .15;
             foreach (var source in music)
                 if (source.clip) source.PlayScheduled(start);
@@ -234,6 +235,64 @@ namespace CyberVeil.Colossus
             Play(impacts[index], Range(.96f, 1.06f) - .15f * mass, 1.03f + .17f * mass, pan, skip);
             Play(effects["slam"], 1.16f - .38f * mass, .085f + .53f * mass, offset:.08f);
             duck = Mathf.Max(duck, .10f + .26f * mass);
+        }
+
+        // Short, non-musical creature sounds. Pressure excites a reed in
+        // the throat or a few inharmonic modes of the bronze shield.
+        readonly Effect[] calls=new Effect[7];
+        void ForgeCalls()
+        {
+            const int rate=24000;
+            var noise=new System.Random(83);
+            foreach(int kind in new[]{1,2,4,5,6}){
+                float seconds=kind==2?.59f:kind==6?.34f:.39f;
+                var data=new float[(int)(seconds*rate)];
+                float phase=0,air=0;
+                for(int i=0;i<data.Length;i++){
+                    float t=i/(float)rate,u=t/seconds;
+                    float hiss=(float)noise.NextDouble()*2-1;
+                    air+=.29f*(hiss-air);
+                    float pitch=kind switch{
+                        4=>1350+530*Mathf.Sin(4.8f*u)-360*u,
+                        5=>245+96*Mathf.Sin(17*u)-155*u,
+                        2=>75+23*u+8*Mathf.Sin(32*u),
+                        _=>239-125*u+44*Mathf.Sin(8*u)
+                    };
+                    phase+=pitch*(1+.11f*air)*6.283185f/rate;
+                    float throat=Mathf.Sin(phase+.72f*Mathf.Sin(phase*2.01f))*.53f+
+                                 .17f*Mathf.Sin(3.04f*phase)+.35f*air;
+                    float envelope=Mathf.Clamp01(t*42)*Mathf.Pow(1-u,1.6f);
+                    if(kind==6){
+                        throat=.48f*Mathf.Sin(2120*t)+.19f*Mathf.Sin(5373*t)+
+                            .22f*Mathf.Sin(9200*t)+hiss*Mathf.Exp(-t*72)*.53f;
+                        envelope=Mathf.Clamp01(t*520)*Mathf.Exp(-13*t)*(1-u);
+                    }
+                    data[i]=throat*envelope;
+                }
+                var clip=AudioClip.Create("Brood call "+kind,data.Length,1,rate,false);
+                clip.SetData(data,0);
+                calls[kind]=new Effect{clip=clip,gain=kind==4?.105f:kind==2?.33f:.21f};
+            }
+        }
+        void OnDestroy()
+        {
+            foreach(var call in calls)if(call!=null&&call.clip)Destroy(call.clip);
+        }
+        internal void Rouse(int kind,float pan,bool reply)
+        {
+            if(!ready||level<=0||calls[kind]==null)return;
+            Play(calls[kind],Range(.95f,1.06f)*(reply?.76f:1),1,pan);
+            if(kind==2||kind==6)Play(effects["windup"],kind==2?.69f:1.29f,.46f,pan);
+            duck=Mathf.Max(duck,.23f);
+        }
+        internal void Release(int kind,float pan)
+        {
+            if(!ready||level<=0)return;
+            Play(air,kind==2?.71f:kind==4?1.62f:1.15f,.51f,pan,.071f);
+        }
+        internal void Clash(float pan)
+        {
+            if(ready&&level>0)Play(calls[6],1.53f,1.52f,pan);
         }
 
         public void Cue(string id)

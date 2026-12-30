@@ -89,7 +89,7 @@ namespace CyberVeil.Colossus
             if(Initiation){
                 if(!found[4]&&foes[0].hp>0)pos=At(0,-33);
                 if(!resume)Camp(0);
-                Say("The city sleeps on Veymar's shoulders. His heart is failing.",5);
+                Say("CyberKnight, reach Veymar's heart before the city goes dark.",5);
                 if(testing)Debug.Log("QA first awakening before relic selection");
                 return;
             }

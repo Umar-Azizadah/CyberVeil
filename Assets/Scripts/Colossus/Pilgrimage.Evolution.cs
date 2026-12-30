@@ -36,7 +36,13 @@ namespace CyberVeil.Colossus
         void Harvest(Foe e,bool primary)
         {
             run.hiveKills++;
-            run.experience+=e.kind==6?2:1;
+            // Carry a partial bar to the next wave, never an entire second
+            // choice. Overflow becomes a short refill for the next attack.
+            int reward=e.kind==Bearer?2:1;
+            int ceiling=NextLevel+3;
+            if(run.experience>=ceiling){
+                if(primary)Feed(2);
+            }else run.experience=Min(ceiling,run.experience+reward);
             if(chainClock<=0)streak=0;
             chainClock=2.9f;
             bestStreak=Max(bestStreak,++streak);

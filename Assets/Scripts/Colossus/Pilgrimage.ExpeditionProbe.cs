@@ -165,6 +165,45 @@ namespace CyberVeil.Colossus
             Debug.Log("QA PASS memory gating, vows, Heartwire, Borrowed Edge and Press Choir");
         }
 
+        void ProbeOpening()
+        {
+            Begin(false);
+            Expect(Initiation&&page==Page.Run&&run.drafts==0&&Sleeping(foes[1])&&
+                !Sleeping(foes[0])&&pos.z< -30,"first visit starts on foot");
+            Begin(true);
+            Expect(Initiation&&run.drafts==0,"unclaimed opening restored");
+            var shield=swarm.Find(x=>x.kind==Bearer);
+            shield.Reset();
+            shield.hp=180;
+            shield.p=At(0,0);pos=At(0,-2);
+            shield.rig.transform.forward=Vector3.back;
+            shield.wind=shield.duration=.86f;
+            Damage(shield,30,amber,Vector3.forward*3,Strike.Forehand);
+            Damage(shield,30,amber,Vector3.forward*3,Strike.Finish,true);
+            Expect(shield.wind>0&&shield.fauna.open<=0&&shield.hp>150,"shield holds against glancing cuts");
+            Damage(shield,30,amber,Vector3.forward*3,Strike.Charge);
+            Expect(shield.wind==0&&shield.fauna.open>0&&shield.hp<=130,"heavy breaks a rush");
+            shield.hp=0;
+            ProbeFauna();
+            // Exercise the obstructed camera path through the moving pump
+            // across a complete crank rotation and a full orbit of the hero.
+            var pivot=city.Surface(At(30,14));
+            var lens=eye.transform;
+            var original=lens.position;
+            int obscured=0;
+            for(int i=0;i<72;i++){
+                lens.position=pivot+Vector3.up*6.6f+Quaternion.Euler(0,i*5,0)*Vector3.back*9.6f;
+                chancel.Tick(pivot,i*.14f);
+                obscured+=chancel.CheckSight(pivot);
+            }
+            Expect(obscured>0,"camera sweep intersects pump");
+            lens.position=original;
+            chancel.Tick(pos,clock);
+            Debug.Log($"QA PASS first visit, shield stagger and 72 Lung angles, {obscured} occlusions");
+            profile.run=null;
+            run=null;
+        }
+
         void ProbeWaves()
         {
             var saved=run;
@@ -236,6 +275,8 @@ namespace CyberVeil.Colossus
         void ProbeReset()
         {
             ProbePlans();
+            ProbeTactics();
+            ProbeOpening();
             profile.learned=3;
             profile.inducted=true;
             Begin(false);

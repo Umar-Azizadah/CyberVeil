@@ -20,32 +20,51 @@ Extract the entire folder and launch CyberVeil.exe. Keep the data folder and sup
 | Map, pause | Tab, Esc | View, Start |
 | Select a relic | A/D, 1–3, arrows or click | D-pad, stick or bumpers |
 | Take / awaken | Enter / X | A / Y |
+| Reroll when available | F | B |
+| Select wave power | A/D then Enter, or 1 to 3 | Bumpers then A |
 | Repair instead, when offered | R | X |
 | Reconstruct | Enter or Z | A |
 | Suspend from pause | S | Y |
 | Abandon from pause, then confirm | T, Enter | X, A |
 
-## Expedition preview
+## Your first expedition
 
-Choose a relic at the cradle, then at each of the two organ shrines. Take it freely, or awaken it by drawing power from the city. On later drafts, if wounded, you can forgo a relic for up to 24 life. Open pause to read your current effects.
+Follow the lamps. Walk up to the gold memory and interact to recover it. Hold Slash to swing both axes. The first sentry winds up slowly. Blink as the cap springs forward, then slash on reappearing. Clear the pair beyond it to earn your first relic.
+
+**Take** binds its normal power for this expedition. **Awaken** adds the gift in the right column, costs one light in the city and brings more enemies. If you are learning the controls, try Split Bell and take it for free.
+
+Each wave fills the upper right experience bar. When the fight pauses, choose a wave power with A/D or the bumpers and confirm with Enter or controller A. Keys 1 to 3 take a power directly. Matching relics add an effect. Try Iron Moon with Lodestone to drag nearby enemies into your swings. Pause and open Controls to check what you have.
+
+- Blink into the bat's bolt just before impact to send its bolt back.
+- Move out of a slime's landing circle and punish it while it recovers.
+- Break a mushroom shield with a heavy or get behind it. Release a charged heavy on the gold flash to split the floor.
+- In the Lung, a late Blink turns the furnace vent on the swarm.
+
+A golem twists before a sweep and can swing back if you stay close. Break its guard with a heavy, or let the backhand pass and punish the recovery. In the Orchard, wait for the Glass Crown to lower its head, then sidestep so it crashes through a crystal. The Lung guardian lifts its piston before it slams. Move behind it.
+
+After the Nave, follow the blue pulse toward the Orchard or violet toward the Lung. Take the current at each shrine, then use it near the matching seal. At the upper crossing, trade shelter for an extra wave if you want a reroll. The third relic comes from your second shrine. The last comes at the northern gate. Across the Spine, the final guardian awaits.
+
+## Relics and reconstruction
+
+After the first expedition you can choose a relic immediately at the cradle. Take it freely, or awaken it by drawing power from the city. On later drafts, if wounded, you can forgo a relic for up to 24 life. Open pause to read your current effects.
 
 - **Split Bell** marks a surviving target on the third cut. Break its fracture with a heavy or Phantom. Awaken it to pass the mark once to another nearby enemy.
 - **Afterimage** leaves a cutting echo on Perfect Blink. When awakened, start charging a heavy immediately after the dodge to make the echo repeat the charge at your old position.
 - **Lodestone** pulls nearby biters toward a charged hit. Awaken it to drag the healer into axe range on release.
 
-Each awakened relic extinguishes one lamp. At one notch, red couriers call another biter into a frenzy. Kill the courier before the ring closes. At two, Surge fractures nearby foes but a gold tether can heal a wounded enemy. Hit the crowned source to interrupt. At the upper junction, approach the lamp just west of the shortcut and press E or Y to return power once. You lose one notch and the latest awakening or wound benefit. The base relic stays.
+Each awakened relic extinguishes one lamp. At one notch, red couriers call another biter into a frenzy. Cut down the crowned courier before its call ends. At two, Surge fractures nearby foes but a gold tether can heal a wounded enemy. Hit the crowned source to interrupt. At the upper junction, approach the lamp just west of the shortcut and press E or Y to return power once. You lose one notch and the latest awakening or wound benefit. The base relic stays.
 
-Death ends the expedition. Learned moves, permanent memories, remembrances and endings survive. You must claim the two currents again even if you already know the moves. Memory life bonuses last one expedition. Remembrances are recorded for the later unlock system. The Orchard changes formation between fresh attempts.
+Death ends the expedition. Learned moves, permanent memories, remembrances and endings survive. You must claim the two currents again even if you already know the moves. Memory life bonuses last one expedition. Memories and learned powers open new relic possibilities. Winning opens vows at the title screen. The Orchard changes formation between fresh attempts.
 
-When clear of danger, suspend from pause to preserve the current expedition at its latest refuge. Quitting directly rolls back to the last autosave. New expedition and confirmed abandonment discard only the active run. The first launch imports supported old progress without deleting the old keys. A migrated run resumes its existing route. Begin a new expedition for the full draft sequence.
+When clear of danger, suspend from pause to preserve the current expedition at its latest refuge. Quitting directly rolls back to the last autosave. New expedition and confirmed abandonment discard only the active run. The first launch imports supported old progress without deleting the old keys. A migrated run resumes its existing route. Your first new expedition without a vow in this version includes the introduction.
 
-The lower-left crest shows health. The two sockets show the controls for learned powers in combat and count down as they recharge. The segmented Veil gauge moves from the top of the screen to the crest when Vesper appears. Check the map for the current objective and the pause screen for combat controls.
+The lower-left crest shows health. The two sockets show the controls for learned powers in combat and count down as they recharge. The segmented Veil gauge sits above your life bar. Check the map for the current objective and the pause screen for combat controls.
 
-A red silhouette means your axes connected. The first two cuts sweep in opposite directions. The third brings both axes down. Hold Heavy for a stronger release. A flash on Vesper confirms damage, though Vesper can still finish an attack.
+A red flash across a creature’s hide means your axes connected. The first two cuts sweep in opposite directions. The third brings both axes down. Hold Heavy for a stronger release. A flash on Vesper confirms damage, though Vesper can still finish an attack.
 
-**Perfect Blink** rewards timing. Stay inside a red attack ring and Blink just as the rings meet. A blue echo marks the dodge. Press Slash as you reappear to cut back with both axes. You have 1.45 seconds to start one empowered strike. A miss spends it. You can also release a charged strike in that window.
+**Perfect Blink** rewards timing. Watch for a lowered cap or raised fist. Blink as the enemy commits to the strike. A short gold flash marks the last moment to dodge a melee blow. A blue echo marks the dodge. Press Slash as you reappear to cut back with both axes. You have 1.45 seconds to start one empowered strike. A miss spends it. You can also release a charged strike in that window.
 
-The western orchard holds Phantom. The eastern lung holds Gravity. Defeat each chamber's keepers and approach its shrine. Use the matching power at the seal beyond it. The upper crossing opens a shortcut to the nave. Recovering memories increases your life. Attack to fill the Veil gauge and spend it on Surge to restore health and strengthen your cuts. A red ring marks a coming strike. Dash as the rings meet.
+The western orchard holds Phantom. The eastern lung holds Gravity. Defeat each chamber's keepers and approach its shrine. Use the matching power at the seal beyond it. The upper crossing opens a shortcut to the nave. Recovering memories increases your life. Attack to fill the Veil gauge and spend it on Surge to restore health and strengthen your cuts. Leave the copper arcs to avoid an area blast, or Blink when they flare.
 
 A violet mark under an enemy's health shows a fracture. Hit the group with Gravity, then cross it with Phantom or release a heavy before the mark fades. A combo finisher also works. Each fracture breaks once.
 
@@ -69,14 +88,14 @@ Use `-cvTest -cvImpact` for the opening three cuts or add `-cvTrial` for a charg
 
 Use `-batchmode -cvTest -cvPad` for an unattended Windows input smoke test. A hidden window launched without batch mode can lose the first virtual button press. This creates a virtual controller and a simulated Continue slot, cancels a new game, resumes from the map and pause menu and checks that only a deliberate Blink spends its cooldown. Keep its log separate from the campaign runs.
 
-The Windows player accepts -cvTest for an unattended route through both chambers, all three memories, the spine, the guardian and the first ending. Add -cvEast to reverse the chamber order and select the second ending. Add -cvTrial to exercise a charged attack and deliberately fall after acquiring Phantom, reconstruct and finish with the alternate formation. The normal route heals the keeper, the eastern route absorbs and attempts the heart pulse reversal, and the retry trial walks away. The first two routes use Perfect Blink to stabilize the lung. The retry trial takes a direct hit from the press. Add -cvMix to capture up to 17 seconds of the listener's game audio to Combat.wav for local review. The regular route ignores human input, skips save reads and writes, captures camera frames without the HUD in a timestamped CampaignQA folder one level above the player directory, logs the result, and exits. Run from a writable location. Use a separate `Build/Test-*.log` for each route. After all three players have closed, `python Tools/Colossus/package_player.py --all-routes` checks the logs through shutdown and verifies the Windows archive.
+The Windows player accepts -cvTest for an unattended route through both chambers, all three memories, the spine, the guardian and the first ending. Add -cvEast to reverse the chamber order and select the second ending. Add -cvTrial to exercise a charged attack and deliberately fall after acquiring Phantom, reconstruct and finish with the alternate formation. The normal route heals the keeper, the eastern route absorbs and attempts the heart pulse reversal, and the retry trial walks away. The first two routes use Perfect Blink to stabilize the lung. The retry trial takes a direct hit from the press. Add -cvMix to capture up to 17 seconds of the listener's game audio to Combat.wav for local review. The regular route ignores human input, skips save reads and writes, captures camera frames without the HUD in a timestamped CampaignQA folder one level above the player directory, logs the result, and exits. Run from a writable location. For the wave campaign, log West, East, Trial, Clean and Vow runs under `Build/Crimson-Route-*.log`. Keep the separate Soak, Pad, Explore, Brawl, Suspend and Resume runs under `Build/Crimson-Probe-*.log`. The command `python Tools/Colossus/package_player.py --crimson --all-routes` checks these logs through shutdown, packages `Build/Heart-Crimson` and tests the archive.
 
 Use `-cvTest -cvSoak` for storage fixtures, deterministic offers and 20 reconstruction checks. Run `-cvTest -cvSuspend` then `-cvTest -cvResume` in separate processes to verify persistence through the first ending. These two use a disposable QA slot, isolated from the normal profile. The M2 review build uses `Build/Heart-M2`, `M2-Route-*.log` and `python Tools/Colossus/package_player.py --m2 --all-routes`.
 
 ## Credits and licenses
 
 - The original CyberVeil project and Windows player supply the CyberKnight and axe meshes, terrain, mechanical assemblies, ruined structures, vegetation, textures, title, HUD artwork and combat effects. The mixer uses 16 combat recordings recovered from the owner's player. New elements include the heavy mix, timing, Phantom and Gravity layers, score and interface cues. The new campaign adds re-rigging, choreography, material and lighting work, mechanical anatomy, creature adornments, sky, effects and audio. The six thoracic vault models were made in Blender with `Tools/Colossus/Chancel.py`. The original synthesized score and campaign cues come from `Tools/Colossus/Audio/compose.py`. The piston and heartbeat sounds come from `Tools/Colossus/PressAudio.py`.
-- MonsterPack3D supplied the Mushroom and Golem rigs, textures and animation clips. The project also uses its original teleport particles from Hovl Studio and MedievalTimes lettering. Keep the source assets private. Verify the original asset and font licenses before external distribution.
+- The original owner project and player supplied the bat rig and clips, mask, slime, gauntlets and dragon shield. The local recovery script is `Tools/Colossus/Bestiary/RestoreBrood.py`. MonsterPack3D supplied the Mushroom and Golem rigs, textures and animation clips. The project also uses its original teleport particles from Hovl Studio and MedievalTimes lettering. Keep the source assets private. Verify the original asset and font licenses before external distribution.
 - The recovery inventory identifies [Crystal Bundle by berzerkey](https://sketchfab.com/3d-models/crystal-bundle-e61b1eaa17944a558c2de8aa1d9a78ad), [Sci-fi Building 2 by Scarecrow_original](https://sketchfab.com/3d-models/sci-fi-building-2-3559c3a0038f4c5f94335707ccff8217) and [Ancient Ruins by Maksim Batyrev](https://sketchfab.com/3d-models/ancient-ruins-105c85f4668245208fe71cac4861cf8c) as possible sources. These links are provenance leads. The meshes used here were recovered from the original game.
 - [blocky Rocks](https://sketchfab.com/3d-models/blocky-rocks-cea1b61f14e34588b33196de72af8983) by [DJMaesen / bumstrum](https://sketchfab.com/bumstrum), under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Six parts of the recovered mesh were separated, centered, resized, exported and given new materials.
 - [Rock Wall 03](https://polyhaven.com/a/rock_wall_03) from Poly Haven, [CC0](https://creativecommons.org/publicdomain/zero/1.0/). Diffuse map reused for the masonry and stone.

@@ -41,7 +41,7 @@ namespace CyberVeil.Colossus
         };
         string SigilLesson(int id)=>id switch{
             1=>Key("Right click to break the mark.","Use RT to break the mark."),
-            2=>Key("Press Space as the red rings meet.","Press A as the red rings meet."),
+            2=>Key("Press Space just before impact.","Press A just before impact."),
             4=>Key("Hold right click. Release on gold.","Hold RT. Release on gold."),
             8=>"Cross a marked foe to cut enemies in your wake.",
             16=>"Hit a marked foe with a heavy to gain guard.",
@@ -231,20 +231,20 @@ namespace CyberVeil.Colossus
                 "Bat bolt"=>"Keep moving across its aim, or Blink at impact to return the bolt.",
                 "Slime leap"=>"Move clear of the landing ring. Strike as the slime flattens.",
                 "Shield bash"=>"Sidestep the rush. Break its guard with a heavy strike.",
-                "Furnace vent"=>"Blink as the rings meet to turn the blast against the swarm.",
+                "Furnace vent"=>"Blink just before impact to turn the blast against the swarm.",
                 "Heart pulse"=>"Blink inside the pulse as its rings meet to fracture both keepers.",
-                "Anchor hook"=>"Run past the landing ring or break the cast with a heavy.",
-                "Thorn rush"=>"Step across the red threads before the rush.",
+                "Anchor hook"=>"Sidestep the falling hook or break the cast with a heavy.",
+                "Thorn rush"=>"Sidestep when the spines fold back.",
                 "Pressure vent"=>"Blink on the pulse or turn the valve first.",
                 "Lung press"=>"Wait outside the ring, then cross as the pistons lift.",
-                "Glass charge"=>"Step out of the marked lane as the guardian commits.",
+                "Glass charge"=>"Dodge sideways to draw the charge into crystal.",
                 "Costal piston"=>"Evade the slam, then strike from behind the brace.",
                 "Pressure wave"=>"Blink as the red wave reaches your feet to fracture the patrol.",
-                "Aftershock"=>"Watch the second ring. Blink as it closes.",
+                "Aftershock"=>"Leave the scorched ground or Blink as it flares.",
                 "Paired strike"=>"Give the second swing room. Strike after both blows.",
                 "Headbutt"=>"Sidestep the lunge, then close in with both axes.",
                 "Vesper’s leap"=>"Leave the landing circle before Vesper hits the ground.",
-                _=>"Blink as the red rings meet. Strike immediately to riposte."
+                _=>"Blink as the attacker flashes gold. Strike immediately to riposte."
             };
             float f=SmoothStep(0,1,(elapsed-.16f)*2.5f);
             Medal(width*.5f,211-17*f,0,146+18*f,Fade(gold,f),.9f);
@@ -290,7 +290,7 @@ namespace CyberVeil.Colossus
                     Label("Defeat waves to earn upgrades.",r,158,col,21,gold);
                     Label("They last for this expedition.",r,195,col,19,dim);
                     Label("Perfect Blink",r,282,col,23,aqua,true);
-                    Label("Dodge just as the red rings meet.",r,320,col,19,paper);
+                    Label("Dodge just just before impact.",r,320,col,19,paper);
                     Label("Slash as you reappear to strike back.",r,349,col,19,paper);
                     Label("Veil Surge",r,425,col,23,purple,true);
                     Label("Hits fill the gauge above your life.",r,463,col,19,paper);

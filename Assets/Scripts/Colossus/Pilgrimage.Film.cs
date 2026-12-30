@@ -24,11 +24,11 @@ namespace CyberVeil.Colossus
             float next=0;
             int frames=0;
             var end=new WaitForEndOfFrame();
-            while(testing&&runtime<81){
+            while(testing&&runtime<84){
                 yield return end;
-                bool shot=runtime<8.7f || runtime>=10&&runtime<16 ||
-                    page==Page.Triage || InGarden&&page==Page.Run ||
-                    pressure>0 || counterFlash>0 || runtime>=42&&runtime<46 || step>=19&&runtime<68 || awakeBoss&&runtime>=70&&runtime<76;
+                // Continuous passages keep cause, dodge and recovery together.
+                bool shot=page==Page.Run && (runtime<8 || InWave&&
+                    ((response==0 && volley==2) || (response is 1 or 2 && (volley==1||volley==packCount))));
                 if(!shot){next=runtime;continue;}
                 if(runtime<next)continue;
                 next=Mathf.Max(runtime-.02f,next)+1f/fps;

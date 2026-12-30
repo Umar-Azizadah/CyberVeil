@@ -44,7 +44,7 @@ namespace CyberVeil.Colossus
                     swarm.Add(e);foes.Add(e);
                 }
             }
-            Reserve(1,13,46);Reserve(4,4,45);Reserve(5,8,58);Reserve(6,5,82);
+            Reserve(1,13,46);Reserve(2,2,82);Reserve(4,4,45);Reserve(5,8,58);Reserve(6,5,82);
         }
 
         void ResetWaves()
@@ -104,7 +104,10 @@ namespace CyberVeil.Colossus
                     0=>4,1=>5,2=>6,3=>response==1?5:response==2?6:1,
                     4=>response==4||response==3?4:5,5=>response==2?4:1,_=>1
                 };
-                if(response==0&&volley==1)kind=i==0?5:i==1&&!run.initiation?4:1;
+                // The outer pack sends a hammer across the front rank.
+                // It replaces one shield at the same life budget.
+                if(response>0&&volley!=packCount&&role==2&&i<9)kind=2;
+                if(response==0&&volley==1)kind=i==0||i==count-2?5:i==1&&!run.initiation?4:1;
                 if(response==0&&run.initiation&&kind==6)kind=1;
                 Foe add=null;
                 for(int pass=0;pass<2&&add==null;pass++)
@@ -115,13 +118,15 @@ namespace CyberVeil.Colossus
                 Vector3 local=response switch{
                     3=>At((i%2==0?1:-1)*(10+i%4),Sin(turn)*5),
                     4=>At(-4.4f+8.8f*(i%6)/5,volley==1&&i%4==0?-7:6+i/6),
-                    0 when volley==1=>At(-8+16f*i/(count-1),1+i%3),
+                    0 when volley==1=>At(-8+16f*i/(count-1),2+Abs(i-count*.5f)*1.05f),
                     _=>At(Cos(turn)*9.5f,Sin(turn)*(response==0?10:12))
                 };
                 var point=c+local;
                 if((point-pos).sqrMagnitude<25)point=c-local;
                 add.home=Confine(point);
                 add.spawn=announce+.092f*(i%6);
+                if(response==0&&volley==1&&i%2==0)add.spawn+=.74f;
+                if(response>0&&kind==Bat)add.spawn+=.46f;
                 openingCount++;
             }
             music.Cue("windup");
@@ -140,8 +145,7 @@ namespace CyberVeil.Colossus
                     if(keeper.hp>0){
                         keeper.rig.gameObject.SetActive(true);
                         keeper.cooldown=.85f;
-                        fx.Wave(keeper.p+up*.25f,4,amber,.52f,.16f);
-                        fx.Spray(keeper.p,veil,36,9);
+                        Emerge(keeper);
                     }
                 }
             }
@@ -150,15 +154,14 @@ namespace CyberVeil.Colossus
                 if(e.spawn>0){
                     e.spawn-=dt;
                     var socket=e.home+up*.16f;
-                    var tint=e.kind==4?frost:fire;
-                    fx.Ring(socket,.87f,.06f,tint);
-                    fx.Ring(socket,.15f+Max(0,e.spawn)*.45f,.095f,tint,forward,240);
+                    fx.Fissure(socket,e.kind==Bat?frost:new Color(.88f,.35f,.15f),e.spawn);
                     if(e.spawn<=0){
                         e.Reset();e.rig.gameObject.SetActive(true);
                         e.rig.transform.forward=(pos-e.home).normalized;
                         e.stagger=.28f;
-                        e.cooldown=.72f+Abs(e.home.x%4)*.14f;
-                        fx.Spray(socket,tint,9,5);
+                        e.cooldown=(e.kind==Bearer?.44f:.72f)+Abs(e.home.x%4)*.14f;
+                        if(run.corruption>=3&&response!=0)e.cooldown*=.78f;
+                        Emerge(e);
                     }
                 }
                 if(e.hp>0){e.p=Confine(e.p);survivors++;}
@@ -187,8 +190,7 @@ namespace CyberVeil.Colossus
             }
             ventLife-=dt;
             var p=ventMark+up*.21f;
-            fx.Ring(p,3.8f,.13f,amber);
-            fx.Ring(p,3.8f*Clamp01(ventLife/1.45f),.17f,fire);
+            WarnBlast(p,3.8f,ventLife);
             if(ventLife>0)return;
             ventRest=4.5f;
             float radius=ventFlipped?6.7f:3.8f;
@@ -224,6 +226,8 @@ namespace CyberVeil.Colossus
             fighting+=dt;
             if(response==0)teachingTime+=dt;
             if(testing&&fighting>1.05f)Snap("Horde"+response+"-"+volley);
+            if(testing&&response==2&&volley==2&&fighting>1.35f&&fighting<3.3f)
+                Snap("LungAngle"+FloorToInt((fighting-1.35f)*3));
             if(fighting<1.1f||ventLife>0)return;
             if(survivors>0&&(response==0&&run.initiation||volley==packCount||survivors>2&&fighting<13||survivors>7))return;
             if(volley==packCount&&!RoomCleared(response==4?6:response==3?7:response))return;
@@ -259,8 +263,15 @@ namespace CyberVeil.Colossus
             for(int sign=-1;sign<=1;sign+=2){
                 var x=Confine(c+right*r.x*sign);
                 var z=Confine(c+forward*r.z*sign);
-                if(Abs(pos.x-x.x)<6)fx.Strand(x-forward*r.z+up*alpha,x+forward*r.z+up*alpha,fire,clock);
-                if(Abs(pos.z-z.z)<6)fx.Strand(z-right*r.x+up*alpha,z+right*r.x+up*alpha,fire,clock);
+                if(Abs(pos.x-x.x)<3)Edge(x,forward,r.z);
+                if(Abs(pos.z-z.z)<3)Edge(z,right,r.x);
+            }
+            void Edge(Vector3 edge,Vector3 axis,float length){
+                float nearest=Round(Dot(pos-edge,axis)/1.75f)*1.75f;
+                for(int i=-2;i<=2;i++){
+                    float step=nearest+i*1.75f;
+                    if(Abs(step)<length)fx.Fissure(edge+axis*step+up*alpha,clay,.29f+.13f*Sin(clock*3+i));
+                }
             }
         }
     }

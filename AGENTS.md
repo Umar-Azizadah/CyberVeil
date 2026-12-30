@@ -25,6 +25,7 @@ Preserve and enhance the established narrative, CyberKnight, dual-axe combat, co
 Core gameplay pillars:
 
 - Every horde is Veymar's immune response to the Knight's passage. Use authored regional waves, fast combat upgrades and dangerous optional fights in one continuous expedition. Leave space for discovery and the exterior reveal.
+- Teach through the first expedition. Establish the Knight's purpose, let players try the axes before the first build choice, and show new controls when useful. Verify a new profile and a returning one separately.
 - Preserve the original unadorned CyberKnight and dual axes. Match the original enemies' rich crimson, dark shadows and ivory accents. Integrate role cues into their anatomy and armour.
 - Keep the current Vesper encounter functional and unchanged until the owner supplies a separate redesign. Keep hordes out of the final arena.
 - Responsive, weighty, satisfying hack-and-slash combat.

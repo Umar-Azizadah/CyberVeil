@@ -177,6 +177,7 @@ namespace CyberVeil.Colossus
                 knight.Pose(page==Page.Run?stride:0,charge>0?.18f:poseSwing,charge>0?2:move,dash*5,hurt*4,fallen,surge>0);
                 if(page==Page.Run)fx.Blades(knight.Tip,knight.LeftTip,poseSwing,move,surge>0,dt);
             }
+            PresentFoes(page==Page.Run?dt:0);
             VitalSigns(dt);
             city.Animate(pos,clock,contraction,oxygen);
             float effectsDelta=page==Page.Pause||page==Page.Map||page==Page.Triage||page==Page.Draft||page==Page.Fork||page==Page.Evolve?0:dt;
@@ -189,12 +190,14 @@ namespace CyberVeil.Colossus
             Direct(raw);
             TickMist(effectsDelta);
             DrawConduit(effectsDelta);
-            chancel.Tick(pos,clock,contraction,oxygen);DrawPress();
+            chancel.Tick(city.Surface(pos),clock,contraction,oxygen);DrawPress();
             UpdateContacts();
             effects.Tick(effectsDelta);
             bool jaws=pressure>=.78f&&pressure<1.92f&&(pos-LungPress.Center).sqrMagnitude<36;
             bool duel=awakeBoss&&!ward&&arrival<=0&&boss.hp>0;
-            effects.TrackKnight(page==Page.Run&&(jaws||duel),jaws?LungPress.Center:boss.p);
+            Vector3 body=zero;
+            bool screen=page==Page.Run&&!awakeBoss&&engaged&&OccludingEnemy(out body);
+            effects.TrackKnight(page==Page.Run&&(jaws||duel||screen),jaws?LungPress.Center:screen?body:boss.p);
             fx.Render(effectsDelta,clock,pos);
             music.Mix(page==Page.Title?0:page==Page.End?5:awakeBoss?4:revealed?3:InGarden||pos.x< -15?2:1,engaged,hp/MaxHealth,
                 volume*(page==Page.Pause?.5f:1),run?.corruption??0);
@@ -313,7 +316,7 @@ namespace CyberVeil.Colossus
                 }
             }
             if(pressure>=0&&pressure<PressAt&&Distance(pos,LungPress.Center)<7.7f)
-                hint=Key("Space    ·    Blink as the rings meet","A    ·    Blink as the rings meet");
+                hint=Key("Space    ·    Blink just before impact","A    ·    Blink just before impact");
             if(ReturnCurrent(input)||TendGarden(input))return;
             ExploreOutworks(input);
             if(!revealed&&pos.z>58){revealed=true;music.Cue("reveal");Say("His crown breaks the cloud line. The city is still asleep.",6);}

@@ -59,8 +59,8 @@ namespace CyberVeil.Colossus
             Vector3 point=e.p+up*(e==boss?2.34f:e.kind==2?1.53f:1.32f)
                 -aim*(e==boss?1.16f:e.kind==2?.63f:.38f)-side*(across*.39f);
             e.rig.React(aim+side*(across*.68f),weight);
-            effects.Hit(city.Surface(point),lethal,heavy);
-            fx.Spray(point,color,heavy?13:6,5+weight*4);
+            if(pendingWeight==0)effects.Hit(city.Surface(point),lethal,heavy);
+            fx.Spray(point,color,heavy?6:3,5+weight*3);
             weight+=(lethal?.08f:0)+(e.kind>1?.045f:0);
             if(weight<=pendingWeight)return;
             pendingWeight=weight;

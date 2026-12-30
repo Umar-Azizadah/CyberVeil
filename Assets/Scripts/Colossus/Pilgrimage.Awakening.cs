@@ -51,7 +51,7 @@ namespace CyberVeil.Colossus
                     if(e.hp<=0)continue;
                     e.cooldown=1;
                     e.rig.gameObject.SetActive(true);
-                    fx.Wave(e.p+up*.14f,1.6f,fire,.48f,.095f,inward:true);
+                    Emerge(e);
                 }
                 music.Cue("windup");
                 if(testing)Debug.Log("QA sentries awaken");
@@ -68,10 +68,10 @@ namespace CyberVeil.Colossus
         {
             if(Initiation){
                 if(pos.z< -21&&!engaged)return Key("W A S D    Move     /     Mouse    Look","Left stick    Move     /     Right stick    Look");
-                if(foes[0].wind>0&&hitCount==0)return Key("Space    Blink through the red ring","A    Blink through the red ring");
+                if(foes[0].wind>0&&hitCount==0)return Key("Space    Blink as it lunges","A    Blink as it lunges");
                 if(foes[0].hp>0&&hitCount==0)return Key("Hold left click    Chain your axe cuts","Hold X    Chain your axe cuts");
                 if(!RoomCleared(0)&&perfectBlinks==0)
-                    return Key("Space    Blink as the red rings meet","A    Blink as the red rings meet");
+                    return Key("Space    Blink as the attacker flashes gold","A    Blink as the attacker flashes gold");
                 if(pairAwake&&!RoomCleared(0))return Key("Hold right click    Release on the gold flash","Hold RT    Release on the gold flash");
                 return "";
             }
@@ -79,7 +79,7 @@ namespace CyberVeil.Colossus
             if(gauge>=100&&!spentSurge&&engaged)
                 return Key("X    Surge to heal and strike faster","B    Surge to heal and strike faster");
             if(response==0&&volley==1&&teachingTime<5&&perfectBlinks==0)
-                return Key("Space    Blink through the landing ring","A    Blink through the landing ring");
+                return Key("Space    Blink through a lunge","A    Blink through a lunge");
             if(response==0&&volley==2&&fighting<4)
                 return Key("Hold right click    Release on gold to split the floor","Hold RT    Release on gold to split the floor");
             if(InWave&&run.route==0&&volley==1&&fighting<5){

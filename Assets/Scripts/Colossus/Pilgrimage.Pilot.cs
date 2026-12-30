@@ -49,7 +49,7 @@ namespace CyberVeil.Colossus
         readonly HashSet<Foe> marked=new();
         void CheckDamageSkins(){
             foreach(var e in foes){
-                if(e.kind==4||e.kind==5)continue;
+                if(e.kind==Slime)continue;
                 bool red=e.hit>.46f;
                 if(red==marked.Contains(e)||!e.rig.gameObject.activeSelf)continue;
                 int count=0;

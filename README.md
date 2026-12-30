@@ -6,9 +6,9 @@ A third-person, campaign-driven cyber-medieval action roguelite in development. 
 
 ## Current direction
 
-[Game vision](GAME_DESIGN.md) and [agent guide](AGENTS.md) govern this phase. See the [approved expedition design](docs/Expedition-Design.md), [milestone roadmap](docs/Release-Plan.md) and [playable review notes](docs/Heart-M2.md). The [baseline audit](docs/Heart-Audit.md) records the campaign before reconstruction.
+[Game vision](GAME_DESIGN.md) and [agent guide](AGENTS.md) govern this phase. See the [approved expedition design](docs/Expedition-Design.md), [milestone roadmap](docs/Release-Plan.md) and [playable review notes](docs/Journey.md). The [baseline audit](docs/Heart-Audit.md) records the campaign before reconstruction.
 
-The Heart preview includes reconstruction, three relics, two levels of corruption, two wing orders and both endings. For local play with the private assets restored, use Unity 6000.7.0f1 and open `Assets/Scenes/CyberVeil_Heart.unity` alone. See the [Heart controls and test guide](docs/Colossus.md). Git alone lacks the complete scene and recovered content.
+The Heart campaign weaves regional hordes into both routes through Veymar. Learn the axes against the Nave sentries, evolve during each expedition, awaken relics at the city's expense and confront the existing Vesper encounter. For local play with the private assets restored, use Unity 6000.7.0f1 and open `Assets/Scenes/CyberVeil_Heart.unity` alone. See the [Heart controls and test guide](docs/Colossus.md). Git alone lacks the complete scene and recovered content.
 
 ## Original project archive
 

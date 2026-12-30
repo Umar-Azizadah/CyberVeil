@@ -148,18 +148,20 @@ namespace CyberVeil.Colossus
 
         sealed class Fauna
         {
-            public readonly Transform frame,projectile;
+            public readonly Transform frame,projectile,cuffs;
             public readonly GameObject skeleton;
             public readonly Renderer[] skins;
             public readonly Material[] original;
             public bool flashing;
-            public Vector3 origin;
-            public float open,offset,fallFrom;
+            public Vector3 origin,previous,pace;
+            public float open,offset,fallFrom,bank,reply,wingTime;
+            public bool counter;
             public Fauna(Foe e)
             {
                 frame=e.rig.transform.Find("Frame");
                 projectile=e.rig.transform.Find("Cinder");
                 if(e.kind==4)skeleton=frame.GetChild(0).gameObject;
+                if(e.kind==5)cuffs=frame.Find("Gauntlets");
                 skins=frame.GetComponentsInChildren<Renderer>(true);
                 original=new Material[skins.Length];
                 for(int i=0;i<skins.Length;i++)original[i]=skins[i].sharedMaterial;
@@ -175,8 +177,12 @@ namespace CyberVeil.Colossus
         static void ResetFauna(Foe e)
         {
             var f=e.fauna??=new Fauna(e);
-            f.origin=e.home;f.open=0;f.fallFrom=0;
+            f.origin=f.previous=e.home;
+            f.open=f.fallFrom=f.bank=f.reply=0;
+            f.pace=zero;f.counter=false;
             f.offset=Abs(e.home.x*1.37f+e.home.z*.51f);
+            f.wingTime=f.offset;
+            if(f.cuffs)f.cuffs.SetLocalPositionAndRotation(new Vector3(.052f,.04f,.13f),Quaternion.identity);
             f.frame.localRotation=Quaternion.identity;
             f.frame.localScale=one;
             f.frame.localPosition=e.kind==4?up*.86f:zero;

@@ -293,7 +293,7 @@ namespace CyberVeil.Colossus
                 if(InWave&&response==2&&ventLife>0)message=Key("Space    Blink to turn the vent","A    Blink to turn the vent");
                 else if(engaged&&hitCount==0&&district==1)message=Key("Left click    ·    Slash","X    ·    Slash");
                 else if(engaged&&charge>0&&age<24)message=Key("Right click    ·    Release on gold","RT    ·    Release on gold");
-                else if(engaged&&hitCount>0&&age<11&&blinkCD<=0)message=Key("Space    ·    Blink as the rings meet","A    ·    Blink as the rings meet");
+                else if(engaged&&hitCount>0&&age<11&&blinkCD<=0)message=Key("Space    ·    Blink just before impact","A    ·    Blink just before impact");
                 else if(!InWave&&notice<=0&&run.fork==2&&!run.conduitWon)message="Defeat the ambush to earn a reroll";
                 else if(!InWave&&notice<=0&&spineActive&&!SpineCleared)message="Clear the Spine patrol";
                 else if(notice<=0&&!engaged&&run.fork==0&&pos.z>32&&pos.z<49)message="Follow the upper crossing to the junction";

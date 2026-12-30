@@ -18,7 +18,7 @@ namespace CyberVeil.Colossus
 
         string OuterObjective {
             get{
-                if(OuterBusy)return "Blink as the rings meet";
+                if(OuterBusy)return "Blink just before impact";
                 if(run.outworks==7)return "Return to the Nave or either wing";
                 if(OuterRegion==7&&(run.outworks&1)==0)return RoomCleared(8)?"Turn the star dial":"Clear the Starwell";
                 if(OuterRegion==8&&(run.outworks&2)==0)return RoomCleared(9)?"Vent the furnace":"Clear the Bellows";
@@ -100,8 +100,7 @@ namespace CyberVeil.Colossus
             var p=VentCenter+up*.14f;
             if(ventClock>0){
                 if(!ventCaught){
-                    fx.Ring(p,VentRadius,.11f,fire);
-                    fx.Ring(p,VentRadius*(1-ventClock/VentTime),.17f,fire);
+                    WarnBlast(p,VentRadius,ventClock);
                 }
                 if(testing&&ventClock<.59f)Snap(ventSide<0?"74_WellVent":"75_ForgeVent");
                 return;

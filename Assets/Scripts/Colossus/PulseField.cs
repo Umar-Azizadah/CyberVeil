@@ -118,6 +118,38 @@ namespace CyberVeil.Colossus
             colors.Add(col);colors.Add(col);colors.Add(col);colors.Add(col);
             faces.Add(n);faces.Add(n+1);faces.Add(n+2);faces.Add(n+2);faces.Add(n+3);faces.Add(n);
         }
+        public void Scuff(Vector3 p,Vector3 axis,float size,bool steel=false){
+            var side=Vector3.Cross(Vector3.up,axis);
+            int count=steel?7:size>1?6:3;
+            for(int i=0;i<count;i++){
+                float t=(i+.5f)/count;
+                var dir=axis*(steel?3:-1.8f)+side*(t-.5f)*(steel?12:6);
+                sparks.Add(new Particle{start=p+Vector3.up*.09f,velocity=dir*size+Vector3.up*(1.1f+Sin(i*4)*.77f)*(steel?3:1),
+                    width=steel?.032f:.022f,life=.105f+.081f*t,
+                    color=steel?new Color(2.1f,1.28f,.58f):new Color(.52f,.32f,.22f)});
+            }
+        }
+        // Hairline breaks in the floor announce which seams will open.
+        public void Crown(Vector3 p,Color dye,float remaining){
+            var side=camera.transform.right;
+            for(int i=-1;i<=1;i++){
+                var at=p+side*(i*.15f);
+                var tip=at+side*(i*.14f)+Vector3.up*((i==0?.52f:.32f)+.22f*(1-remaining));
+                Quad(at,at+side*.077f+Vector3.up*.15f,tip,at-side*.077f+Vector3.up*.15f,dye);
+            }
+        }
+
+        public void Fissure(Vector3 p,Color tint,float left){
+            float v=Clamp01(1-left/.88f);
+            Vector3 axis=Quaternion.Euler(0,p.x*37+p.z*14,0)*Vector3.forward;
+            var normal=Vector3.Cross(Vector3.up,axis);
+            var thickness=normal*(.011f+.023f*v);
+            var a=p-axis*(.35f+.56f*v);
+            for(int i=1;i<=4;i++){
+                var b=p+axis*((.5f*i-1)*(.35f+.56f*v))+normal*(.13f*Sin(i*4));
+                Quad(a-thickness,a+thickness,b+thickness,b-thickness,tint*(.28f+.72f*v));a=b;
+            }
+        }
         public void Spray(Vector3 p,Color color,int count=28,float speed=8){
             for(int j=0;j<count;j++)sparks.Add(new Particle{
                 start=p,velocity=(Random.insideUnitSphere+Vector3.up*.55f)*speed,life=Random.Range(.16f,.54f),
