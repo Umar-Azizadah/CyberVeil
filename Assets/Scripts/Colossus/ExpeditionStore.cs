@@ -15,6 +15,9 @@ namespace CyberVeil.Colossus
         public int discoveries, vowsWon, clears, lastBuild, lastSeed;
         public int lastPack = -1;
         public string lastDeath = "";
+        public int revision, secured, founderXp, seenIntros;
+        public bool founderFallen;
+        public ExpeditionResult result;
         public ExpeditionRun run;
     }
 
@@ -22,6 +25,10 @@ namespace CyberVeil.Colossus
     internal sealed class ExpeditionRun
     {
         public string id = Guid.NewGuid().ToString("N");
+        public string knightId = ExpeditionStore.Founder;
+        public ExpeditionPhase phase;
+        public int depth, cleared, cargo, startLearned, startMemories;
+        public float blinkCD, phantomCD, gravityCD, surge;
         public int seed, checkpoint, currents, memories, seals, garden, route;
         public int outworks, vow;
         public int waves, experience, growth, hiveKills;
@@ -46,13 +53,15 @@ namespace CyberVeil.Colossus
     }
 
     // Profile rewards and the checkpoint that granted them always commit together.
-    internal sealed class ExpeditionStore
+    internal sealed partial class ExpeditionStore
     {
-        const int Schema = 5;
+        const int Schema = 6;
         const string Legacy = "CyberVeil.Heart.v1.";
         readonly string folder, path;
         string Backup => path + ".bak";
         string Temp => path + ".tmp";
+        string PreMigration => path + ".pre-v6";
+        Action<bool> writeProbe; // Fault injection in disposable QA slots only.
         public bool Blocked { get; private set; }
         public string Notice { get; private set; } = "";
 
@@ -83,7 +92,7 @@ namespace CyberVeil.Colossus
             if (data == null || (uint)data.learned > 3 || (uint)data.memories > 7 ||
                 (uint)data.endings > 3 || data.deaths < 0 || (uint)data.remembrances > 3 ||
                 (uint)data.discoveries>7 || (uint)data.vowsWon>7 || data.clears<0 ||
-                data.lastPack < -1 || data.lastPack > 2) return false;
+                data.lastPack < -1 || data.lastPack > 2 || !ValidGuild(data)) return false;
             var run = data.run;
             if (run == null) return true;
             if (string.IsNullOrEmpty(run.id) || (uint)run.checkpoint > 5 || (uint)run.currents > 3 ||
@@ -109,8 +118,11 @@ namespace CyberVeil.Colossus
             return true;
         }
 
-        static ExpeditionData Read(string file)
+        static ExpeditionData Read(string file) => Read(file, out _);
+
+        static ExpeditionData Read(string file, out int schema)
         {
+            schema = 0;
             string json = File.ReadAllText(file);
             try
             {
@@ -118,11 +130,13 @@ namespace CyberVeil.Colossus
                 if (envelope == null) return null;
                 if (envelope.schema > Schema) throw new NotSupportedException();
                 if (envelope.schema < 2 || envelope.checksum != Checksum(envelope)) return null;
+                schema = envelope.schema;
                 var data = JsonUtility.FromJson<ExpeditionData>(envelope.payload);
-                if (data == null) return null;
+                if (data == null || (envelope.active && data.run == null)) return null;
                 if (!envelope.active) data.run = null;
                 else if (envelope.schema==2 && data.run!=null) UpgradeRoute(data.run);
                 if(envelope.schema<5&&data.run!=null)CatchUp(data.run);
+                if (schema < 6) AdoptFounder(data);
                 return Valid(data) ? data : null;
             }
             catch (ArgumentException) { return null; }
@@ -176,7 +190,7 @@ namespace CyberVeil.Colossus
                 int Get(string key) => PlayerPrefs.GetInt(Legacy + key);
                 var migrated = Migrate(PlayerPrefs.HasKey(Legacy + "checkpoint"), Get("checkpoint"),
                     Get("relics"), Get("seals"), Get("fallen"), Get("garden"), Get("lung"));
-                Save(migrated);
+                // Leave the original preferences intact until the first explicit save.
                 Notice = migrated.run != null ? "Recovered the previous pilgrimage." : "Recovered previous memories.";
                 return migrated;
             }
@@ -199,17 +213,57 @@ namespace CyberVeil.Colossus
             if (Blocked) return;
             if (!Valid(data)) throw new InvalidDataException("Invalid expedition progress.");
             Directory.CreateDirectory(folder);
-            var envelope = new Envelope { schema = Schema, active = data.run != null, payload = JsonUtility.ToJson(data) };
-            envelope.checksum = Checksum(envelope);
-            byte[] bytes = Encoding.UTF8.GetBytes(JsonUtility.ToJson(envelope));
-            using (var stream = new FileStream(Temp, FileMode.Create, FileAccess.Write, FileShare.None))
+            bool replace = File.Exists(path);
+            if (replace)
             {
-                stream.Write(bytes, 0, bytes.Length);
-                stream.Flush(true);
+                ExpeditionData current;
+                int schema;
+                try { current = Read(path, out schema); }
+                catch (NotSupportedException)
+                {
+                    Block("Newer save detected. Saving disabled.");
+                    throw new IOException(Notice);
+                }
+                if (current == null)
+                {
+                    Block("Save damaged. Files preserved. Saving disabled.");
+                    throw new IOException(Notice);
+                }
+                if (current.revision != data.revision) throw new IOException("Save changed. Reload to continue.");
+                if (schema < 6 && !File.Exists(PreMigration)) File.Copy(path, PreMigration);
             }
-            if (Read(Temp) == null) throw new InvalidDataException("Could not verify expedition save.");
-            if (File.Exists(path)) File.Replace(Temp, path, Backup);
-            else File.Move(Temp, path);
+            else if (data.revision != 0) throw new IOException("Save missing. Reload to continue.");
+
+            // Publish the new revision only after its atomic install. A reported
+            // I/O error can occur after replacement, so check the exact payload.
+            int previous = data.revision;
+            data.revision = checked(previous + 1);
+            string payload;
+            try { payload = JsonUtility.ToJson(data); }
+            finally { data.revision = previous; }
+            var envelope = new Envelope { schema = Schema, active = data.run != null, payload = payload };
+            envelope.checksum = Checksum(envelope);
+            string json = JsonUtility.ToJson(envelope);
+            byte[] bytes = Encoding.UTF8.GetBytes(json);
+            try
+            {
+                using (var stream = new FileStream(Temp, FileMode.Create, FileAccess.Write, FileShare.None))
+                {
+                    stream.Write(bytes, 0, bytes.Length);
+                    stream.Flush(true);
+                }
+                if (Read(Temp) == null) throw new InvalidDataException("Could not verify expedition save.");
+                writeProbe?.Invoke(false);
+                if (replace) File.Replace(Temp, path, Backup);
+                else File.Move(Temp, path);
+                writeProbe?.Invoke(true);
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
+            {
+                if (File.Exists(Temp)) File.Delete(Temp);
+                if (!File.Exists(path) || File.ReadAllText(path) != json) throw;
+            }
+            data.revision = previous + 1;
         }
 
         // Fixed v1 indices. Slots 13 and 14 were temporary shield guards, often already
@@ -244,6 +298,7 @@ namespace CyberVeil.Colossus
         // Run from the QA entry point only. No real PlayerPrefs or user files are touched.
         public static void SelfTest()
         {
+            GuildSelfTest();
             void Require(bool pass, string test)
             {
                 if (!pass) throw new InvalidOperationException("Expedition save test failed: " + test);
@@ -267,6 +322,7 @@ namespace CyberVeil.Colossus
                 Require(resume.run.id == data.run.id && resume.run.pending && resume.run.offers[0] == 4, "draft");
                 File.WriteAllText(store.Temp, "{");
                 Require(store.Load(false).run != null, "interrupted write");
+                completed.revision = data.revision;
                 store.Save(completed);
                 Require(store.Load(false).run == null, "closed run");
                 File.WriteAllText(store.path, "{}");

@@ -1,0 +1,195 @@
+using System;
+using System.IO;
+using UnityEngine;
+
+namespace CyberVeil.Colossus
+{
+    // Legacy stays zero so the Heart-only player and pre-guild runs retain their route.
+    internal enum ExpeditionPhase { Legacy, Entry, Reward, Decision }
+    internal enum ExpeditionOutcome { None, Extract, Death, Abandon }
+
+    [Serializable]
+    internal struct ExpeditionResult
+    {
+        public ExpeditionOutcome outcome;
+        public string runId, knightId, cause;
+        public int banked, lost, xp, learned, memories;
+        public bool acknowledged;
+    }
+
+    internal sealed partial class ExpeditionStore
+    {
+        // Until recruitment, learned belongs to the founder and also gates the relic pool.
+        public const string Founder = "founder";
+        public static bool GuildTesting
+        {
+            get
+            {
+#if UNITY_EDITOR
+                if (UnityEditor.SessionState.GetBool("CyberVeil.GuildQA", false)) return true;
+#endif
+                return Array.IndexOf(Environment.GetCommandLineArgs(), "-cvGuildTest") >= 0;
+            }
+        }
+
+        public static ExpeditionStore OpenGuild() => new ExpeditionStore(GuildTesting
+            ? Path.Combine(Application.temporaryCachePath, "GuildQA")
+            : Path.Combine(Application.persistentDataPath, "Heart"));
+
+        static void AdoptFounder(ExpeditionData data)
+        {
+            data.revision = data.secured = data.founderXp = data.seenIntros = 0;
+            data.founderFallen = false;
+            data.result = default;
+            var run = data.run;
+            if (run == null) return;
+            run.knightId = Founder;
+            run.phase = ExpeditionPhase.Legacy;
+            run.depth = run.cleared = run.cargo = run.startLearned = run.startMemories = 0;
+            run.blinkCD = run.phantomCD = run.gravityCD = run.surge = 0;
+        }
+
+        // Depth identifies the fixed Nave -> Orchard route. Only credited objectives
+        // count, irrespective of interim kills, wave bits or suspended reward menus.
+        static int Haul(int cleared) => cleared switch { 0 => 0, 1 => 3, 2 => 8, _ => -1 };
+
+        static bool ValidGuild(ExpeditionData data)
+        {
+            if (data.revision < 0 || data.secured < 0 || data.founderXp < 0 || data.seenIntros < 0) return false;
+            var result = data.result;
+            var run = data.run;
+            if (result.outcome != ExpeditionOutcome.None)
+            {
+                if ((uint)result.outcome > (uint)ExpeditionOutcome.Abandon || string.IsNullOrEmpty(result.runId) ||
+                    result.knightId != Founder || result.banked < 0 || result.lost < 0 || result.xp < 0 ||
+                    (result.learned & ~data.learned) != 0 || (result.memories & ~data.memories) != 0 ||
+                    (run != null && (!result.acknowledged || result.runId == run.id))) return false;
+            }
+            if (data.founderFallen && (run != null || result.outcome != ExpeditionOutcome.Death)) return false;
+            if (run == null) return true;
+            if (run.knightId != Founder || (uint)run.phase > (uint)ExpeditionPhase.Decision) return false;
+            if (run.phase == ExpeditionPhase.Legacy) return run.depth == 0 && run.cleared == 0 && run.cargo == 0;
+            bool decided = run.phase == ExpeditionPhase.Decision;
+            return run.depth >= 1 && run.depth <= 2 && run.cleared == (decided ? run.depth : run.depth - 1) &&
+                run.cargo == Haul(run.cleared) && !(decided && run.pending) &&
+                (run.startLearned & ~data.learned) == 0 && (run.startMemories & ~data.memories) == 0 &&
+                run.blinkCD >= 0 && run.blinkCD <= .72f && run.phantomCD >= 0 && run.phantomCD <= 3.4f &&
+                run.gravityCD >= 0 && run.gravityCD <= 5 && run.surge >= 0 && run.surge <= 7;
+        }
+
+        // Only called on discrete decisions. Keep the live profile and its arrays
+        // untouched until the candidate has been validated, verified and installed.
+        bool Commit(ref ExpeditionData profile, Func<ExpeditionData, bool> apply)
+        {
+            if (Blocked || profile == null) return false;
+            var next = JsonUtility.FromJson<ExpeditionData>(JsonUtility.ToJson(profile));
+            if (profile.run == null) next.run = null;
+            try
+            {
+                if (!apply(next)) return false;
+                Save(next);
+                profile = next;
+                Notice = "";
+                return true;
+            }
+            catch (Exception e) when (e is IOException || e is UnauthorizedAccessException ||
+                                      e is InvalidDataException || e is OverflowException)
+            {
+                if (!Blocked) Notice = "Could not save this choice. Retry or reload the last save.";
+                return false;
+            }
+        }
+
+        public bool TryDeploy(ref ExpeditionData profile, int seed, int vow) => Commit(ref profile, data =>
+        {
+            if (data.run != null || data.founderFallen ||
+                (data.result.outcome != ExpeditionOutcome.None && !data.result.acknowledged) ||
+                (uint)vow > 3 || (vow != 0 && data.endings == 0) || (vow == 3 && data.vowsWon == 0)) return false;
+            int pack = (seed & int.MaxValue) % 3;
+            if (pack == data.lastPack) pack = (pack + 1 + (seed & 1)) % 3;
+            data.lastPack = pack;
+            data.run = new ExpeditionRun
+            {
+                phase = ExpeditionPhase.Entry, depth = 1, seed = seed, pack = pack,
+                vow = vow, corruption = vow & 1, initiation = !data.inducted && vow == 0,
+                startLearned = data.learned, startMemories = data.memories
+            };
+            data.run.Plan();
+            return true;
+        });
+
+        public bool TryClear(ref ExpeditionData profile, string runId, int ordinal) => Commit(ref profile, data =>
+        {
+            var run = data.run;
+            if (run == null || run.id != runId || run.depth != ordinal || run.cleared != ordinal - 1 ||
+                run.pending || (run.phase != ExpeditionPhase.Entry && run.phase != ExpeditionPhase.Reward)) return false;
+            run.cleared = ordinal;
+            run.cargo = Haul(ordinal);
+            run.phase = ExpeditionPhase.Decision;
+            return true;
+        });
+
+        public bool TryContinue(ref ExpeditionData profile, string runId) => Commit(ref profile, data =>
+        {
+            var run = data.run;
+            if (run == null || run.id != runId || run.depth != 1 || run.phase != ExpeditionPhase.Decision) return false;
+            run.depth = 2;
+            run.phase = ExpeditionPhase.Entry;
+            return true;
+        });
+
+        public bool TryResolve(ref ExpeditionData profile, string runId, ExpeditionOutcome outcome, string cause = "")
+            => Commit(ref profile, data =>
+        {
+            var run = data.run;
+            if (run == null || run.id != runId || !ValidGuild(data)) return false;
+            var result = new ExpeditionResult
+            {
+                runId = run.id, knightId = run.knightId, outcome = outcome,
+                learned = data.learned & ~run.startLearned, memories = data.memories & ~run.startMemories
+            };
+            switch (outcome)
+            {
+                case ExpeditionOutcome.Extract:
+                    if (run.phase != ExpeditionPhase.Decision || run.hp <= 0) return false;
+                    result.banked = run.cargo;
+                    result.xp = run.cleared * 2;
+                    data.secured = checked(data.secured + result.banked);
+                    break;
+                case ExpeditionOutcome.Death:
+                    if (run.phase == ExpeditionPhase.Legacy || run.phase == ExpeditionPhase.Decision) return false;
+                    data.founderFallen = true;
+                    data.deaths = checked(data.deaths + 1);
+                    data.lastDeath = result.cause = string.IsNullOrEmpty(cause) ? "Veymar" : cause;
+                    result.lost = run.cargo;
+                    result.xp = run.cleared;
+                    break;
+                case ExpeditionOutcome.Abandon:
+                    result.lost = run.cargo;
+                    if (run.phase == ExpeditionPhase.Legacy) result.learned = result.memories = 0;
+                    break;
+                default: return false;
+            }
+            data.founderXp = checked(data.founderXp + result.xp);
+            data.result = result;
+            data.run = null;
+            return true;
+        });
+
+        public bool TryAcknowledge(ref ExpeditionData profile, string runId) => Commit(ref profile, data =>
+        {
+            if (data.run != null || data.result.outcome == ExpeditionOutcome.None ||
+                data.result.runId != runId || data.result.acknowledged) return false;
+            data.result.acknowledged = true;
+            return true;
+        });
+
+        public bool TryRecover(ref ExpeditionData profile, string runId) => Commit(ref profile, data =>
+        {
+            if (data.run != null || !data.founderFallen || data.result.outcome != ExpeditionOutcome.Death ||
+                data.result.runId != runId || !data.result.acknowledged) return false;
+            data.founderFallen = false;
+            return true;
+        });
+    }
+}

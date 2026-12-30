@@ -16,6 +16,13 @@
 
 - All 11 Windows checks passed through shutdown in `Build/Guild-M0-QA/summary.json`, including both endings, the deliberate death, matched suspend/resume ID, pad, detours and soak. The West run measured 2.71 s from launch to pilot initialization, peak working set 1,140.6 MiB and gameplay p50/p95 of 8.33/8.38 ms. Seven concurrent workers, the 120 fps cap and captures limit performance conclusions. The separate Editor route passed with 130 impacts and no retry.
 
+### M1 founder and receipts
+
+- Schema 6 keeps a separate pre-migration copy on first write, validates the active founder and preserves old runs as legacy routes. Permanent learned moves still live on the one shared founder profile. Guild attempts pay 3 and 5 unsecured fragments. Per completed fight, extraction pays 2 founder XP and death pays 1. Abandonment pays nothing. Recovery costs zero. These are slice tuning values.
+- Editor 6000.7.0f1 passed `ExpeditionStore.SelfTest` and `CheckDraftMigration` on disposable slots, including v1–5, invalid and newer saves, pending choices, the crossing and altar, injected faults on either side of replacement, stale revision, duplicate payouts, continuation and a zero-wallet death. The ledger owns settlement. Later milestones connect the actual player to it.
+
+- The isolated `Build/GuildBaseline/Build/Guild-M1` Windows player passed West, Pad, Soak, Suspend and Resume through shutdown. The suspended ID, 130 HP and empty gauge matched on resume. Inspected the actual Orchard battle capture. Logs are in `Build/Guild-M1-QA`.
+
 ## Recommendation
 
 Build **one small Hollow Nave headquarters scene** and keep **one Heart combat scene**. Load Heart once per expedition. Stage consecutive encounters at its existing coordinates, keeping the same player, camera, health and build alive. Return to headquarters only after resolving the attempt. This makes a short extraction a complete success and lets the story progress across visits.
