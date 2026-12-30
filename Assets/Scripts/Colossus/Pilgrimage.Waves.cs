@@ -17,10 +17,18 @@ namespace CyberVeil.Colossus
         Vector3 ventMark;
         bool InWave=>response>=0;
         bool WaveWon(int zone)=>(run.waves&(1<<zone))!=0;
-        bool Sleeping(Foe e)=>WaitingForLesson(e)||IsGuardian(e)&&run!=null&&!WaveWon(e.room)&&
+        bool Sleeping(Foe e)=>GuildLesson||WaitingForLesson(e)||IsGuardian(e)&&run!=null&&!WaveWon(e.room)&&
             !(response==e.room&&volley==packCount&&announce<=0);
 
-        bool ActiveDefender(Foe e)=>InWave&&(e.room==Swarm||e.room==(response==4?6:response==3?7:response));
+        bool ActiveDefender(Foe e)=>InWave&&(GuildRun
+            ? !GuildLesson&&response==GuildZone&&(e.room==Swarm||LocalDefender(e))
+            : e.room==Swarm||e.room==(response==4?6:response==3?7:response));
+
+        // A named keeper grants growth only as the designated hunt target.
+        // Damage calls this on the lethal crossing, after hp reaches zero.
+        bool HarvestTarget(Foe e)=>GuildRun
+            ? ActiveDefender(e)&&(e.room==Swarm||EliteHunt)
+            : e.room==Swarm;
         Foe NearestDefender()
         {
             Foe nearest=null;
@@ -62,10 +70,11 @@ namespace CyberVeil.Colossus
         int NextResponse()
         {
             if(GuildRun){
-                int zone=run.depth-1;
-                if(WaveWon(zone))return -1;
+                int zone=GuildZone;
+                if(GuildLesson||WaveWon(zone))return -1;
                 if(zone==0)return pos.z>=-10&&pos.z<11&&Abs(pos.x)<12?0:-1;
-                return zone==1&&pos.x< -20&&pos.x> -44&&pos.z> -5&&pos.z<27?1:-1;
+                float x=zone==1?-pos.x:pos.x;
+                return x>20&&x<44&&pos.z> -5&&pos.z<27?zone:-1;
             }
             if(!WaveWon(0)&&Abs(pos.x)<12&&pos.z>=-10&&pos.z<11)return 0;
             if(pos.z>-4.7f&&pos.z<26.6f&&Abs(pos.x)>21&&Abs(pos.x)<43.8f){
@@ -112,10 +121,38 @@ namespace CyberVeil.Colossus
             return false;
         }
 
+        // Reserve the signature roles first so even the smallest pack
+        // delivers the threat shown at the portal. Extra slots add pressure.
+        int GuildRole(int slot,int phase)
+        {
+            if(EliteHunt)return slot switch{0=>Bat,1=>Slime,4=>Bearer,_=>1};
+            if(response==2)return slot switch{
+                0 or 1=>Bearer,4 or 5=>Bat,2=>phase%2==0?Slime:1,
+                3 when volley==1=>2,8=>Slime,_=>1
+            };
+            if(response==1)return slot switch{
+                0 or 1=>Slime,2=>volley==1?2:Bat,3=>phase%2==0?Slime:1,
+                4 when volley==2=>Bearer,8=>Bat,_=>1
+            };
+            if(volley==1)return slot switch{0 or 4=>Slime,1 when !run.initiation=>Bat,_=>1};
+            return slot switch{0=>Bat,1 or 5=>Slime,2 when !run.initiation=>Bearer,_=>1};
+        }
+
+        Vector3 GuildApproach(int i,int phase)
+        {
+            // The Lung advances behind paired shields with bolts from the
+            // next line. Orchard flanks leave the Crown's charge lane open.
+            int row=i/2;
+            float side=(i+phase)%2==0?1:-1;
+            float front=pos.z<=WaveCenter.z?1:-1;
+            if(response==2)return At(side*(row%2==0?3:7.5f),front*(4+2*row));
+            return At(side*(row%2==0?9:6),front*(2+2.6f*row));
+        }
+
         void QueueRank()
         {
             int next=volley+1;
-            int count=(response switch{0=>next==1?7:10,3=>10,4=>13,_=>next==packCount?8:11})
+            int count=GuildRun?GuildPackSize(next):(response switch{0=>next==1?7:10,3=>10,4=>13,_=>next==packCount?8:11})
                 +run.corruption+(run.route!=0&&response is 1 or 2?2:0);
             // An overlapping rank can still own dying rigs. Retry without spending
             // the ordinal, seed or interlude until the entire new rank fits.
@@ -130,19 +167,25 @@ namespace CyberVeil.Colossus
             openingCount=0;
             for(int i=0;i<count;i++){
                 int role=(i+phase)%9;
-                int kind=role switch{
-                    0=>4,1=>5,2=>6,3=>response==1?5:response==2?6:1,
-                    4=>response==4||response==3?4:5,5=>response==2?4:1,_=>1
-                };
-                // The outer pack sends a hammer across the front rank.
-                // It replaces one shield at the same life budget.
-                if(response>0&&volley!=packCount&&role==2&&i<9)kind=2;
-                if(response==0&&volley==1)kind=i==0||i==count-2?5:i==1&&!run.initiation?4:1;
-                if(response==0&&run.initiation&&kind==6)kind=1;
+                int kind;
+                if(GuildRun){
+                    int slot=response==2||response==0&&volley==1?i:(i+phase)%count;
+                    kind=GuildRole(slot,phase);
+                }else{
+                    kind=role switch{
+                        0=>4,1=>5,2=>6,3=>response==1?5:response==2?6:1,
+                        4=>response==4||response==3?4:5,5=>response==2?4:1,_=>1
+                    };
+                    // The outer pack sends a hammer across the front rank.
+                    if(response>0&&volley!=packCount&&role==2&&i<9)kind=2;
+                    if(response==0&&volley==1)kind=i==0||i==count-2?5:i==1&&!run.initiation?4:1;
+                    if(response==0&&run.initiation&&kind==6)kind=1;
+                }
                 var add=ReserveFor(kind);
                 if(add==null)continue;
                 float turn=spin+i*PI*2/count;
                 Vector3 local=response switch{
+                    1 or 2 when GuildRun=>GuildApproach(i,phase),
                     3=>At((i%2==0?1:-1)*(10+i%4),Sin(turn)*5),
                     4=>At(-4.4f+8.8f*(i%6)/5,volley==1&&i%4==0?-7:6+i/6),
                     0 when volley==1=>At(-8+16f*i/(count-1),2+Abs(i-count*.5f)*1.05f),
@@ -155,9 +198,11 @@ namespace CyberVeil.Colossus
                 if(response==0&&volley==1&&i%2==0)add.spawn+=.74f;
                 if(response>0&&kind==Bat)add.spawn+=.46f;
                 openingCount++;
+                if(GuildDriving)Expect(city.Walk(add.home)&&add.kind==kind,"guild approach and reserved role");
             }
+            if(GuildDriving)Expect(openingCount==count&&packCount==GuildRanks,"full forecast rank staged");
             music.Cue("windup");
-            if(testing)Debug.Log($"QA wave {response}/{volley} queued {openingCount} corruption {run.corruption}");
+            if(testing||GuildDriving)Debug.Log($"QA wave {response}/{volley} queued {openingCount} corruption {run.corruption}");
         }
 
         void SpawnRanks(float dt)
@@ -183,7 +228,7 @@ namespace CyberVeil.Colossus
                     var socket=e.home+up*.16f;
                     fx.Fissure(socket,e.kind==Bat?frost:new Color(.88f,.35f,.15f),e.spawn);
                     if(e.spawn<=0){
-                        e.Reset();e.rig.gameObject.SetActive(true);
+                        e.Reset(GuildRun?GuildStrength:1);e.rig.gameObject.SetActive(true);
                         e.rig.transform.forward=(pos-e.home).normalized;
                         e.stagger=.28f;
                         e.cooldown=(e.kind==Bearer?.44f:.72f)+Abs(e.home.x%4)*.14f;
@@ -212,6 +257,7 @@ namespace CyberVeil.Colossus
             if(ventLife<=0){
                 ventRest-=dt;
                 if(ventRest>0||guardianOwner!=null||shockOwner!=null||survivors<3)return;
+                if(GuildRun&&(!CanCommit()||!ClearLanding(1.45f)))return;
                 ventLife=1.45f;ventMark=pos;ventFlipped=false;
                 music.Cue("press");
             }
@@ -226,8 +272,8 @@ namespace CyberVeil.Colossus
             foreach(var e in swarm)
                 if(e.hp>0&&(e.p-ventMark).sqrMagnitude<radius*radius)
                     Damage(e,96,amber,(e.p-ventMark).normalized*6,Strike.Finish,true);
-            if(!ventFlipped&&(pos-ventMark).sqrMagnitude<14.44f)Wound(20,(pos-ventMark).normalized,"Furnace vent");
-            if(testing)Debug.Log("QA Lung vent reversed="+ventFlipped);
+            if(!ventFlipped&&(pos-ventMark).sqrMagnitude<14.44f)Wound(20,(pos-ventMark).normalized,"Furnace vent",hazard:true);
+            if(testing||GuildDriving)Debug.Log("QA Lung vent reversed="+ventFlipped);
         }
 
         void TickWaves(float dt)
@@ -240,7 +286,7 @@ namespace CyberVeil.Colossus
                 response=NextResponse();
                 if(!InWave)return;
                 volley=0;ventRest=3;ventLife=0;
-                packCount=response switch{0=>2,3=>1,4=>3,_=>run.route==0?2:3};
+                packCount=GuildRun?GuildRanks:response switch{0=>2,3=>1,4=>3,_=>run.route==0?2:3};
                 lastWaveKills=run.hiveKills;
                 QueueRank();
                 if(volley==0){response=-1;return;}
@@ -261,8 +307,9 @@ namespace CyberVeil.Colossus
             if(volley==packCount&&!RoomCleared(response==4?6:response==3?7:response))return;
             // Spend XP once per break. Reserve surplus for the next wave and
             // keep the final push to the Heart free of redundant drafts.
-            bool evolve=!offeredRank&&run.experience>=NextLevel&&GrowthLevel<18&&!(response==4&&volley==packCount);
-            if(GuildRun&&(evolve||volley==packCount)&&!QuietRank)return;
+            bool terminal=volley==packCount&&(response==4||GuildRun&&run.depth==2);
+            bool evolve=!terminal&&!offeredRank&&run.experience>=NextLevel&&GrowthLevel<18;
+            if(GuildRun&&!QuietRank)return;
             if(evolve){
                 offeredRank=true;
                 OfferEvolution();

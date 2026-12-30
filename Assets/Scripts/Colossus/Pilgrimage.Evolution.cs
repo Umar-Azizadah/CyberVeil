@@ -26,7 +26,8 @@ namespace CyberVeil.Colossus
                 return total;
             }
         }
-        int NextLevel=>7+GrowthLevel;
+        // A clean six-kill opening always earns its first choice, even without a shield bearer.
+        int NextLevel=>(GuildRun?6:7)+GrowthLevel;
         void ResetEvolution()
         {
             growthCount=growthIndex=streak=bestStreak=jumps=0;
@@ -152,6 +153,14 @@ namespace CyberVeil.Colossus
                 growthSlots[n-1]=growthSlots[slot];
                 growthSlots[slot]=i;
             }
+            // Teach the first link through a working pair, keeping the other two rolls seeded.
+            if(GuildRun&&GrowthLevel==0){
+                for(int i=0;i<n;i++){
+                    if(!Linked(growthSlots[i]))continue;
+                    (growthSlots[0],growthSlots[i])=(growthSlots[i],growthSlots[0]);
+                    break;
+                }
+            }
             growthCount=Min(3,n);
             growthIndex=0;
             music.Cue("secret");
@@ -242,11 +251,13 @@ namespace CyberVeil.Colossus
             if(!InWave&&aftermath<=0)return;
             float x=width-232;
             Box(x-14,24,216,59,Fade(ink,.86f));
-            Label(InWave?$"Wave   {volley} / {packCount}":"Cleared",x,46,120,20,paper,true);
-            bool last=response==4&&volley==packCount;
-            string status=!InWave?(run.hiveKills-lastWaveKills)+" slain":last?survivors+" left":GrowthLevel==0?"XP":"Lv. "+GrowthLevel;
+            Label(InWave?EliteHunt?"Elite hunt":$"Wave   {volley} / {packCount}":"Cleared",x,46,120,20,paper,true);
+            bool last=InWave&&volley==packCount&&(response==4||GuildRun&&run.depth==2);
+            int remaining=survivors;
+            if(last&&GuildRun)foreach(var e in foes)if(e.hp>0&&LocalDefender(e))remaining++;
+            string status=!InWave?(run.hiveKills-lastWaveKills)+" slain":last?remaining+" left":GrowthLevel==0?"XP":"Lv. "+GrowthLevel;
             Label(status,x+113,46,75,18,seaglass,false,TextAnchor.MiddleRight);
-            float progress=last?1-survivors/(float)Max(1,openingCount):run.experience/(float)NextLevel;
+            float progress=last?1-remaining/(float)Max(1,openingCount+(GuildRun?1:0)):run.experience/(float)NextLevel;
             Bar(x,68,188,4,InWave?progress:1,seaglass);
             if(chainClock>0&&streak>=3)Label(streak+"  chain",x,104,188,20,gold,false,TextAnchor.MiddleRight);
         }

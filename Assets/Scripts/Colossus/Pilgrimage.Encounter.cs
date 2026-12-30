@@ -5,6 +5,12 @@ namespace CyberVeil.Colossus
 {
     public sealed partial class Pilgrimage
     {
+        const float GuildStrength = 1.28f, HuntStrength = 1.6f;
+
+        // The hunt substitutes a single Crown and its summoned escorts for
+        // the Orchard packs. Keep the courier pair dormant for this variant.
+        bool LocalDefender(Foe e) => e.room == GuildZone && (!EliteHunt || e.id == "f5");
+
         // Keep the authored foe identities, including the indices used by the
         // sentry lesson and courier. Hidden actors must also leave combat queries.
         void StageEncounter(bool continuing)
@@ -36,12 +42,12 @@ namespace CyberVeil.Colossus
                 effects.Tick(2); // Expire old arena particles and the Blink dissolve.
             }
 
-            int room = run.depth - 1;
+            int room = GuildZone;
             foreach (var e in foes)
             {
-                bool local = e.room == room && !WaveWon(room) &&
+                bool local = LocalDefender(e) && !WaveWon(room) &&
                     System.Array.IndexOf(run.fallen, e.id) < 0;
-                if (local && continuing) e.Reset();
+                if (local) e.Reset(Initiation ? 1 : EliteHunt ? HuntStrength : GuildStrength);
                 if (!local)
                 {
                     e.hp = e.spawn = e.wind = 0;
@@ -55,9 +61,13 @@ namespace CyberVeil.Colossus
 
         // The first memory sits in the narrow approach. Keep the approach open
         // before the response, then use the same court as the original waves.
-        static Vector3 EncounterPoint(int depth, Vector3 p, bool approach)
+        static Vector3 EncounterPoint(int zone, Vector3 p, bool approach)
         {
-            if (depth == 2) return At(Clamp(p.x,-43.4f,-20.6f), Clamp(p.z,-4.35f,26.35f));
+            if (zone == 1 || zone == 2)
+            {
+                float x = zone == 1 ? -32 : 32;
+                return At(Clamp(p.x,x-11.4f,x+11.4f), Clamp(p.z,-4.35f,26.35f));
+            }
             if (approach && p.z < -14.57f) return At(Clamp(p.x,-4.5f,4.5f), Max(p.z,-34));
             return At(Clamp(p.x,-13.8f,13.8f), Clamp(p.z,approach ? -14.5f : -12.8f,12.8f));
         }
@@ -66,12 +76,12 @@ namespace CyberVeil.Colossus
         {
             if (!GuildRun) return;
             bool approach = !InWave && !WaveWon(0);
-            pos = EncounterPoint(run.depth, pos, approach);
+            pos = EncounterPoint(GuildZone, pos, approach);
             // Swarm units already use Confine. Keep named defenders on the same
             // walkable floor after knockback so they can pursue across the court.
             foreach (var e in foes)
-                if (e.hp > 0 && e.room == run.depth - 1)
-                    e.p = EncounterPoint(run.depth, e.p, approach);
+                if (e.hp > 0 && LocalDefender(e))
+                    e.p = EncounterPoint(GuildZone, e.p, approach);
         }
 
         // A break can retain a sleeping keeper. Extraction cannot. Read the live
@@ -94,28 +104,32 @@ namespace CyberVeil.Colossus
             }
         }
 
-        bool SafeClear => GuildRun && !InWave && WaveWon(run.depth - 1) &&
-                          RoomCleared(run.depth - 1) && QuietRank;
+        bool SafeClear => GuildRun && !InWave && WaveWon(GuildZone) &&
+                          RoomCleared(GuildZone) && QuietRank;
 
         // Entry-only probe. Restore all temporary values even on assertion
         // failure. No actors are reset, moved on screen, spawned or damaged.
         void CheckEncounterGuards()
         {
             foreach (var e in foes)
-                if (e.room != run.depth - 1)
+                if (!LocalDefender(e))
                     Expect(e.hp <= 0 && !e.rig.gameObject.activeSelf, "isolated " + e.id);
             Expect(!awakeBoss && !finished && !ward, "Heart remains dormant");
             foreach (var p in new[] { At(-100,-100), At(100,-100), At(-100,100), At(100,100) })
-                Expect(city.Walk(EncounterPoint(1,p,true)) && city.Walk(EncounterPoint(1,p,false)) &&
+                Expect(city.Walk(EncounterPoint(0,p,true)) && city.Walk(EncounterPoint(0,p,false)) &&
+                       city.Walk(EncounterPoint(1,p,false)) &&
                        city.Walk(EncounterPoint(2,p,false)), "arena boundary on walk surface");
-            Expect(Vector3.Distance(EncounterPoint(2,Cathedral.Seals[0],false), Cathedral.Seals[0]) < 7,
+            Expect(Vector3.Distance(EncounterPoint(1,Cathedral.Seals[0],false), Cathedral.Seals[0]) < 7,
                    "Phantom seal reachable");
+            Expect(Vector3.Distance(EncounterPoint(2,Cathedral.Seals[1],false), Cathedral.Seals[1]) < 7,
+                   "Gravity seal reachable");
 
             var saved = run;
             var life = foes.ConvertAll(e => e.hp);
             var spawns = swarm.ConvertAll(e => e.spawn);
             var keeper = foes[5];
             var prior = (pos, keeper.p, response, hp, ventLife, arcDelay, shockOwner);
+            var hazard = (ventFlipped, ventMark, guardianOwner, guardianTime, glassAttack, shattered, laneEnd);
             try
             {
                 foreach (var e in foes) e.hp = 0;
@@ -141,7 +155,11 @@ namespace CyberVeil.Colossus
                 keeper.hp = 1;
                 Expect(!SafeClear, "live keeper");
                 run.waves = 1;
-                Expect(QuietRank && !SafeClear, "sleeping keeper between ranks");
+                Expect(QuietRank && !SafeClear && GuildLesson, "sleeping keeper at the shrine");
+                pos = At(-32,24);
+                Expect(NextResponse() == -1 && !Available(keeper), "no combat during shrine lesson");
+                run.seals = 1;
+                Expect(QuietRank && !SafeClear && NextResponse() == 1, "sleeping keeper between ranks");
                 pos = At(0,0);
                 Expect(NextResponse() == -1, "no off-route response");
                 pos = At(-43,26);
@@ -151,6 +169,40 @@ namespace CyberVeil.Colossus
                 float distance = Vector3.Distance(keeper.p,pos);
                 Expect(distance > 30 && Pursuing(keeper,distance) && NearestDefender() == keeper && !QuietRank,
                        "far survivor pursues and blocks completion");
+                Expect(!HarvestTarget(keeper), "ordinary keeper excluded from harvest");
+                run.destination = GuildDestination.Hunt;
+                Expect(ActiveDefender(keeper) && HarvestTarget(keeper) && HarvestTarget(swarm[0]) &&
+                       !ActiveDefender(foes[3]) && !HarvestTarget(foes[4]) && !ActiveDefender(boss),
+                       "hunt targets only the Crown and its escorts");
+                Expect(GuildRanks == 1 && GuildPackSize(1) == 4 && GuildRole(0,0) == Bat &&
+                       GuildRole(1,0) == Slime, "hunt escort forecast");
+                run.destination = GuildDestination.Lung;
+                run.seals = 2;
+                response = -1;
+                Expect(!SafeClear && NextResponse() == -1, "Orchard cannot clear or start the Lung");
+                pos = At(32,-2);
+                Expect(NextResponse() == 2, "Lung response at the eastern entry");
+                response = 2;
+                Expect(ActiveDefender(foes[8]) && !ActiveDefender(keeper) && !HarvestTarget(foes[8]),
+                       "Lung defender isolation");
+                Expect(GuildRanks == 2 && GuildRole(0,0) == Bearer && GuildRole(4,0) == Bat,
+                       "Lung shield and ranged cover");
+                ventLife = 1;
+                Expect(!CanCommit(foes[8]), "vent reserves the keeper's attack lane");
+                ventMark = pos;
+                ventLife = .12f;
+                ventFlipped = false;
+                Expect(!VentThreat(.06f) && VentThreat(.02f), "vent counter timing");
+                AnswerVent(.02f);
+                Expect(ventFlipped && !VentThreat(0), "turn vent only once");
+                ventLife = 0;
+                guardianOwner = foes[8];
+                glassAttack = shattered = false;
+                laneEnd = pos;
+                guardianTime = .13f;
+                Expect(!GuardianThreat(.06f) && GuardianThreat(.02f), "piston counter timing");
+                AnswerGuardian(.02f);
+                Expect(shattered && !GuardianThreat(0), "break piston only once");
             }
             finally
             {
@@ -158,8 +210,9 @@ namespace CyberVeil.Colossus
                 for (int i=0;i<foes.Count;i++) foes[i].hp = life[i];
                 for (int i=0;i<swarm.Count;i++) swarm[i].spawn = spawns[i];
                 (pos, keeper.p, response, hp, ventLife, arcDelay, shockOwner) = prior;
+                (ventFlipped, ventMark, guardianOwner, guardianTime, glassAttack, shattered, laneEnd) = hazard;
             }
-            Debug.Log("QA PASS encounter bounds, far survivor, reserve exhaustion and clear guards");
+            Debug.Log("QA PASS encounter bounds, far survivor, reserve exhaustion, clear guards, hunt, vent and piston");
         }
     }
 }

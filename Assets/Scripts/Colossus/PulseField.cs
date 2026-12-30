@@ -31,13 +31,41 @@ namespace CyberVeil.Colossus
         // Limit the white contact flash to one target in a cluster.
         Vector3 glint,cutAim;
         float flashAge=1,flashSize,flashLife,flashAngle,hand;
-        public void Contact(Vector3 origin,float weight,float side,Vector3 aim){
+        float sparkAge=1, sparkWeight;
+        bool gilt;
+        public void Contact(Vector3 origin,float weight,float side,Vector3 aim,bool guildAxe,bool lethal){
             glint=origin;flashAge=0;cutAim=aim;hand=side;
             flashAngle=side==0?.84f:side*.36f;
             flashSize=.53f+.59f*weight;
             flashLife=.068f+.055f*weight;
+            sparkAge=guildAxe?0:1;
+            sparkWeight=weight;
+            gilt=lethal;
+        }
+        // One brief fan on the cutting side, two on a paired blow. Sample
+        // through hitstop without spending the gameplay random stream.
+        void AxeSparks(float dt,Vector3 right,Vector3 up){
+            const float life=.175f;
+            if(sparkAge>=life)return;
+            float t=sparkAge/life;
+            if(dt>0)sparkAge+=Time.unscaledDeltaTime;
+            var center=glint-camera.transform.forward*.43f;
+            var hot=gilt?new Color(3f,1.48f,.48f):ice;
+            int count=4+RoundToInt(sparkWeight*8);
+            for(int i=0;i<count;i++){
+                float side=hand!=0?hand:(i%2==0?1:-1);
+                float a=Repeat(i*.618f+.25f,1)*1.52f-.57f;
+                var ray=right*(Cos(a)*side)+up*Sin(a);
+                float speed=.59f+.41f*Repeat(i*.382f+.37f,1);
+                float reach=(.26f+t*(1.9f-t))*(.96f+sparkWeight)*speed;
+                var p=center+ray*reach-up*(t*t*.34f);
+                var width=(right*Sin(a)-up*(Cos(a)*side))*(.033f*(1-t));
+                var tail=ray*((.2f+.23f*sparkWeight)*speed*(1-t));
+                Quad(p-tail,p+width,p+tail*.28f,p-width,Color.Lerp(hot,orchid,t*t));
+            }
         }
         void Flash(float dt,Vector3 right,Vector3 up){
+            AxeSparks(dt,right,up);
             if(flashAge>=flashLife)return;
             float f=1-flashAge/flashLife;
             flashAge+=dt;
@@ -290,7 +318,7 @@ namespace CyberVeil.Colossus
         public void ResetRun(){
             sparks.Clear();
             cuts.Clear();
-            flashAge=blinkAge=phaseAge=wellAge=1;
+            sparkAge=flashAge=blinkAge=phaseAge=wellAge=1;
             draw=emberBudget=0;
             lastEdge[0]=lastEdge[1]=Vector3.zero;
             Clear();

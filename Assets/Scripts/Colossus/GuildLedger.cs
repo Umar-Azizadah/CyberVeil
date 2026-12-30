@@ -7,6 +7,7 @@ namespace CyberVeil.Colossus
     // Legacy stays zero so the Heart-only player and pre-guild runs retain their route.
     internal enum ExpeditionPhase { Legacy, Entry, Reward, Decision }
     internal enum ExpeditionOutcome { None, Extract, Death, Abandon }
+    internal enum GuildDestination { Orchard = 0, Lung = 1, Hunt = 2 }
 
     [Serializable]
     internal struct ExpeditionResult
@@ -65,13 +66,37 @@ namespace CyberVeil.Colossus
             run.blinkCD = run.phantomCD = run.gravityCD = run.surge = 0;
         }
 
-        // Depth identifies the fixed Nave -> Orchard route. Only credited objectives
-        // count, irrespective of interim kills, wave bits or suspended reward menus.
-        static int Haul(int cleared) => cleared switch { 0 => 0, 1 => 3, 2 => 8, _ => -1 };
+        static GuildDestination NextDestination(int seed, int previous)
+        {
+            if (previous < 0) return GuildDestination.Orchard;
+            // Pick one of the two other objectives without consuming the formation or draft RNG.
+            int offset = new System.Random(seed ^ 0x5b84e7).Next(1, 3);
+            return (GuildDestination)((previous + offset) % 3);
+        }
+
+        static int WingRoom(GuildDestination d) => d == GuildDestination.Lung ? 2 : 1;
+        internal static int WingReward(GuildDestination d) => d == GuildDestination.Hunt ? 6 : 5;
+
+        // The forecast and spawner must count the same reinforcements. Keepers are separate.
+        internal static int PackSize(int zone, bool hunt, int rank, int corruption)
+        {
+            if ((uint)zone > 2 || rank < 1 || rank > 2) return 0;
+            int pressure = corruption >= 3 ? 2 : corruption > 0 ? 1 : 0;
+            if (zone == 1 && hunt) return rank == 1 ? 4 + pressure : 0;
+            int count = zone == 0 ? (rank == 1 ? 6 : 8) : (rank == 1 ? 8 : 7);
+            return count + pressure;
+        }
+
+        // Only credited objectives count, irrespective of interim kills or suspended rewards.
+        static int Haul(ExpeditionRun run) => run.cleared switch
+        {
+            0 => 0, 1 => 3, 2 => 3 + WingReward(run.destination), _ => -1
+        };
 
         static bool ValidGuild(ExpeditionData data)
         {
             if (data.revision < 0 || data.secured < 0 || data.founderXp < 0 || data.seenIntros < 0) return false;
+            if (data.lastDestination < -1 || data.lastDestination > (int)GuildDestination.Hunt) return false;
             var result = data.result;
             var run = data.run;
             if (result.outcome != ExpeditionOutcome.None)
@@ -86,9 +111,12 @@ namespace CyberVeil.Colossus
             if (run.knightId != Founder || (uint)run.phase > (uint)ExpeditionPhase.Decision) return false;
             if (run.phase == ExpeditionPhase.Legacy) return run.depth == 0 && run.cleared == 0 && run.cargo == 0;
             bool decided = run.phase == ExpeditionPhase.Decision;
+            bool hunt = run.depth == 2 && run.destination == GuildDestination.Hunt;
             return run.depth >= 1 && run.depth <= 2 && run.cleared == (decided ? run.depth : run.depth - 1) &&
-                (uint)run.restRank <= 2 && (!run.evolving || run.restRank > 0 && run.phase == ExpeditionPhase.Reward && !run.pending) &&
-                run.cargo == Haul(run.cleared) && !(decided && run.pending) &&
+                (uint)run.destination <= (uint)GuildDestination.Hunt && (int)run.destination == data.lastDestination &&
+                run.checkpoint == (run.depth == 1 ? 0 : WingRoom(run.destination)) &&
+                (uint)run.restRank <= (hunt ? 1u : 2u) && (!run.evolving || run.restRank > 0 && run.phase == ExpeditionPhase.Reward && !run.pending) &&
+                run.cargo == Haul(run) && !(decided && run.pending) &&
                 (run.startLearned & ~data.learned) == 0 && (run.startMemories & ~data.memories) == 0 &&
                 run.blinkCD >= 0 && run.blinkCD <= .72f && run.phantomCD >= 0 && run.phantomCD <= 3.4f &&
                 run.gravityCD >= 0 && run.gravityCD <= 5 && run.surge >= 0 && run.surge <= 7;
@@ -117,7 +145,10 @@ namespace CyberVeil.Colossus
             }
         }
 
-        public bool TryDeploy(ref ExpeditionData profile, int seed, int vow) => Commit(ref profile, data =>
+        public bool TryDeploy(ref ExpeditionData profile, int seed, int vow, GuildDestination? force = null)
+            => Commit(ref profile, data => Deploy(data, seed, vow, force));
+
+        static bool Deploy(ExpeditionData data, int seed, int vow, GuildDestination? force = null)
         {
             if (data.run != null || data.founderFallen ||
                 (data.result.outcome != ExpeditionOutcome.None && !data.result.acknowledged) ||
@@ -125,41 +156,50 @@ namespace CyberVeil.Colossus
             int pack = (seed & int.MaxValue) % 3;
             if (pack == data.lastPack) pack = (pack + 1 + (seed & 1)) % 3;
             data.lastPack = pack;
+            var destination = force ?? NextDestination(seed, data.lastDestination);
+            data.lastDestination = (int)destination;
             data.run = new ExpeditionRun
             {
-                phase = ExpeditionPhase.Entry, depth = 1, seed = seed, pack = pack,
+                phase = ExpeditionPhase.Entry, depth = 1, seed = seed, pack = pack, destination = destination,
                 vow = vow, corruption = vow & 1, initiation = !data.inducted && vow == 0,
                 startLearned = data.learned, startMemories = data.memories
             };
             data.run.Plan();
             return true;
-        });
+        }
 
-        public bool TryClear(ref ExpeditionData profile, string runId, int ordinal) => Commit(ref profile, data =>
+        public bool TryClear(ref ExpeditionData profile, string runId, int ordinal)
+            => Commit(ref profile, data => Clear(data.run, runId, ordinal));
+
+        static bool Clear(ExpeditionRun run, string runId, int ordinal)
         {
-            var run = data.run;
             if (run == null || run.id != runId || run.depth != ordinal || run.cleared != ordinal - 1 ||
+                (run.waves & (1 << run.checkpoint)) == 0 ||
                 run.pending || run.evolving || (run.phase != ExpeditionPhase.Entry && run.phase != ExpeditionPhase.Reward)) return false;
             run.cleared = ordinal;
-            run.cargo = Haul(ordinal);
+            run.cargo = Haul(run);
             run.restRank = 0;
             run.phase = ExpeditionPhase.Decision;
             return true;
-        });
+        }
 
-        public bool TryContinue(ref ExpeditionData profile, string runId) => Commit(ref profile, data =>
+        public bool TryContinue(ref ExpeditionData profile, string runId)
+            => Commit(ref profile, data => Continue(data.run, runId));
+
+        static bool Continue(ExpeditionRun run, string runId)
         {
-            var run = data.run;
             if (run == null || run.id != runId || run.depth != 1 || run.phase != ExpeditionPhase.Decision) return false;
             run.depth = 2;
-            run.checkpoint = 1;
+            run.checkpoint = WingRoom(run.destination);
             run.fallen = Array.Empty<string>();
             run.phase = ExpeditionPhase.Entry;
             return true;
-        });
+        }
 
         public bool TryResolve(ref ExpeditionData profile, string runId, ExpeditionOutcome outcome, string cause = "")
-            => Commit(ref profile, data =>
+            => Commit(ref profile, data => Resolve(data, runId, outcome, cause));
+
+        static bool Resolve(ExpeditionData data, string runId, ExpeditionOutcome outcome, string cause = "")
         {
             var run = data.run;
             if (run == null || run.id != runId || !ValidGuild(data)) return false;
@@ -194,7 +234,7 @@ namespace CyberVeil.Colossus
             data.result = result;
             data.run = null;
             return true;
-        });
+        }
 
         public bool TryAcknowledge(ref ExpeditionData profile, string runId) => Commit(ref profile, data =>
         {

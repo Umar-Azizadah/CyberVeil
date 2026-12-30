@@ -52,12 +52,21 @@ namespace CyberVeil.Colossus
             return true;
         }
 
-        bool CanCommit(Foe foe)
+        // A furnace eruption spends one of the same attack slots. Reserve
+        // enough room for the guardian's long tell and any return stroke.
+        bool CanCommit(Foe foe=null)
         {
+            int budget=Initiation?1:InWave?(response==0?2:run.corruption>=2?4:3):2;
             int strikes=0;
+            if(GuildRun&&InWave){
+                budget=response>0&&!EliteHunt&&run.corruption>=2?3:2;
+                if(ventLife>0)strikes++;
+                if(foe!=null&&IsGuardian(foe)&&
+                    (ventLife>0||!ClearLanding(foe.room==2?PressWind:SetRoots+GlassWind)))return false;
+            }
             foreach(var e in foes){
                 if(e.hp<=0||e.wind<=0)continue;
-                if(++strikes>=(Initiation?1:InWave?(response==0?2:run.corruption>=2?4:3):2)||foe.kind==2&&e.kind==2)return false;
+                if(++strikes>=budget||foe?.kind==2&&e.kind==2)return false;
             }
             return true;
         }
@@ -209,7 +218,9 @@ namespace CyberVeil.Colossus
                 if(wounded.room==10||wounded.room<1||wounded.room==4||(repairs&(1<<wounded.room))!=0)continue;
                 if(!Available(wounded)||wounded.hp>=wounded.life||(wounded.p-pos).sqrMagnitude>100)continue;
                 foreach(var source in foes){
-                    if(IsGuardian(source)||!Available(source)||source==wounded||source==runner||source==courier||source.room!=wounded.room||source.hp<=0||source.wind>0)continue;
+                    // A hunt replaces the two resident allies with summoned escorts.
+                    bool ally=source.room==wounded.room||EliteHunt&&IsGuardian(wounded)&&source.room==Swarm;
+                    if(!ally||IsGuardian(source)||!Available(source)||source==wounded||source==runner||source==courier||source.wind>0)continue;
                     if((source.p-wounded.p).sqrMagnitude>22*22)continue;
                     repairs|=1<<wounded.room;
                     stitcher=source;recipient=wounded;repairTime=RepairDuration;
@@ -232,6 +243,7 @@ namespace CyberVeil.Colossus
 
         void TickImmunity(float dt)
         {
+            if(GuildLesson)return;
             if(bellMark!=null&&(bellMark.hp<=0||bellMark.fracture<=0))bellMark=null;
             // The second wing always readies a reinforcement. Drawing from the
             // cradle makes the first wing react too.

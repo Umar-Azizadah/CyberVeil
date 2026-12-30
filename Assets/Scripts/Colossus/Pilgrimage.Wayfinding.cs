@@ -19,8 +19,12 @@ namespace CyberVeil.Colossus
 
             if(GuildRun){
                 if(run.depth==1)FlowTo(zero,heartLight);
-                else if(!found[0])FlowTo(At(-32,18),orchardLight);
-                else if(city.Closed(0))FlowTo(Cathedral.Seals[0],orchardLight);
+                else {
+                    int index=WingZone-1;
+                    var glow=index==0?orchardLight:lungLight;
+                    if(!found[index])FlowTo(camps[WingZone],glow);
+                    else if(city.Closed(index))FlowTo(Cathedral.Seals[index],glow);
+                }
                 return;
             }
             float x=Abs(pos.x);

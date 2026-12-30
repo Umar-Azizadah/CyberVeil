@@ -75,6 +75,11 @@ namespace CyberVeil.Colossus
                 if(pairAwake&&!RoomCleared(0))return Key("Hold right click    Release on the gold flash","Hold RT    Release on the gold flash");
                 return "";
             }
+            if(GuildRun&&run.depth==2&&!InWave&&!engaged&&(GuildLesson||WaveWon(GuildZone)))return Task();
+            if(GuildRun&&InWave&&volley==1&&fighting<5&&ventLife<=0&&guardianOwner==null){
+                if(EliteHunt)return Key("Space    Blink through the Crown’s charge","A    Blink through the Crown’s charge");
+                if(GuildZone==2)return Key("Right click    Break shields with a heavy","RT    Break shields with a heavy");
+            }
             if(!run.initiation||awakeBoss||finished||arrival>0||pressure>=0||guardianOwner!=null||ventLife>0)return "";
             if(gauge>=100&&!spentSurge&&engaged)
                 return Key("X    Surge to heal and strike faster","B    Surge to heal and strike faster");
@@ -86,7 +91,6 @@ namespace CyberVeil.Colossus
                 foreach(var e in swarm)if(e.kind==Bearer&&e.hp>0)
                     return Key("Right click    Break shields with a heavy","RT    Break shields with a heavy");
             }
-            if(GuildRun&&run.depth==2&&!InWave&&!engaged&&WaveWon(1))return Task();
             if(!GuildRun&&!InWave&&!engaged&&notice<=0&&WaveWon(0)&&district==1&&run.route==0)
                 return Key("Tab    Locate the two shrines","View    Locate the two shrines");
             return "";

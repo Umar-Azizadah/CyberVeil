@@ -139,15 +139,21 @@ Recover a memory or use a shrine     E                     Y
 Phantom / Gravity when learned       Q / R                 LB / RB
 Veil Surge when full                 X                     B
 Map / pause                          Tab / Esc             View / Start
+Cycle camera shake while paused      F2                    RB
 Choose an upgrade                    A or D                LB or RB
 Take / awaken a relic                Enter / X             A / Y
 Return with fragments                Enter                 A
 Explore further                      X                     X
 
-At the first clear, return with 3 fragments or risk them in the Orchard
-for 5 more. Use Phantom near the blue seal after claiming the shrine.
-The Orchard ends this playtest route. Defeat costs unsecured fragments.
-Reconstruct the founder for free at the left chamber.
+Return with 3 fragments or risk them for 5 more in the Orchard or Red
+Lung. The first deployment leads to the Orchard. Later expeditions can
+also offer a Glass Crown hunt worth 6 more. Claim the shrine, then use
+Phantom at the blue seal or Gravity at the Lung seal to start the fight.
+Death costs unsecured fragments. Reconstruct for free at the left chamber.
+
+Awakening a relic darkens one circuit and increases pressure. Look for a
+matching evolution. Heavy hits break shields. Blink through a charge or
+an erupting vent, then slash. Camera shake cycles Full / Reduced / Off.
 
 SAVES
 Before playing, back up your existing Heart folder with the game closed.

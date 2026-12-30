@@ -7,11 +7,22 @@ namespace CyberVeil.Colossus
     public sealed partial class Pilgrimage
     {
         bool GuildDriving => GuildRun && GuildProbe.Driving;
-        internal string FightState => $"{page} depth={run.depth} {pos} hp={hp:F1} wave={response}/{volley} alive={survivors} hits={hitCount} kills={run.hiveKills}";
+        internal string FightState => $"{page} depth={run.depth} zone={GuildZone} hunt={EliteHunt} {pos} hp={hp:F1} wave={response}/{volley} alive={survivors} hits={hitCount} kills={run.hiveKills}";
         internal string Carry => $"{run.id} hp={hp:R} veil={gauge:R} growth={run.growth} xp={run.experience} relics={run.relics} awake={run.awakened} corruption={run.corruption} cargo={run.cargo} timers={Max(0,blinkCD):R},{Max(0,phantomCD):R},{Max(0,gravityCD):R},{Max(0,surge):R}";
         internal int Depth => run.depth;
         internal bool Confirming => confirmAbandon;
         internal int Hits => hitCount;
+        internal void PrimeStress()
+        {
+            // Only the disposable stress profile starts a draft at the third circuit.
+            if(!GuildDriving || !ExpeditionStore.GuildTesting || page!=Page.Draft || run.drafts!=0)return;
+            run.corruption=3;
+            profile.learned=3;
+        }
+        internal bool ImpactVisible => impactArc!=zero && impulseAge<impulseLength;
+        internal float ShakeScale => impactScale;
+        internal bool Dense => InWave && fighting>2.1f && survivors>=2;
+        internal bool AtShrine => GuildLesson && !found[WingZone-1];
         internal int RankNumber => InWave ? volley : 0;
 
         // Drive the same PlayerStep and Explore paths as player input. Derive the
@@ -22,13 +33,13 @@ namespace CyberVeil.Colossus
                 return default;
 
             if(GuildProbe.Idle) return default;
-            if(GuildProbe.FallAt==run.depth){
-                var victimGoal=run.depth==1?At(0,-8):At(-32,9);
+            if(GuildProbe.FallAt==run.depth && !GuildLesson){
+                var victimGoal=run.depth==1?At(0,-8):At(checkpoint.x,9);
                 return new Intent { walk=(victimGoal-pos).normalized, run=true };
             }
             bool nave = run.depth == 1;
             var cmd = new Intent { run = true };
-            Vector3 goal = nave ? At(0, 0) : At(-32, 11);
+            Vector3 goal = nave ? At(0, 0) : At(checkpoint.x,11);
             var foe = InWave ? NearestDefender() : Closest(10.5f);
             if (blinkCD <= 0 && InDanger(.03f))
             {
@@ -60,18 +71,23 @@ namespace CyberVeil.Colossus
                 goal = city.shrines[4].position;
                 cmd.use = true;
             }
-            else if (!nave && WaveWon(1) && RoomCleared(1))
+            else if (!nave && (GuildLesson || WaveWon(GuildZone) && RoomCleared(GuildZone)))
             {
-                if (!found[0])
+                int index = WingZone-1;
+                if (!found[index])
                 {
-                    goal = city.shrines[0].position;
+                    goal = city.shrines[index].position;
                     cmd.use = true;
                 }
-                else if (city.Closed(0))
+                else if (city.Closed(index))
                 {
                     // Approach from inside the court. The seal itself is beyond the arena bounds.
-                    goal = At(-32, 24);
-                    cmd.phantom = Distance(pos, Cathedral.Seals[0]) < 5.5f && phantomCD <= 0;
+                    goal = At(checkpoint.x,24);
+                    if (Distance(pos, Cathedral.Seals[index]) < 5.5f)
+                    {
+                        cmd.phantom = index==0 && phantomCD<=0;
+                        cmd.gravity = index==1 && gravityCD<=0;
+                    }
                 }
                 else return default;
             }

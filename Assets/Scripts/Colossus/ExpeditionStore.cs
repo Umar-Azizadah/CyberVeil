@@ -13,7 +13,7 @@ namespace CyberVeil.Colossus
         public bool inducted;
         public int learned, memories, endings, deaths, remembrances;
         public int discoveries, vowsWon, clears, lastBuild, lastSeed;
-        public int lastPack = -1;
+        public int lastPack = -1, lastDestination = -1;
         public string lastDeath = "";
         public int revision, secured, founderXp, seenIntros;
         public bool founderFallen;
@@ -27,6 +27,7 @@ namespace CyberVeil.Colossus
         public string id = Guid.NewGuid().ToString("N");
         public string knightId = ExpeditionStore.Founder;
         public ExpeditionPhase phase;
+        public GuildDestination destination;
         public int depth, cleared, cargo, startLearned, startMemories;
         public int restRank;
         public bool evolving;
@@ -57,12 +58,12 @@ namespace CyberVeil.Colossus
     // Profile rewards and the checkpoint that granted them always commit together.
     internal sealed partial class ExpeditionStore
     {
-        const int Schema = 6;
+        const int Schema = 7;
         const string Legacy = "CyberVeil.Heart.v1.";
         readonly string folder, path;
         string Backup => path + ".bak";
         string Temp => path + ".tmp";
-        string PreMigration => path + ".pre-v6";
+        string PreMigration(int schema) => path + (schema < 6 ? ".pre-v6" : ".pre-v7");
         Action<bool> writeProbe; // Fault injection in disposable QA slots only.
         public bool Blocked { get; private set; }
         public string Notice { get; private set; } = "";
@@ -139,6 +140,14 @@ namespace CyberVeil.Colossus
                 else if (envelope.schema==2 && data.run!=null) UpgradeRoute(data.run);
                 if(envelope.schema<5&&data.run!=null)CatchUp(data.run);
                 if (schema < 6) AdoptFounder(data);
+                if (schema < 7)
+                {
+                    // M4 offered only the Orchard. Keep active objectives, receipts and bank intact.
+                    bool deployed = data.run != null && data.run.phase != ExpeditionPhase.Legacy;
+                    data.lastDestination = deployed || data.result.outcome != ExpeditionOutcome.None
+                        ? (int)GuildDestination.Orchard : -1;
+                    if (deployed) data.run.destination = GuildDestination.Orchard;
+                }
                 return Valid(data) ? data : null;
             }
             catch (ArgumentException) { return null; }
@@ -232,7 +241,16 @@ namespace CyberVeil.Colossus
                     throw new IOException(Notice);
                 }
                 if (current.revision != data.revision) throw new IOException("Save changed. Reload to continue.");
-                if (schema < 6 && !File.Exists(PreMigration)) File.Copy(path, PreMigration);
+                if (schema < Schema)
+                {
+                    string backup = PreMigration(schema);
+                    // Preserve previous backups if an older profile has been restored into this slot.
+                    if (File.Exists(backup) && File.ReadAllText(backup) != File.ReadAllText(path))
+                        backup += "-" + Guid.NewGuid().ToString("N");
+                    if (!File.Exists(backup)) File.Copy(path, backup);
+                    if (Read(backup) == null || File.ReadAllText(backup) != File.ReadAllText(path))
+                        throw new InvalidDataException("Could not verify pre-upgrade backup.");
+                }
             }
             else if (data.revision != 0) throw new IOException("Save missing. Reload to continue.");
 

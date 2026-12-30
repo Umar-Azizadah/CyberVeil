@@ -8,7 +8,8 @@ namespace CyberVeil.Colossus
     {
         // Impulses are sampled in real time, including the few frames of hit stop.
         // A crowd takes one camera hit, irrespective of how many axes connect.
-        Vector3 impulse;
+        Vector3 impulse, impactArc;
+        float impactScale=1;
         float impulseAge=1, impulseLength, lensKick;
         float arrival;
         bool gateFired;
@@ -19,13 +20,38 @@ namespace CyberVeil.Colossus
         float pendingWeight;
         Vector3 pendingPoint, pendingAim;
         Strike pendingStrike;
-        bool pinAxes;
+        bool pinAxes, pendingLethal;
+        int pendingTargets, impactSamples;
+
+        void ClearGuildImpact()
+        {
+            impulse=impactArc=zero;
+            impulseAge=1;
+            impulseLength=lensKick=0;
+            pendingTargets=0;
+        }
 
         void Kick(Vector3 direction,float amount,float lift,float zoom,float length=.19f)
         {
             if(impulseAge<.055f && impulse.magnitude>amount) return;
             impulse=direction.normalized*amount+up*lift;
+            impactArc=zero;
             impulseAge=0;impulseLength=length;lensKick=zoom;
+        }
+
+        // A straight blow along the sightline barely moves the image. Drive the
+        // stroke across the view, then let it spring back on a narrower arc.
+        void GuildAxeKick(Vector3 aim,float hand,float weight,float zoom)
+        {
+            var view=eye.transform;
+            float across=hand!=0?hand:Clamp(-Dot(view.right,aim),-.72f,.72f);
+            var stroke=(view.right*across+view.up*(hand!=0?.26f:1)).normalized;
+            float size=Min(.25f,.067f+.158f*weight+(pendingLethal?.013f:0));
+            impulse=stroke*size;
+            impactArc=Cross(view.forward,impulse)*.38f;
+            impulseAge=0;
+            impulseLength=.136f+.082f*Clamp01(weight);
+            lensKick=zoom;
         }
 
         Vector3 CameraRecoil(float dt,ref float fov)
@@ -33,10 +59,23 @@ namespace CyberVeil.Colossus
             if(impulseAge>=impulseLength)return zero;
             // Always show the first displacement, even on a slow frame.
             float t=Clamp01(impulseAge/impulseLength);
+            float gain=GuildRun?Clamp01(impactScale):1;
+            fov+=lensKick*(1-t)*(1-t)*gain;
+            if(impactArc==zero){
+                impulseAge+=dt;
+                float response=Cos(t*PI*2.6f)*(1-t)*(1-t);
+                return impulse*response*gain;
+            }
+            // Sample in seconds so even 30 Hz sees the first reversal.
+            float phase=impulseAge*2*PI*8.5f;
+            var offset=(impulse*Cos(phase)+impactArc*Sin(phase))*(gain*(1-t)*(1-t));
             impulseAge+=dt;
-            float response=Cos(t*PI*2.6f)*(1-t)*(1-t);
-            fov+=lensKick*(1-t)*(1-t);
-            return impulse*response;
+            if(GuildDriving){
+                impactSamples++;
+                if(impulseAge>=impulseLength)
+                    Debug.Log($"CV RECOIL samples={impactSamples} elapsedMs={impulseAge*1000:F1} lastKick={offset.magnitude:F4}");
+            }
+            return offset;
         }
 
         // One authoritative contact for audio, shake and time. All enemies in the
@@ -62,8 +101,10 @@ namespace CyberVeil.Colossus
             if(pendingWeight==0)effects.Hit(city.Surface(point),lethal,heavy);
             fx.Spray(point,color,heavy?6:3,5+weight*3);
             weight+=(lethal?.08f:0)+(e.kind>1?.045f:0);
+            if(GuildDriving)pendingTargets++;
             if(weight<=pendingWeight)return;
             pendingWeight=weight;
+            pendingLethal=lethal;
             pendingAim=aim;
             pendingPoint=point;
             pendingStrike=strike;
@@ -81,12 +122,21 @@ namespace CyberVeil.Colossus
             float side=pendingStrike==Strike.Return?-1:1;
             Vector3 dir=light?Cross(up,aim)*side-aim*.28f:pull?knight.transform.forward:-aim;
             float lift=phase?.032f:pull?-.103f:light?.027f:.055f+.087f*w;
-            Kick(dir,.055f+.116f*w,lift,phase?2.6f:-.6f-2.55f*w,.131f+.108f*w);
+            float zoom=phase?2.6f:-.6f-2.55f*w;
+            bool guildAxe=GuildRun&&!awakeBoss&&!phase&&!pull;
+            if(guildAxe)GuildAxeKick(aim,light?side:0,w,zoom);
+            else Kick(dir,.055f+.116f*w,lift,zoom,.131f+.108f*w);
             float hold=Min(.094f,.019f+.071f*w)*(surge>0?.79f:1);
             stop.DoHitstop(hold,phase?.12f:.035f);
             if(testing)CheckImpact(pendingStrike,hold,w);
+            if(GuildDriving){
+                Debug.Log($"CV IMPACT {pendingStrike} targets={pendingTargets} lethal={pendingLethal} weight={w:F3} "+
+                          $"stopMs={hold*1000:F1} scale={impactScale:F1} kick={impulse.magnitude*impactScale:F3} "+
+                          $"lengthMs={impulseLength*1000:F1} frameMs={Time.unscaledDeltaTime*1000:F1}");
+                pendingTargets=impactSamples=0;
+            }
             music.Impact(Clamp01(w),light?side*.09f:0);
-            fx.Contact(pendingPoint,Clamp01(w),light?side:0,phase||pull?zero:aim);
+            fx.Contact(pendingPoint,Clamp01(w),light?side:0,phase||pull?zero:aim,guildAxe,pendingLethal);
         }
 
         // Gravity leaves a brief fault in a target. Phantom or a committed

@@ -185,6 +185,12 @@ namespace CyberVeil.Colossus
                     2=>"Guardians unleash aftershocks.",
                     _=>"Vesper recalls a guardian strike."
                 };
+                if(GuildRun)toll=level switch{
+                    0=>"One more foe per wave. A lamp fades.",
+                    1=>EliteHunt?"The Crown gains gold-thread repairs.":"Gold threads heal. More foes can strike.",
+                    2=>"Extra foes and guardian aftershocks.",
+                    _=>"The last circuit goes dark."
+                };
                 Label(toll,cx+22,508,302,17,blush);
             }
             string action=shownOffers.Length==0?"Pass":bound?"Back to new relics":"Take "+SigilName(id);
@@ -330,6 +336,10 @@ namespace CyberVeil.Colossus
             volume=GUI.HorizontalSlider(new Rect(x,536,295,22),volume,0,1);
             Label(Key("Look sensitivity","Sensitivity    ·    D-pad up / down"),x,585,296,18,gold);
             sensitivity=GUI.HorizontalSlider(new Rect(x,605,295,22),sensitivity,.35f,5);
+            if(GuildRun){
+                string level=impactScale>.5f?"Full":impactScale>0?"Reduced":"Off";
+                if(Button(Key("F2","RB")+"    Camera shake    /    "+level,x,661,295))CycleShake();
+            }
             Box(r-41,76,1,560,Fade(dim,.23f));
             Label("Relics",r,78,184,29,paper,true);
             if(run.vow>0)Label(VowName(run.vow),r+191,79,col-191,18,blush,false,TextAnchor.MiddleRight);
@@ -347,7 +357,7 @@ namespace CyberVeil.Colossus
                 Label("Win your first fight to earn a relic.",r,146,col,20,gold);
                 Label("Take it freely or risk corruption for extra power.",r,180,col,18,paper);
                 Label("Memories",r,284,col,24,paper,true);
-                Label("Follow the side paths to unlock more relics.",r,325,col,19,dim);
+                Label(GuildRun?"Recover the gold memory on your way in.":"Follow the side paths to unlock more relics.",r,325,col,19,dim);
                 Label("The cradle keeps your discoveries after death.",r,358,col,19,dim);
             }
             Box(r,505,col,1,Fade(dim,.25f));
@@ -358,7 +368,7 @@ namespace CyberVeil.Colossus
                 1=>"Waves grow. Red couriers enrage foes.",
                 2=>"Gold threads heal foes. Surge marks them.",
                 3=>"Ripostes echo. Guardians send aftershocks.",
-                _=>"Surge repeats a broken mark. Vesper recalls a wing."
+                _=>GuildRun?"Surge repeats a broken mark. All lamps are dark.":"Surge repeats a broken mark. Vesper recalls a wing."
             };
             Label(risk,r,582,col,19,run.corruption==0?dim:blush);
             if((run.outworks&4)!=0)Label("Perfect Blinks fracture nearby foes.",r,618,col,19,aqua);

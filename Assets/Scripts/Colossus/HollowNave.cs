@@ -28,6 +28,7 @@ namespace CyberVeil.Colossus
             lilac = new Color32(202,184,237,255), night = new Color32(12,7,26,235), blue = new Color32(141,214,255,255);
 
         internal string Panel => panel.ToString();
+        internal int FocusedFacility => focus;
         public bool Loading => travel && travel.Busy;
         public Vector3 Anchor(int id) => court.Anchor(id);
         bool Receipt => data.result.outcome != ExpeditionOutcome.None && !data.result.acknowledged;
@@ -108,7 +109,7 @@ namespace CyberVeil.Colossus
                     if (data.run == null)
                     {
                         int seed = ExpeditionStore.GuildTesting ? 5122 : System.Guid.NewGuid().GetHashCode() & int.MaxValue;
-                        if (!store.TryDeploy(ref data,seed,vow)) break;
+                        if (!store.TryDeploy(ref data,seed,vow,ExpeditionStore.GuildTesting ? GuildProbe.ForcedWing : null)) break;
                     }
                     else if (data.run.phase == ExpeditionPhase.Legacy && data.revision == 0)
                     {
@@ -299,7 +300,7 @@ namespace CyberVeil.Colossus
             {
                 case View.Portal:
                     title = run?.phase == ExpeditionPhase.Legacy ? "Previous pilgrimage" :
-                        run?.depth == 2 ? "Orchard of Glass" : "Nave assault";
+                        run?.depth == 2 ? Pilgrimage.DestinationName(run.destination) : "Nave assault";
                     body = run == null ? "CyberKnight    /    Twin axes    /    100 HP" :
                         $"CyberKnight    /    {CeilToInt(run.hp)} HP    /    {run.cargo} at risk";
                     detail = run == null ? "Survive the assault. Return to secure 3 fragments." : "Your last refuge and powers are intact.";

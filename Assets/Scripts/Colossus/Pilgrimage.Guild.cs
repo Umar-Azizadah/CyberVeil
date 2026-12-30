@@ -14,6 +14,24 @@ namespace CyberVeil.Colossus
         internal bool FirstStrike => swing >= 0 || blinkCD > 0;
         bool GuildRun => run != null && run.phase != ExpeditionPhase.Legacy;
 
+        int WingZone => run.destination == GuildDestination.Lung ? 2 : 1;
+        int GuildZone => GuildRun && run.depth == 2 ? WingZone : 0;
+        bool EliteHunt => GuildRun && run.depth == 2 && run.destination == GuildDestination.Hunt;
+        int GuildRanks => EliteHunt ? 1 : 2;
+        int GuildPackSize(int rank) => ExpeditionStore.PackSize(GuildZone,EliteHunt,rank,run.corruption);
+        int IntroFlag => 1 << (run.depth == 1 ? 1 : 2 + (int)run.destination);
+        // A migrated, partly cleared Orchard keeps its original post-combat shrine.
+        bool GuildLesson => GuildRun && run.depth == 2 && run.restRank == 0 && !WaveWon(GuildZone) &&
+                            (run.seals & (1 << (GuildZone-1))) == 0;
+        internal static string DestinationName(GuildDestination destination) => destination switch
+        {
+            GuildDestination.Lung => "The Red Lung",
+            GuildDestination.Hunt => "Hunt the Glass Crown",
+            _ => "Orchard of Glass"
+        };
+        string WingName => DestinationName(run.destination);
+        Color WingColor => WingZone == 2 ? purple : aqua;
+
         void EnterFromHome()
         {
             travel = gameObject.AddComponent<GuildTravel>();
@@ -25,19 +43,21 @@ namespace CyberVeil.Colossus
 
         void PrepareFight(bool continuing)
         {
+            ClearGuildImpact();
             StageEncounter(continuing);
             if (GuildDriving && run.depth == 1 && run.drafts == 0 && !run.pending) CheckEncounterGuards();
-            checkpointIndex = run.depth - 1;
+            checkpointIndex = GuildZone;
             checkpoint = camps[checkpointIndex];
             if (run.depth == 2)
             {
-                pos = WaveWon(1) ? checkpoint : At(-32,-2);
-                Say("The Orchard stirs. Break the response and claim Phantom.",4);
+                pos = GuildLesson && !found[WingZone-1] ? At(checkpoint.x,12) : checkpoint;
+                if (GuildLesson) Say("Break the seal to wake the defenders.",4);
             }
             pan = Vector3.zero;
-            yaw = readPitch = shake = 0;
+            readPitch = shake = 0;
+            yaw = run.depth == 2 && !GuildLesson && !WaveWon(GuildZone) ? 180 : 0;
             pitch = 14;
-            knight.transform.rotation = Quaternion.identity;
+            knight.transform.rotation = Quaternion.Euler(0,yaw,0);
             blinkCD = run.blinkCD;
             phantomCD = run.phantomCD;
             gravityCD = run.gravityCD;
@@ -47,11 +67,11 @@ namespace CyberVeil.Colossus
                 SetPage(Page.Decision);
                 return;
             }
-            if (run.restRank > 0 && !WaveWon(run.depth-1))
+            if (run.restRank > 0 && !WaveWon(GuildZone))
             {
                 // A saved lull owes the chosen evolution or the next wave, never a replay of the last rank.
-                response = run.depth-1;
-                packCount = 2;
+                response = GuildZone;
+                packCount = GuildRanks;
                 volley = run.restRank;
                 announce = 0;
                 fighting = 2;
@@ -67,7 +87,7 @@ namespace CyberVeil.Colossus
         void StartEntry()
         {
             arrivalTarget = page;
-            shotLength = (profile.seenIntros & (1 << run.depth)) == 0 ? 2.2f : .55f;
+            shotLength = (profile.seenIntros & IntroFlag) == 0 ? 2.2f : .55f;
             entryHeld = true;
             SetPage(Page.Arrival);
             music.Cue("windup");
@@ -86,7 +106,7 @@ namespace CyberVeil.Colossus
             }
             if (held || Keyboard.current?.spaceKey.isPressed == true) elapsed = shotLength;
             if (elapsed < shotLength || held) return;
-            int flag = 1 << run.depth;
+            int flag = IntroFlag;
             if ((profile.seenIntros & flag) == 0)
             {
                 profile.seenIntros |= flag;
@@ -99,22 +119,24 @@ namespace CyberVeil.Colossus
         {
             float t = 1 - Mathf.SmoothStep(0,1,elapsed/shotLength);
             var camera = eye.transform;
-            camera.position += new Vector3(3.1f,3.6f,-2.8f)*t;
+            float side = GuildZone == 2 ? -1 : 1;
+            camera.position += new Vector3(side*3.1f,3.6f,-2.8f)*t;
             camera.rotation = Quaternion.Slerp(camera.rotation,Quaternion.LookRotation(
-                city.Surface(pos)+Vector3.up*1.7f+Vector3.forward*3-camera.position),t);
+                city.Surface(pos)+Vector3.up*1.7f+knight.transform.forward*3-camera.position),t);
         }
 
         void DrawEntry()
         {
             Box(0,0,width,61,ink);
             Box(0,659,width,61,ink);
-            Center(run.depth == 1 ? "Nave assault" : "Orchard of Glass",31,27,gold,true);
+            Center(run.depth == 1 ? "Nave assault" : WingName,31,27,gold,true);
             Center(Key("Enter    Skip","A    Skip"),690,18,paper);
         }
 
         void ReturnHome()
         {
             if (Transferring) return;
+            ClearGuildImpact();
             stop.Release();
             locked = focus = null;
             Shader.SetGlobalInteger(contactCount,0);

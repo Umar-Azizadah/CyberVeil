@@ -78,6 +78,7 @@ namespace CyberVeil.Colossus
                     if(cancel)confirmAbandon=false;
                     else if(ok)FinishPause(true);
                 }else if(cancel||ok)ResumeGame();
+                else if(GuildRun&&(Input.GetKeyDown(KeyCode.F2)||gp?.rightShoulder.wasPressedThisFrame==true))CycleShake();
                 else if(Input.GetKeyDown(KeyCode.T)||gp!=null&&gp.buttonWest.wasPressedThisFrame)confirmAbandon=true;
                 else if((Input.GetKeyDown(KeyCode.S)||gp!=null&&gp.buttonNorth.wasPressedThisFrame)&&CanSuspend)FinishPause(false);
                 else if(gp!=null){
@@ -97,11 +98,16 @@ namespace CyberVeil.Colossus
                 else if(Input.GetKeyDown(KeyCode.X)||gp!=null&&gp.buttonEast.wasPressedThisFrame)End(false);
             }else if(page==Page.End&&elapsed>1&&ok)Restart();
         }
+        void CycleShake(){
+            impactScale=impactScale>.5f?.5f:impactScale>0?0:1;
+            ClearGuildImpact();
+        }
         void RememberSettings(){
             confirmAbandon=showControls=false;
             if(!testing&&!ExpeditionStore.GuildTesting){
                 PlayerPrefs.SetFloat(SaveKey+"volume",volume);
                 PlayerPrefs.SetFloat(SaveKey+"look",sensitivity);
+                if(GuildRun)PlayerPrefs.SetFloat(SaveKey+"shake",impactScale);
                 PlayerPrefs.Save();
             }
         }
@@ -258,10 +264,14 @@ namespace CyberVeil.Colossus
         }
         string Task(){
             if(Initiation)return foes[0].hp>0?"Follow the lamps into the Nave":"Defeat the two sentries";
-            if(InWave)return $"Break wave {volley} of {packCount}";
-            if(GuildRun)return run.depth==1?"Enter the Nave and break the response":
-                !WaveWon(1)?"Defeat the Glass Crown":!found[0]?"Take Phantom at the blue shrine":
-                city.Closed(0)?Key("Q    Split the blue seal","LB    Split the blue seal"):"Orchard cleared";
+            if(InWave)return EliteHunt?"Slay the Crown and its escort":$"Break wave {volley} of {packCount}";
+            if(GuildRun){
+                if(run.depth==1)return "Enter the Nave and break the response";
+                if(!found[WingZone-1])return WingZone==2?"Take Gravity at the Lung shrine":"Take Phantom at the blue shrine";
+                if(city.Closed(WingZone-1))return WingZone==2?Key("R    Break the Lung seal","RB    Break the Lung seal"):
+                    Key("Q    Split the blue seal","LB    Split the blue seal");
+                return WaveWon(GuildZone)?"Wing cleared":"Defeat the keepers";
+            }
             if(district>=7)return OuterObjective;
             if(InGarden)return gardenChoice==0?"Approach the wounded keeper":"Return to the nave";
             if(finished)return "Touch the heart";

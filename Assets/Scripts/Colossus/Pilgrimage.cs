@@ -51,6 +51,7 @@ namespace CyberVeil.Colossus
             if(testing)Application.runInBackground=true;
             if(testing&&!Application.isEditor){QualitySettings.vSyncCount=0;Application.targetFrameRate=120;}
             volume=testing?.35f:PlayerPrefs.GetFloat(SaveKey+"volume",.74f);
+            impactScale=testing||ExpeditionStore.GuildTesting?1:Clamp01(PlayerPrefs.GetFloat(SaveKey+"shake",1));
             sensitivity=testing?2.2f:PlayerPrefs.GetFloat(SaveKey+"look",2.2f);
             eye=new GameObject("Pilgrim camera",typeof(AudioListener)).AddComponent<Camera>();
             eye.tag="MainCamera";eye.nearClipPlane=.08f;eye.farClipPlane=315;eye.allowHDR=true;
@@ -258,7 +259,7 @@ namespace CyberVeil.Colossus
                 p.y=Max(city.Height(p.x,p.z)+.48f,p.y);
                 shake=MoveTowards(shake,0,dt*.82f);
                 var recoil=CameraRecoil(dt,ref fov);
-                eye.transform.position=p+Random.insideUnitSphere*(shake*.52f)+recoil;
+                eye.transform.position=p+Random.insideUnitSphere*(shake*.52f*(GuildRun?impactScale:1))+recoil;
                 if(arrival>0){
                     float cut=Clamp01(Min((1.62f-arrival)*3,arrival*2.5f));
                     var target=city.Surface(boss.p);
@@ -284,7 +285,7 @@ namespace CyberVeil.Colossus
             }
             for(int j=0;j<5;j++){
                 if(found[j])continue;
-                if(GuildRun&&(run.depth==1?j!=4||InWave||engaged:j!=0))continue;
+                if(GuildRun&&(run.depth==1?j!=4||InWave||engaged:j!=WingZone-1))continue;
                 var p=city.shrines[j].position;
                 p.y=0;
                 if(Distance(pos,p)>13)continue;
@@ -292,8 +293,8 @@ namespace CyberVeil.Colossus
                 fx.Ring(p+up*.14f,1.6f+.12f*Sin(clock*3),.05f,c);
                 if(Random.value<.46f)fx.Spray(p+up*1.45f,c,1,2);
                 if(Distance(pos,p)>3.4f)continue;
-                bool guard=j<2&&!WaveWon(j+1);
-                foreach(var e in foes)if(e.hp>0&&e.room==j+1&&j<2)guard=true;
+                bool guard=j<2&&!GuildLesson&&!WaveWon(j+1);
+                foreach(var e in foes)if(e.hp>0&&e.room==j+1&&j<2&&!GuildLesson)guard=true;
                 hint=guard?"Defeat the keepers":Interact(j==0?"Take Phantom":j==1?"Take Gravity":"Recover a memory");
                 if(!guard&&input.use){
                     found[j]=true;city.shrines[j].gameObject.SetActive(false);
@@ -350,7 +351,17 @@ namespace CyberVeil.Colossus
             city.Open(i);music.Cue("slam");shake=.23f;
             var p=Cathedral.Seals[i];fx.Spray(p+up*3,i==0?frost:amber,120,13);
             if(i<2){
+                bool wake=GuildLesson;
                 Camp(checkpointIndex);
+                if(wake){
+                    StageEncounter(false);
+                    // The seal faces away from the arena. Show the response before attacks begin.
+                    yaw=180;pan=zero;
+                    knight.transform.rotation=Quaternion.Euler(0,180,0);
+                    Say(EliteHunt?"The Glass Crown answers. Blink through its charge.":
+                        i==1?"Blink as the vent erupts to turn it against the pack.":"Watch the flanks. Blink through the charge.",4);
+                }
+                if(GuildRun)return;
                 if(i==1)Say("The press is seizing. A perfect Blink can free it.",3.4f);
                 else if(found[1])Say("Gravity fractures a target. Strike the violet mark with Phantom or a heavy.",6);
             }

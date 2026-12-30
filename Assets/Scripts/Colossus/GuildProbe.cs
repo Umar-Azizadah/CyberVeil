@@ -59,6 +59,7 @@ namespace CyberVeil.Colossus
         void OnDestroy()
         {
             Driving = Fresh = false;
+            ForcedWing = null;
             Application.logMessageReceived -= Observe;
             if (Application.isEditor) Application.runInBackground = background;
             GuildTravel.FailNext = false;
@@ -77,7 +78,7 @@ namespace CyberVeil.Colossus
         void Step(string label)
         {
             step = label;
-            deadline = Time.realtimeSinceStartup + 65;
+            deadline = Time.realtimeSinceStartup + (Driving ? 185 : 65);
             Debug.Log("CV TRAVEL " + label);
         }
 

@@ -10,6 +10,7 @@ namespace CyberVeil.Colossus
     // the same QA slot must continue exclusively from the bytes on disk.
     internal sealed partial class GuildProbe
     {
+        internal static GuildDestination? ForcedWing { get; private set; }
         internal static bool Driving { get; private set; }
         internal static bool Fresh { get; private set; }
         internal static bool Idle { get; private set; }
@@ -43,8 +44,9 @@ namespace CyberVeil.Colossus
             var r = after.result;
             bool loss = mode=="Death1" || mode=="Death2" || mode=="Fall";
             bool quit = mode=="Abandon" || mode=="Suspend";
-            int gain = loss||quit ? 0 : mode=="Short" || mode=="Result" ? 3 : 8;
-            int xp = mode=="Death2" ? 1 : gain==8 ? 4 : gain==3 ? 2 : 0;
+            int gain = loss||quit ? 0 : mode=="Short" || mode=="Result" ? 3 :
+                3+ExpeditionStore.WingReward((GuildDestination)after.lastDestination);
+            int xp = mode=="Death2" ? 1 : gain>3 ? 4 : gain==3 ? 2 : 0;
             Check(after.run==null && r.runId==id && !r.acknowledged && r.knightId==ExpeditionStore.Founder &&
                 r.banked==gain && r.lost==(mode=="Death2"?3:0) && r.xp==xp &&
                 after.secured==before.secured+gain && after.founderXp==before.founderXp+xp &&
@@ -60,6 +62,18 @@ namespace CyberVeil.Colossus
         {
             pad = InputSystem.AddDevice<Gamepad>();
             Driving = true;
+            if(!Application.isEditor)
+            {
+                QualitySettings.vSyncCount=0;
+                Application.targetFrameRate=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-cvThirty")>=0?30:120;
+            }
+            ForcedWing=route switch
+            {
+                "Lung" or "LungDraft" or "Stress" or "LungRank"=>GuildDestination.Lung,
+                "Hunt"=>GuildDestination.Hunt,
+                "Mixed"=>null,
+                _=>GuildDestination.Orchard
+            };
             var initial = Read();
             Fresh = initial.run==null;
             int cycles=0, reviews=0;
@@ -67,11 +81,18 @@ namespace CyberVeil.Colossus
             float next = Time.unscaledTime + .65f;
             bool held=false, visited=false, settled=false, suspended=false;
             string state="", carry="", id="";
-            float report=0;
+            float report=0, activeTime=0, menus=0, trip=0;
+            int sampledDepth=0, shakeStep=0, denseRank=0, recentHits=0;
+            bool stress=route=="Stress";
             bool captured=false;
             while(true)
             {
                 yield return null;
+                if(visited&&!settled)
+                {
+                    if(state=="Run"){activeTime+=Time.unscaledDeltaTime;trip+=Time.unscaledDeltaTime;}
+                    else menus+=Time.unscaledDeltaTime;
+                }
                 if(held){ Release(); held=false; continue; }
                 if(Time.unscaledTime<next)continue;
                 string mode=Scenario(route,cycles);
@@ -95,6 +116,8 @@ namespace CyberVeil.Colossus
                         if(visited && !settled)
                         {
                             VerifyReceipt(initial,home,mode,id);
+                            Debug.Log($"CV PACE tripSeconds={trip:F2} otherSeconds={menus:F2}");
+                            activeTime=trip=menus=sampledDepth=0;
                             settled=true;
                             if(!Idle)Capture("Result"+mode);
                             if(mode=="Result"||mode=="Fall")break;
@@ -139,6 +162,9 @@ namespace CyberVeil.Colossus
                         carry="";
                         visited=settled=suspended=false;
                     }
+                    // A real mouse hovering over the Editor game view may have moved focus.
+                    if(state=="None" && input==GamepadButton.South && hq.FocusedFacility!=(home.founderFallen?2:0))
+                        input=GamepadButton.DpadRight;
                     Button(input);
                     held=true;
                     next=Time.unscaledTime+(Idle?.15f:.34f);
@@ -154,6 +180,12 @@ namespace CyberVeil.Colossus
                         (!Fresh||active.id!=initial.result.runId),"wrong deployed knight or reused ID");
                     visited=true;
                     id=active.id;
+                }
+                if(sampledDepth!=fight.Depth)
+                {
+                    sampledDepth=fight.Depth;
+                    denseRank=0;
+                    activeTime=0;
                 }
                 if(state!=fight.GuildPage)
                 {
@@ -176,42 +208,62 @@ namespace CyberVeil.Colossus
                         Debug.Log("CV LOOP "+fight.FightState);
                         report=Time.unscaledTime+5;
                     }
-                    if(!captured && fight.RankNumber>0 && fight.Hits>0)
+                    if(stress&&shakeStep==0&&fight.Depth==1){Button(GamepadButton.Start);held=true;continue;}
+                    if(fight.Depth==2 && fight.RankNumber>0 && fight.Hits>recentHits && fight.ImpactVisible && !captured)
                     {
-                        Capture("Fight"+fight.Depth);
+                        Capture("Contact"+route+"-"+fight.RankNumber);
                         captured=true;
+                    }
+                    recentHits=fight.Hits;
+                    if(!captured && fight.AtShrine){ Capture("Shrine"+route);captured=true; }
+                    if(fight.Dense && fight.RankNumber>denseRank)
+                    {
+                        denseRank=fight.RankNumber;
+                        captured=false;
+                        Capture("Fight"+fight.Depth+"-"+denseRank);
                     }
                     if(!Idle)continue;
                     input=GamepadButton.Start;
                 }
                 else if(state=="Pause")
                 {
-                    input=mode=="Suspend"?GamepadButton.North:fight.Confirming?GamepadButton.South:GamepadButton.West;
+                    if(stress)
+                    {
+                        Check(fight.ShakeScale==(shakeStep==1?.5f:shakeStep==2?0:1),"shake setting "+shakeStep);
+                        if(shakeStep==1)Capture("Reduced");
+                        input=shakeStep++<3?GamepadButton.RightShoulder:GamepadButton.South;
+                    }
+                    else input=mode=="Suspend"?GamepadButton.North:fight.Confirming?GamepadButton.South:GamepadButton.West;
                 }
                 else if(state=="Draft")
                 {
                     var saved=Read();
                     Check(saved.run.pending && saved.run.phase==ExpeditionPhase.Reward,"draft was not saved");
                     if(!initial.inducted && Fresh && fight.Depth==1)Check(fight.Hits>0,"draft before first exchange");
-                    if(mode=="Draft")break;
-                    input=GamepadButton.North;
+                    if(mode=="Draft"||mode=="LungDraft"&&fight.Depth==2)break;
+                    if(stress && fight.Depth==1)fight.PrimeStress();
+                    input=saved.run.corruption==4?GamepadButton.South:GamepadButton.North;
                 }
                 else if(state=="Evolve")
                 {
                     var saved=Read();
                     Check(saved.run.evolving && saved.run.phase==ExpeditionPhase.Reward,"evolution was not saved");
-                    if(mode=="Evolve")break;
+                    if(fight.Depth==1&&saved.run.restRank==1)Capture("Growth");
+                    if(mode=="Evolve"||mode=="LungRank"&&fight.Depth==2)break;
                 }
                 else if(state=="Decision")
                 {
                     var saved=Read();
-                    Check(saved.run.phase==ExpeditionPhase.Decision && saved.run.cargo==(fight.Depth==1?3:8) &&
+                    Check(saved.run.phase==ExpeditionPhase.Decision && saved.run.cargo==(fight.Depth==1?3:3+ExpeditionStore.WingReward(saved.run.destination)) &&
                         saved.secured==initial.secured,"invalid decision");
+                    Debug.Log($"CV PACE depth={fight.Depth} next={saved.run.destination} activeSeconds={activeTime:F2}");
                     Debug.Log("CV LOOP decision "+fight.Carry);
                     Capture("Decision"+fight.Depth);
                     if(fight.Depth==2)
                     {
-                        Check((saved.learned&1)==1 && (saved.run.seals&1)==1,"Phantom missing");
+                        int bit=saved.run.destination==GuildDestination.Lung?2:1;
+                        Check((saved.learned&bit)!=0 && (saved.run.seals&bit)!=0,"wing power or seal missing");
+                        if(stress)Check(saved.run.corruption==4&&shakeStep==4,"full corruption or shake controls");
                         if(mode=="Both")break;
                     }
                     else

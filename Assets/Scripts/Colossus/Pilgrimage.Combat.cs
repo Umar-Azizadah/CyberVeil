@@ -24,7 +24,12 @@ namespace CyberVeil.Colossus
             public float flank,evade,reversal,offCamera;
             public Transform mantle;
             public float frenzy;
-            public void Reset(){
+            float baseLife;
+            public void Reset(float strength=1){
+                // A pooled rig can return in both ranks and both regions.
+                // Always start from the authored value, including legacy resets.
+                if(baseLife==0)baseLife=life;
+                life=strength==1?baseLife:Round(baseLife*strength);
                 rig.transform.position=p=home;
                 lunging=catching=false;
                 expression.Reset();
@@ -292,6 +297,7 @@ namespace CyberVeil.Colossus
         }
         void Feed(float value){if(surge<=0)gauge=Min(100,gauge+value*(gardenChoice==2?1.5f:1));}
         void Damage(Foe e,float amount,Color color,Vector3 impulse,Strike strike,bool secondary=false){
+            if(GuildRun&&!Available(e))return;
             bool pierces=!secondary&&tempered&&(strike==Strike.Charge||strike==Strike.Riposte);
             if(!pierces&&IsGuardian(e))amount*=GuardianProtection(e);
             // A golem catches a greedy light cut with its returning arm.
@@ -315,9 +321,10 @@ namespace CyberVeil.Colossus
             if(!braced&&e.kind!=3&&!IsGuardian(e)){
                 e.push=impulse;
                 // A launched biter keeps its momentum through a glancing cut.
-                // Catch it during the windup, or stop it with a heavy.
+                // In guild waves the final headbutt drive also carries through
+                // a light chain. Break it with a heavy or Blink into a riposte.
                 bool launched=e.kind==1&&e.wind>0&&e.wind<=e.duration*.32f&&
-                    e.cut is Cut.Pounce or Cut.Thorn;
+                    (e.cut is Cut.Pounce or Cut.Thorn||GuildRun&&InWave&&e.cut==Cut.Butt);
                 bool interrupt=e.kind==1&&(!launched||crush&&!secondary)||
                     crush&&e.wind>e.duration*.35f&&!(secondary&&e.room==Swarm);
                 if(crush&&!secondary){e.reversal=0;e.evade=0;}
@@ -325,7 +332,7 @@ namespace CyberVeil.Colossus
                 if(e.wind<=0)e.stagger=crush?.36f:e.kind==1?.21f:.065f;
             }
             if(e.hp>0)return;
-            if(e.room==10)Harvest(e,!secondary);
+            if(HarvestTarget(e))Harvest(e,!secondary);
             if(e==guardianOwner)ClearGuardianAttack();
             if(e.mantle)e.mantle.gameObject.SetActive(false);
             if(e==shockOwner)shockOwner=null;
@@ -348,8 +355,11 @@ namespace CyberVeil.Colossus
                 e.angry?"Paired strike":"Vesper’s hammer":e.kind==2?"Hammer blow":"Headbutt";
             Wound(e==boss?e.angry?32:26:e.kind==2?23:e.frenzy>0?22:Initiation&&e.room==0?9:15,(pos-e.p).normalized,attack);
         }
-        void Wound(float amount,Vector3 direction,string attack="Lung press"){
+        void Wound(float amount,Vector3 direction,string attack="Lung press",bool hazard=false){
             if(invincible>0||hp<=0)return;
+            // Only committed expedition enemies hit harder. Leave lessons,
+            // the furnace and every Heart encounter at the original damage.
+            if(GuildRun&&InWave&&!hazard)amount=Round(amount*(EliteHunt?1.15f:1.12f));
             hp-=amount;
             if(testing)Debug.Log($"QA wound {attack} {amount} life={hp}");
             invincible=.77f;hurt=.36f;shake=.23f;music.Cue("hurt");fx.Spray(pos+up,fire);

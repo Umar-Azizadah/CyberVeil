@@ -70,7 +70,7 @@ namespace CyberVeil.Colossus
             run.seals=0;
             for(int i=0;i<4;i++)if(!city.Closed(i))run.seals|=1<<i;
             var dead=new List<string>();
-            foreach(var e in foes)if(e.room!=5&&e.room!=7&&e.room!=10&&e.hp<=0&&(!GuildRun||e.room==run.depth-1))dead.Add(e.id);
+            foreach(var e in foes)if(e.room!=5&&e.room!=7&&e.room!=10&&e.hp<=0&&(!GuildRun||e.room==GuildZone))dead.Add(e.id);
             run.fallen=dead.ToArray();
             run.courierCalls=calls;
             run.repairs=repairs;

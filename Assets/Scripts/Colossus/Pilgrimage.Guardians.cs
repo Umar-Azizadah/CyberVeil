@@ -137,7 +137,7 @@ namespace CyberVeil.Colossus
                 "Glass Crown   /   Bait the charge into crystal.":
                 "Costal Guard   /   Strike behind the shield.",3.5f);
             music.Cue(glass?"windup":"press");
-            if(testing)Debug.Log($"QA guardian {(glass?"lane":"press")} {e.id}");
+            if(testing||GuildDriving)Debug.Log($"QA guardian {(glass?"lane":"press")} {e.id}");
         }
 
         void TickGuardianAttack(float dt)
@@ -247,9 +247,9 @@ namespace CyberVeil.Colossus
 
         void FinishGuardianAttack(Foe e,Vector3 at)
         {
-            // Below half life the unbroken mechanism gets one return stroke.
-            // It is aimed once, fully telegraphed and never overlaps a shock.
-            if(IsGuardian(e)&&!followThrough&&!shattered&&e.hp<e.life*.5f&&hp>0&&
+            // The hunted Crown can make its existing return stroke from full life.
+            // Breaking the first charge always cancels this second pass.
+            if(IsGuardian(e)&&!followThrough&&!shattered&&(EliteHunt||e.hp<e.life*.5f)&&hp>0&&
                (pos-e.p).sqrMagnitude<12*12){
                 followThrough=true;
                 FoeCommit(e);
@@ -261,7 +261,7 @@ namespace CyberVeil.Colossus
                 guardianTime=glassAttack?GlassWind:PressWind;
                 fx.Wave(at+up*.13f,2.15f,fire,.27f,.19f);
                 music.Cue(glassAttack?"charge":"press");
-                if(testing)Debug.Log("QA guardian return stroke "+e.id);
+                if(testing||GuildDriving)Debug.Log("QA guardian return stroke "+e.id);
                 return;
             }
             if(shattered){
@@ -304,7 +304,7 @@ namespace CyberVeil.Colossus
                 return;
             }
             shattered=true;
-            if(testing)Debug.Log("QA guardian reversal "+guardianOwner.id);
+            if(testing||GuildDriving)Debug.Log("QA guardian reversal "+guardianOwner.id);
         }
 
         void ScheduleGuardianShock(Foe source,Vector3 point)

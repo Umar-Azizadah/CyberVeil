@@ -1,6 +1,6 @@
 """Run the real two-scene Windows player on isolated, disposable profiles.
 
-python Tools/Colossus/check_guild.py --exe Build/CyberVeil-M4-Review/CyberVeil/CyberVeil.exe --out Build/M4-Check
+python Tools/Colossus/check_guild.py --exe Build/CyberVeil-M5-Review/CyberVeil/CyberVeil.exe --out Build/M5-Check
 """
 import argparse
 from concurrent.futures import ThreadPoolExecutor
@@ -17,6 +17,11 @@ from check_heart import FAULT
 # Each sequence uses one profile. Each step launches a separate player.
 ROUTES = {
     "cycles": ["Mixed"],
+    "lung": ["LungDraft", "LungRank", "Lung"],
+    "hunt": ["Hunt"],
+    "stress": ["Stress"],
+    "thirty": ["Lung"],
+    "normal": ["Lung"],
     "continuation": ["Draft", "Evolve", "Decision", "Entry", "Full"],
     "bank": ["Result", "Review", "Review", "Short"],
     "founder": ["Fall", "Chamber", "Recover", "Abandon"],
@@ -44,9 +49,12 @@ def run_case(name, exe, out):
     for index, step in enumerate(ROUTES[name]):
         log = out / f"{name}-{index}-{step}.log"
         args = [str(exe), "-batchmode", "-screen-fullscreen", "0", "-screen-width",
-                str({"travel": 960, "bank": 1152, "founder": 1080, "cycles": 1280}.get(name, 1200)),
+                str({"travel": 960, "bank": 1152, "founder": 1080, "cycles": 1280, "lung": 1300,
+                     "hunt": 1360, "stress": 1440, "thirty": 1260, "normal": 1320}.get(name, 1200)),
                 "-screen-height", "720", "-cvGuildTest", "-cvGuildSlot", slot, "-logFile", str(log)]
         args.extend(["-cvGuildTravel"] if step == "Travel" else ["-cvGuildLoop", step])
+        if name == "thirty":
+            args.append("-cvThirty")
         start = time.monotonic()
         print(name, step, flush=True)
         try:
@@ -65,6 +73,20 @@ def run_case(name, exe, out):
                 raise ValueError("wrong verdict")
             if step == "Mixed":
                 result["inventory"] = validate_cycles(text)
+            if step in ("Lung", "Hunt", "Stress") and name != "lung":
+                result["pace"] = re.findall(r"^CV PACE (.+)$", text, re.M)
+                contacts = re.findall(r"^CV IMPACT (\w+) .* kick=([\d.]+) .* frameMs=([\d.]+)", text, re.M)
+                result["contacts"] = sorted({c[0] for c in contacts})
+                if not contacts or len(result["pace"]) != 3 or not re.search(r"CV RECOIL samples=[1-9]", text):
+                    raise ValueError("missing combat, recovery or pacing samples")
+                result["peak_kick_m"] = max(float(c[1]) for c in contacts)
+                result["median_frame_ms"] = sorted(float(c[2]) for c in contacts)[len(contacts)//2]
+                if result["peak_kick_m"] > 0.25 or "CV PACE depth=2" not in text:
+                    raise ValueError("invalid recoil or missing wing")
+                if step == "Hunt" and ("hunt=True" not in text or "earned=9" not in text):
+                    raise ValueError("hunt target or reward")
+                if step != "Hunt" and ("zone=2" not in text or "earned=8" not in text):
+                    raise ValueError("Lung target or reward")
             if name == "continuation":
                 for line in text.splitlines():
                     if line.startswith(("CV LOOP decision ", "CV LOOP carry ")) and "cargo=3 " in line:
