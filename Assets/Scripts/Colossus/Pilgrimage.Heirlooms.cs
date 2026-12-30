@@ -16,7 +16,7 @@ namespace CyberVeil.Colossus
             music.Cue("interact");
         }
 
-        static int Pool(int memories,int learned)=>31|((memories&4)!=0?ChoirBit:0)|
+        internal static int Pool(int memories,int learned)=>31|((memories&4)!=0?ChoirBit:0)|
             ((memories&learned&1)!=0?EdgeBit:0)|((memories&learned&2)!=0?WireBit:0);
         int EligibleRelics=>Pool(profile.memories,profile.learned);
         float choirLife, edgeLife, wireLife;

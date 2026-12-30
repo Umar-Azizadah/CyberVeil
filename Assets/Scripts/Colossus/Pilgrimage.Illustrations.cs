@@ -55,7 +55,7 @@ namespace CyberVeil.Colossus
             }
         }
 
-        Texture2D Etch(int id)
+        internal static Texture2D Etch(int id)
         {
             var g=new Engraving();
             var white=g.bright;var silver=g.bevel;var grey=g.shade;var dark=g.cut;

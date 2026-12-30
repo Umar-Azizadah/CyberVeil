@@ -11,15 +11,15 @@ namespace CyberVeil.Colossus
         int[] shownOffers;
 
         static readonly Color seaglass=new Color32(102,239,209,255),blush=new Color32(255,157,171,255);
-        static string SigilName(int id)=>id switch{
+        internal static string SigilName(int id)=>id switch{
             1=>"Split Bell",2=>"Afterimage",4=>"Lodestone",8=>"Glass Wake",16=>"Suture",
             32=>"Press Choir",64=>"Borrowed Edge",128=>"Heartwire",_=>""
         };
-        static Color SigilColor(int id)=>id switch{
+        internal static Color SigilColor(int id)=>id switch{
             1=>gold,2=>aqua,4=>purple,8=>seaglass,16=>blush,32=>new Color32(255,169,116,255),
             64=>new Color32(185,165,255,255),128=>new Color32(250,130,179,255),_=>paper
         };
-        static string SigilBase(int id)=>id switch{
+        internal static string SigilBase(int id)=>id switch{
             1=>"Your third slash marks a foe.",
             2=>"Perfect Blinks leave a blade echo.",
             4=>"Charged hits pull in small biters.",
@@ -29,7 +29,7 @@ namespace CyberVeil.Colossus
             64=>"Phantom primes a back strike.",
             _=>"Gravity links two foes for one hit."
         };
-        static string SigilGift(int id)=>id switch{
+        internal static string SigilGift(int id)=>id switch{
             1=>"Broken marks jump to another foe.",
             2=>"Your echo repeats a charged heavy.",
             4=>"Heavy releases pull in healers.",

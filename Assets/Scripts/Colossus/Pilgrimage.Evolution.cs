@@ -9,8 +9,8 @@ namespace CyberVeil.Colossus
     {
         // Each choice changes how an action behaves in the crowd. Generated
         // hits never route through OnAxeHit or prime the next chain.
-        static readonly int[] links={BellBit,WireBit,LodestoneBit,AfterimageBit,SutureBit,WakeBit};
-        static readonly string[] evolutions={"Toll","Arc","Iron Moon","Backdraft","Red Feast","Glass Rain"};
+        internal static readonly int[] links={BellBit,WireBit,LodestoneBit,AfterimageBit,SutureBit,WakeBit};
+        internal static readonly string[] evolutions={"Toll","Arc","Iron Moon","Backdraft","Red Feast","Glass Rain"};
         readonly int[] growthSlots=new int[6];
         readonly Foe[] conductive=new Foe[5];
         int growthCount,growthIndex,streak,bestStreak;
@@ -205,7 +205,7 @@ namespace CyberVeil.Colossus
                 if(Input.GetKeyDown(KeyCode.Alpha1+i)){TakeEvolution(i);return;}
             if(ok)TakeEvolution(growthIndex);
         }
-        static string GrowthText(int i,int level)=>i switch{
+        internal static string GrowthText(int i,int level)=>i switch{
             0=>$"Heavy hits erupt for {13+8*level} damage.",
             1=>$"Arc to {level+1} more foes per swing.",
             2=>level==1?"A blade orbits you.":$"{level} blades orbit you.",
@@ -213,7 +213,7 @@ namespace CyberVeil.Colossus
             4=>$"Kills extend Surge by {level*.12f:F2}s.",
             _=>$"Ripostes burst for {28+17*level} damage."
         };
-        static string GrowthLink(int i)=>i switch{
+        internal static string GrowthLink(int i)=>i switch{
             0=>"The blast fractures survivors.",1=>"Lightning jumps once more.",
             2=>"Blades drag enemies inward.",3=>"The blast reaches farther.",
             4=>"Every third kill in a chain heals.",_=>"Shards reach farther."

@@ -37,6 +37,7 @@ namespace CyberVeil.Colossus
             if(data.revision==0)Check(s.StartCampaign(ref data,false),"start");
             if(data.run==null){
                 if(wing!=0&&data.campaign.stage==0){
+                    if(wing==2)data.campaign.seed=5123;
                     Check(s.Launch(ref data,0),"fixture Nave");
                     data.run.waves=1;
                     string id=data.run.id;
@@ -44,7 +45,11 @@ namespace CyberVeil.Colossus
                         s.TryAcknowledge(ref data,id),"fixture first shop");
                 }
                 if(wing==2)Check(s.SelectKnight(ref data,1),"reserve");
-                data.campaign.owned=data.campaign.equipped=wing==2?2:1;
+                if(wing!=0){
+                    int item=wing==2?2:1;
+                    Check(data.campaign.shop.stock[0]==item&&s.TryTrade(ref data,data.revision,Trade.Buy,item)&&
+                        data.campaign.cash==1&&data.campaign.equipped==item,"linked purchase");
+                }
                 Check(s.Launch(ref data,wing),"launch");
             }
             Step("field "+mode);
@@ -101,7 +106,7 @@ namespace CyberVeil.Colossus
             }
             var final=CampaignRead();
             Check(final.run==null&&final.result.runId==attempt&&final.result.banked==(wing==0?5:wing==1?9:8)&&
-                final.learned==(wing==0?0:1<<(wing-1)),"wrong settlement");
+                final.campaign.cash==final.result.banked+(wing==0?0:1)&&final.learned==(wing==0?0:1<<(wing-1)),"wrong settlement");
             Debug.Log("CV M6 PASS "+mode);
         }
     }

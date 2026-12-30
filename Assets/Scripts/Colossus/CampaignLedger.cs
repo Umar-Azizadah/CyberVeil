@@ -22,7 +22,14 @@ namespace CyberVeil.Colossus
         public int seed, stage, cash, purchased, owned, equipped, awakened, slots=2, corruption;
         public int powers, selected, wing, candidate;
         public KnightData[] knights;
-        public int Living => Array.FindAll(knights,k=>!k.dead).Length;
+        public ShopData shop = new ShopData();
+        public int Living {
+            get {
+                int count=0;
+                foreach(var knight in knights)if(!knight.dead)count++;
+                return count;
+            }
+        }
         public bool Extinct => Living==0;
         public bool Complete => stage==2;
 
@@ -191,7 +198,7 @@ namespace CyberVeil.Colossus
                 c.stage++;
                 k.service++;
                 foreach(var member in c.knights)member.winded=member==k;
-                // The next stock is committed in this same transaction.
+                Restock(d);
             }else if(outcome==ExpeditionOutcome.Death||outcome==ExpeditionOutcome.Abandon){
                 if(outcome==ExpeditionOutcome.Death&&r.phase==ExpeditionPhase.Decision)return false;
                 k.dead=true;
@@ -220,7 +227,7 @@ namespace CyberVeil.Colossus
                 if(k==null||string.IsNullOrEmpty(k.id)||(uint)k.specialty>=6||k.service<0)return false;
                 for(int j=0;j<i;j++)if(c.knights[j].id==k.id)return false;
             }
-            if(!c.Extinct&&c.knights[c.selected].dead)return false;
+            if(!ValidShop(c)||!c.Extinct&&c.knights[c.selected].dead)return false;
             if(d.result.outcome!=ExpeditionOutcome.None&&
                (string.IsNullOrEmpty(d.result.runId)||!Array.Exists(c.knights,k=>k.id==d.result.knightId)))return false;
             var r=d.run;
