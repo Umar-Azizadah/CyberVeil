@@ -20,7 +20,7 @@ namespace CyberVeil.Colossus
         bool InDanger(float queued)
         {
             if(invincible>0||hp<=0)return false;
-            if(PressThreat(queued)||GuardianThreat(queued)||SpineThreat(queued)||OuterThreat(queued))return true;
+            if(PressThreat(queued)||GuardianThreat(queued)||SpineThreat(queued)||OuterThreat(queued)||FaunaThreat(queued)||VentThreat(queued))return true;
             if(ward&&!mercyReady&&IsPerfectBlink(pulse,queued,(pos-mark).sqrMagnitude,3.5f))return true;
             foreach(var e in foes){
                 if(Available(e)&&IsPerfectBlink(e.wind,queued,(pos-e.center).sqrMagnitude,e.radius))
@@ -39,6 +39,8 @@ namespace CyberVeil.Colossus
             AnswerPulse(queued);
             AnswerGuardian(queued);
             AnswerSpine(queued);
+            AnswerFauna(queued);
+            AnswerVent(queued);
             AnswerOuter(queued);
             ArmChoir();
             Feed(10);
@@ -86,6 +88,7 @@ namespace CyberVeil.Colossus
         void LandCounter(Vector3 aim)
         {
             counterHits++;
+            ShatterRiposte();
             if(run.corruption>=3)DelayRiposte(aim);
             counterFlash=.28f;
             fx.Wave(pos+up*.64f,3.4f,counterBlue,.23f,.083f,aim,134);

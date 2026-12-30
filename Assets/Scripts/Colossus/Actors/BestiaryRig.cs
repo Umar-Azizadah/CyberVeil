@@ -20,7 +20,8 @@ namespace CyberVeil.Colossus
         readonly List<(Material material,Color tint,Color rim,Color ambient,Color specular)> skins = new();
         readonly Transform[] quills = new Transform[2], wings = new Transform[2], shoulders = new Transform[2];
         AnimationClip idle, walk, attack, slam, hurt, down, current;
-        Transform frame, skeleton, head, tail, witness, diadem, halo;
+        Transform frame, skeleton, head, witness, diadem, halo, carapace;
+        Vector3 shellOffset;
         Transform[] joints;
         Vector3[] outgoingPosition;
         Quaternion[] outgoingRotation;
@@ -72,7 +73,6 @@ namespace CyberVeil.Colossus
             {
                 if (node.name=="root" && node.Find("hip")) root=node;
                 if (node.name==(small ? "cap_root" : "head") && !node.GetComponent<Renderer>()) head=node;
-                if (node.name=="tail_03") tail=node;
                 if (node.name=="shoulder_L" || node.name=="shoulder_R")
                     shoulders[frame.InverseTransformPoint(node.position).x<0 ? 0 : 1]=node;
             }
@@ -92,7 +92,7 @@ namespace CyberVeil.Colossus
             wound=damage ? damage.GetColor("_BaseColor") : new Color(.547f,0,0);
             edge=damage ? damage.GetColor(RimColor) : Color.red;
             var hide = Skin(small ? art.mushroom : art.golem);
-            var armour = small ? hide : Skin(art.golemPlate);
+            var armour = small ? hide : Skin(art.golemPlate,true);
             foreach (var renderer in actor.GetComponentsInChildren<Renderer>(true))
             {
                 string part = renderer.name;
@@ -110,17 +110,19 @@ namespace CyberVeil.Colossus
                 m.SetColor(RimColor,tint);
                 metals.Add(key,m);
             }
-            Finish("Iron",new Color(.19f,.12f,.29f));
-            Finish("Gold",new Color(1,.64f,.23f));
-            Finish("Brass",king ? new Color(.62f,.26f,.14f) : new Color(.83f,.07f,.09f));
-            Finish("Void",new Color(.03f,.01f,.06f));
-            Finish("Light",new Color(2.3f,1.34f,.25f),true);
-            Finish("Glow",Color.white,true);
-            quills[0] = Ornament("Quill");
+            if (small || king)
+            {
+                Finish("Iron",king ? new Color(.19f,.12f,.29f) : new Color(.10f,.015f,.045f));
+                Finish("Gold",king ? new Color(1,.64f,.23f) : new Color(.76f,.08f,.045f));
+                Finish("Brass",king ? new Color(.62f,.26f,.14f) : new Color(.86f,.035f,.065f));
+                Finish("Void",new Color(.03f,.01f,.06f));
+                Finish("Light",new Color(2.3f,1.34f,.25f),true);
+            }
             if (small) witness = Ornament("Witness");
-            else quills[1] = Ornament("Quill");
             if (king)
             {
+                Finish("Glow",Color.white,true);
+                for (int i=0;i<2;i++) quills[i] = Ornament("Quill");
                 crownBind = Quaternion.Inverse(head.rotation)*frame.rotation*Quaternion.Euler(-6,180,0);
                 halo = Ornament("Corona");
                 diadem = Ornament("Diadem");
@@ -130,10 +132,19 @@ namespace CyberVeil.Colossus
             Pose(0,-1,0,0,0,0,false);
         }
 
-        Material Skin(Material source)
+        Material Skin(Material source,bool plate=false)
         {
             var mat = new Material(source) {name=source.name+" • "+(king ? "Vesper" : "Veilborn")};
-            mat.SetColor("_AmbientColor",new Color(.91f,.73f,.81f,0));
+            // Preserve the original MushroomMaterial's crimson ambient band.
+            // A pale fill here changes the spotted cap to dusty pink.
+            if (king) mat.SetColor(AmbientColor,new Color(.91f,.73f,.81f,0));
+            else if (!small)
+            {
+                mat.SetColor(AmbientColor,plate ? new Color(.93f,.14f,.18f) : new Color(.93f,.015f,.045f));
+                mat.SetColor(MainColor,plate ? new Color(1,.38f,.34f) : new Color(1,.015f,.035f));
+                mat.SetColor(RimColor,new Color(.97f,.12f,.13f));
+                mat.SetColor(SpecularColor,new Color(1,.52f,.41f));
+            }
             skins.Add((mat,mat.GetColor(MainColor),mat.GetColor(RimColor),mat.GetColor(AmbientColor),mat.GetColor(SpecularColor)));
             return mat;
         }
@@ -251,8 +262,19 @@ namespace CyberVeil.Colossus
                 king ? new Color(2.13f,.09f,1.42f) : new Color(2.2f,.63f,.08f);
             fire*=1+breath*.1f+.58f*anticipation+.31f*impact;
             DamageSkin(hit,blink,fire,anticipation,surge);
-            metals["Glow"].SetColor(MainColor,king ? fire : new Color(1.21f,.075f,2.1f)*(1+.6f*anticipation));
-            Adorn(t,breath,anticipation,impact,death,surge);
+            if (carapace)
+                carapace.localPosition=transform.InverseTransformPoint(head.position)+shellOffset;
+            if (king) metals["Glow"].SetColor(MainColor,fire);
+            if (king || small) Adorn(t,breath,anticipation,impact,death,surge);
+        }
+
+        // Bind to the animated joint, retaining the art's forward direction
+        // regardless of differences in the two original FBX bone orientations.
+        internal void BindShell(Transform shell,Vector3 offset)
+        {
+            carapace=shell;
+            shellOffset=offset;
+            shell.localPosition=transform.InverseTransformPoint(head.position)+offset;
         }
 
         void Adorn(float time,float breath,float wind,float impact,float death,bool surge)
@@ -262,9 +284,6 @@ namespace CyberVeil.Colossus
             {
                 if (witness) witness.SetLocalPositionAndRotation(h+new Vector3(.036f*Sin(time),.192f+.035f*breath,.04f),
                     Quaternion.Euler(-14,180+Sin(time*1.8f)*19,21*breath+wind*55));
-                if (quills[0] && tail)
-                    quills[0].SetLocalPositionAndRotation(frame.InverseTransformPoint(tail.position),
-                        Quaternion.Euler(-19,180,21+breath*9));
                 return;
             }
             if (diadem) diadem.SetLocalPositionAndRotation(h,Quaternion.Inverse(frame.rotation)*head.rotation*crownBind);

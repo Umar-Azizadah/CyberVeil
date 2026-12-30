@@ -20,10 +20,10 @@ namespace CyberVeil.Colossus
             64=>new Color32(185,165,255,255),128=>new Color32(250,130,179,255),_=>paper
         };
         static string SigilBase(int id)=>id switch{
-            1=>"Third cuts fracture a foe.",
-            2=>"Perfect Blinks leave a cutting echo.",
-            4=>"Charged hits gather biters.",
-            8=>"Blink through marks to cut a seam.",
+            1=>"Your third slash marks a foe.",
+            2=>"Perfect Blinks leave a blade echo.",
+            4=>"Charged hits pull in small biters.",
+            8=>"Blink through marks to leave a trap.",
             16=>"Break a mark to resist one stagger.",
             32=>"Perfect Blinks arm a heavy pulse.",
             64=>"Phantom primes a back strike.",
@@ -33,11 +33,21 @@ namespace CyberVeil.Colossus
             1=>"Broken marks jump to another foe.",
             2=>"Your echo repeats a charged heavy.",
             4=>"Heavy releases pull in healers.",
-            8=>"Finishers detonate the seam.",
+            8=>"Combo finishers detonate the trap.",
             16=>"Your spent guard interrupts nearby foes.",
-            32=>"The pulse travels down glass seams.",
+            32=>"The pulse runs along Glass Wake traps.",
             64=>"Your return cut passes a fracture on.",
             _=>"Linked kills cut through foes between."
+        };
+        string SigilLesson(int id)=>id switch{
+            1=>Key("Right click to break the mark.","Use RT to break the mark."),
+            2=>Key("Press Space as the red rings meet.","Press A as the red rings meet."),
+            4=>Key("Hold right click. Release on gold.","Hold RT. Release on gold."),
+            8=>"Cross a marked foe to cut enemies in your wake.",
+            16=>"Hit a marked foe with a heavy to gain guard.",
+            32=>"Blink at impact, then swing a heavy.",
+            64=>Key("Use Q, then chain two slashes.","Use LB, then chain two slashes."),
+            _=>Key("Pull two foes with R. Hit either one.","Pull two foes with RB. Hit either one.")
         };
         float focusAt;
         void SyncDraft(){
@@ -118,7 +128,7 @@ namespace CyberVeil.Colossus
             int id=DraftId(i);
             bool selected=i==draftIndex;
             var tint=SigilColor(id);
-            var frame=new Rect(x,126,w,254);
+            var frame=new Rect(x,99,w,281);
             bool hover=!testing&&!pad&&frame.Contains(Event.current.mousePosition);
             float cx=x+w*.5f;
             float focus=selected?SmoothStep(0,1,(Time.unscaledTime-focusAt)*7):0;
@@ -143,35 +153,43 @@ namespace CyberVeil.Colossus
             bool bound=n>0&&draftIndex==shownOffers.Length;
             float cx=width*.5f,w=Min(340,(width-82)/3);
             Box(0,0,width,720,Fade(ink,.91f));
-            Center("Choose a relic",53,34,paper,true);
-            for(int i=0;i<4;i++)Gem(cx+(i-1.5f)*18,85,i==run.drafts?7:4,i<=run.drafts?gold:Fade(dim,.35f));
+            Center("Choose a relic",43,33,paper,true);
+            // The current is already earned. The choice below is a separate reward.
+            if(run.drafts==0)Center("Keep its power for this expedition.",81,19,gold);
+            else if(run.drafts<3&&checkpointIndex==1)Center(Key("Q","LB")+"    Phantom     /     Cut through foes and open the Orchard seal.",81,19,aqua);
+            else if(run.drafts<3&&checkpointIndex==2)Center(Key("R","RB")+"    Gravity     /     Pull foes together and break the Lung seal.",81,19,purple);
+            else Center("Final relic before the Spine",81,19,gold);
             float left=cx-(n*(w+18)-18)/2;
             for(int i=0;i<n;i++)DraftCard(i,left+i*(w+18),w);
             if(n==0)Center("No relics remain",230,28,dim,true);
-            else if(n>1)Center(Key("A  /  D     Change relic","LB  /  RB     Change relic"),409,16,dim);
+            else if(n>1)Center(Key("A  /  D     Select","LB  /  RB     Select"),405,17,dim);
             int id=n==0?0:DraftId(draftIndex),level=run.corruption;
             bool strong=n>0&&level<4;
+            if(n>0){
+                // The free choice and the risk occupy the same columns as their actions.
+                float start=strong?cx-324:cx-156;
+                Label(bound?"ALREADY BOUND":strong?"NO COST":"CORRUPTION FULL",start,449,312,16,gold);
+                Label(SigilLesson(id),start,479,312,19,paper);
+                int link=System.Array.IndexOf(links,id);
+                if(link>=0&&Rank(link)>0)
+                    Label(evolutions[link]+"   /   "+GrowthLink(link),start,508,312,17,seaglass);
+            }
             if(strong){
-                // Only the selected awakening is revealed. Its cost and its
-                // consequence stay next to one another, even on narrow screens.
-                Box(cx-354,446,708,83,Fade(inset,.75f));
-                Box(cx-354,446,2,83,SigilColor(id));
-                Label("AWAKENING",cx-328,468,210,15,SigilColor(id));
-                Label(SigilGift(id),cx-328,501,350,19,paper);
-                Box(cx+12,458,1,59,Fade(dim,.23f));
-                Label("+1 CORRUPTION",cx+44,468,180,15,blush);
-                Notches(cx+174,468,level,true);
+                Box(cx,439,1,85,Fade(dim,.22f));
+                Label("AWAKEN    +1 CORRUPTION",cx+22,449,225,16,blush);
+                Notches(cx+255,449,level,true);
+                Label(SigilGift(id),cx+22,479,302,19,paper);
                 string toll=level switch{
-                    0=>"Couriers enrage other foes.",
-                    1=>"Gold tethers heal the wounded.",
+                    0=>"Larger waves. Couriers enrage foes.",
+                    1=>"Larger waves. Gold threads heal foes.",
                     2=>"Guardians unleash aftershocks.",
                     _=>"Vesper recalls a guardian strike."
                 };
-                Label(toll,cx+44,501,285,19,paper);
-            }else if(n>0)Center("Corruption full",480,23,blush);
+                Label(toll,cx+22,508,302,17,blush);
+            }
             string action=shownOffers.Length==0?"Pass":bound?"Back to new relics":"Take "+SigilName(id);
-            bool take=Command(Key("Enter","A"),action,strong?cx-324:cx-156,583,312,!bound,gold);
-            bool awaken=strong&&Command(Key("X","Y"),"Awaken "+SigilName(id),cx+12,583,312,bound,blush);
+            bool take=Command(Key("Enter","A"),action,strong?cx-324:cx-156,565,312,!bound,gold);
+            bool awaken=strong&&Command(Key("X","Y"),"Awaken "+SigilName(id),cx+12,565,312,bound,blush);
             bool roll=run.rerolls>0&&CanReroll,mend=CanMend;
             if(mend){
                 int life=CeilToInt(Min(24,MaxHealth-hp));
@@ -194,7 +212,7 @@ namespace CyberVeil.Colossus
                 var tint=safe?seaglass:blush;
                 Medal(x,280,safe?0:64,149,tint,.72f);
                 Label(safe?"Shelter":"Conduit",x-w/2,393,w,29,paper,true,TextAnchor.MiddleCenter);
-                string offer=safe?heal>0?"Recover "+heal+" life.":"Avoid the ambush.":"Survive the ambush for a reroll.";
+                string offer=safe?heal>0?"Recover "+heal+" life.":"Avoid the ambush.":"Beat an extra wave to reroll relics.";
                 Label(offer,x-w/2,433,w,20,tint,false,TextAnchor.MiddleCenter);
                 if(Command(safe?Key("Enter","A"):Key("X","Y"),safe?"Take shelter":"Fight",x-130,500,260,false,tint))choice=i+1;
             }
@@ -210,6 +228,10 @@ namespace CyberVeil.Colossus
             if(elapsed<.16f)return;
             string cause=profile.lastDeath;
             string counter=cause switch{
+                "Bat bolt"=>"Keep moving across its aim, or Blink at impact to return the bolt.",
+                "Slime leap"=>"Move clear of the landing ring. Strike as the slime flattens.",
+                "Shield bash"=>"Sidestep the rush. Break its guard with a heavy strike.",
+                "Furnace vent"=>"Blink as the rings meet to turn the blast against the swarm.",
                 "Heart pulse"=>"Blink inside the pulse as its rings meet to fracture both keepers.",
                 "Anchor hook"=>"Run past the landing ring or break the cast with a heavy.",
                 "Thorn rush"=>"Step across the red threads before the rush.",
@@ -229,7 +251,13 @@ namespace CyberVeil.Colossus
             Center("A beat missed",322,43,Fade(paper,f),true);
             Center(cause,387,22,Fade(blush,f));
             Center(counter,426,21,Fade(dim,f));
-            if(elapsed>.6f&&Command(Key("Enter","A"),"Reconstruct",width/2-146,529,292,true,gold))Reconstruct();
+            string kept=profile.learned switch{
+                1=>"You keep Phantom.",2=>"You keep Gravity.",3=>"You keep Phantom and Gravity.",
+                _=>profile.memories!=0?"The cradle keeps your memories.":"A memory waits behind the cradle."
+            };
+            string price=run.relics!=0||run.growth!=0?"Relics and wave powers fade.":"Return to the Hollow Nave.";
+            Center(kept+"   "+price,493,19,Fade(gold,f));
+            if(elapsed>.6f&&Command(Key("Enter","A"),"Reconstruct",width/2-146,569,292,true,gold))Reconstruct();
             SaveMessage(645);
         }
         void DrawRest(){
@@ -237,7 +265,7 @@ namespace CyberVeil.Colossus
             float x=width*.5f-Min(501,width*.434f);
             if(confirmAbandon){
                 Center("Abandon this expedition?",241,38,paper,true);
-                Center("Lose relics and currents. Keep learned powers and memories.",315,22,dim);
+                Center("Relics and wave powers fade. Learned abilities and memories stay.",315,22,dim);
                 if(Button(Key("Esc    Keep playing","B    Keep playing"),width/2-311,425))confirmAbandon=false;
                 if(Button(Key("Enter    Abandon","A    Abandon"),width/2+11,425))FinishPause(true);
                 return;
@@ -246,9 +274,41 @@ namespace CyberVeil.Colossus
             float col=width-r-x;
             if(showControls){
                 var controls=pad?gamepadTips:keyboardTips;
-                Center("Controls",108,34,paper,true);
-                for(int i=0;i<controls.Length;i++)Center(controls[i],203+i*52,22,paper);
-                if(Command(Key("Tab","View"),"Back",width/2-122,582,244,false,gold))showControls=false;
+                Label("Controls",x,78,r-x-45,32,paper,true);
+                float left=r-x-56;
+                for(int i=0;i<controls.Length;i++){
+                    if(i==3){
+                        string phantom=Learned(0)?Key("Q","LB")+"     Phantom":"";
+                        string gravity=Learned(1)?Key("R","RB")+"     Gravity":"";
+                        Label(!Learned(0)&&!Learned(1)?"Learn powers at the two shrines.":(phantom+"       "+gravity).Trim(),
+                            x,165+i*57,left,19,aqua);
+                    }else Label(controls[i],x,165+i*57,left,19,paper);
+                }
+                Box(r-35,76,1,565,Fade(dim,.23f));
+                Label("Wave powers",r,78,col,29,paper,true);
+                if(GrowthLevel==0){
+                    Label("Defeat waves to earn upgrades.",r,158,col,21,gold);
+                    Label("They last for this expedition.",r,195,col,19,dim);
+                    Label("Perfect Blink",r,282,col,23,aqua,true);
+                    Label("Dodge just as the red rings meet.",r,320,col,19,paper);
+                    Label("Slash as you reappear to strike back.",r,349,col,19,paper);
+                    Label("Veil Surge",r,425,col,23,purple,true);
+                    Label("Hits fill the gauge above your life.",r,463,col,19,paper);
+                    Label("Spend it to heal and strengthen both axes.",r,492,col,19,paper);
+                }else{
+                    int row=0;
+                    for(int i=0;i<links.Length;i++){
+                        int rank=Rank(i);
+                        if(rank==0)continue;
+                        int id=links[i];
+                        float y=147+row++*87;
+                        Sigil(r+18,y+12,id,.86f,SigilColor(id));
+                        Label(evolutions[i]+"   /   "+rank,r+56,y,col-56,19,SigilColor(id),true);
+                        Label(GrowthText(i,rank),r+56,y+23,col-56,18,paper);
+                        if(Linked(i))Label(SigilName(id)+"   /   "+GrowthLink(i),r+56,y+45,col-56,17,seaglass);
+                    }
+                }
+                if(Command(Key("Tab","View"),"Back",x,600,244,false,gold))showControls=false;
                 return;
             }
             Label("Paused",x,75,350,38,paper,true);
@@ -257,7 +317,7 @@ namespace CyberVeil.Colossus
             if(CanSuspend){
                 if(Button(Key("S","Y")+"    Suspend to title",x,250,295))FinishPause(false);
             }else Label(SaveBlocked?"Saving unavailable":"Suspend after combat",x,250,290,19,dim);
-            if(Button(Key("Tab","View")+"    Controls",x,308,295))showControls=true;
+            if(Command(Key("Tab","View"),GrowthLevel>0?"Controls & wave powers":"Controls & combat tips",x,308,295,false,gold))showControls=true;
             if(Button(Key("T","X")+"    Abandon expedition",x,366,295))confirmAbandon=true;
             if(Button("Quit",x,424,295)){RememberSettings();Quit();}
             Label("Quitting restores the last save.",x,470,296,17,dim);
@@ -278,20 +338,36 @@ namespace CyberVeil.Colossus
                 Label(SigilBase(id),r+83,y+24,col-83,18,paper);
                 if(awake)Label(SigilGift(id),r+83,y+45,col-83,18,blush);
             }
-            if(slot==0)Label("No relics bound",r,146,col,20,dim);
+            if(slot==0){
+                Label("Win your first fight to earn a relic.",r,146,col,20,gold);
+                Label("Take it freely or risk corruption for extra power.",r,180,col,18,paper);
+                Label("Memories",r,284,col,24,paper,true);
+                Label("Follow the side paths to unlock more relics.",r,325,col,19,dim);
+                Label("The cradle keeps your discoveries after death.",r,358,col,19,dim);
+            }
             Box(r,505,col,1,Fade(dim,.25f));
             Label("Corruption",r,544,153,20,gold,true);
             Notches(r+174,544,run.corruption);
             string risk=run.corruption switch{
-                0=>"Veymar rests.",
-                1=>"Red couriers call a frenzy.",
-                2=>"Gold tethers heal. Surge fractures foes.",
+                0=>"The city still has all its light.",
+                1=>"Waves grow. Red couriers enrage foes.",
+                2=>"Gold threads heal foes. Surge marks them.",
                 3=>"Ripostes echo. Guardians send aftershocks.",
-                _=>"A fracture repeats. Vesper recalls a wing."
+                _=>"Surge repeats a broken mark. Vesper recalls a wing."
             };
             Label(risk,r,582,col,19,run.corruption==0?dim:blush);
             if((run.outworks&4)!=0)Label("Perfect Blinks fracture nearby foes.",r,618,col,19,aqua);
-            SaveMessage(664);
+            if(GrowthLevel>0){
+                float xx=r;
+                for(int i=0;i<links.Length;i++){
+                    if(Rank(i)==0)continue;
+                    Sigil(xx+11,661,links[i],.65f,SigilColor(links[i]));
+                    Label(Rank(i).ToString(),xx+29,661,20,17,Linked(i)?seaglass:paper);
+                    xx+=52;
+                }
+                Label(run.hiveKills+" slain",xx+4,661,106,18,gold);
+            }
+            SaveMessage(699);
         }
     }
 }

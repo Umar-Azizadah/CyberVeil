@@ -35,6 +35,7 @@ namespace CyberVeil.Colossus
             bool back=Input.GetKeyDown(KeyCode.Escape)||gp!=null&&gp.startButton.wasPressedThisFrame;
             bool map=Input.GetKeyDown(KeyCode.Tab)||gp!=null&&gp.selectButton.wasPressedThisFrame;
             SelectPrompts(gp);
+            if(page==Page.Evolve){ChooseEvolution(gp,ok);return;}
             if(page==Page.Draft){ChooseDraft(gp,ok);return;}
             if(page==Page.Fork){
                 if(elapsed<=.25f)return;
@@ -190,7 +191,7 @@ namespace CyberVeil.Colossus
             if(remaining>0)Bar(x-14,y-16,28,2,1-remaining/duration,color);
         }
         void Heraldry(){
-            DrawCorruption();
+            if(!Initiation)DrawCorruption();
             var r=new Rect(8,635,284,53.25f);
             GUI.DrawTexture(r,archive.healthBack);
             // The red mask spans pixels 224–1028 of the 1600px texture.
@@ -245,6 +246,8 @@ namespace CyberVeil.Colossus
             Center(text,39,21,paper,true);
         }
         string Task(){
+            if(Initiation)return foes[0].hp>0?"Follow the lamps into the Nave":"Defeat the two sentries";
+            if(InWave)return $"Break wave {volley} of {packCount}";
             if(district>=7)return OuterObjective;
             if(InGarden)return gardenChoice==0?"Approach the wounded keeper":"Return to the nave";
             if(finished)return "Touch the heart";
@@ -281,14 +284,18 @@ namespace CyberVeil.Colossus
             if(startedAt<0)startedAt=clock;
             float age=clock-startedAt;
             string message=hint;
+            if(Initiation&&pos.z< -31.4f)message="";
+            var lesson=LessonPrompt();
             if(counterFlash>0)message="Riposte";
             else if(counterTime>0)message=!engaged?"Perfect Blink":Key("Perfect Blink    ·    Left click","Perfect Blink    ·    X");
+            else if(message.Length==0&&lesson.Length>0)message=lesson;
             if(message.Length==0&&!awakeBoss&&!finished){
-                if(engaged&&hitCount==0&&district==1)message=Key("Left click    ·    Slash","X    ·    Slash");
+                if(InWave&&response==2&&ventLife>0)message=Key("Space    Blink to turn the vent","A    Blink to turn the vent");
+                else if(engaged&&hitCount==0&&district==1)message=Key("Left click    ·    Slash","X    ·    Slash");
                 else if(engaged&&charge>0&&age<24)message=Key("Right click    ·    Release on gold","RT    ·    Release on gold");
                 else if(engaged&&hitCount>0&&age<11&&blinkCD<=0)message=Key("Space    ·    Blink as the rings meet","A    ·    Blink as the rings meet");
-                else if(notice<=0&&run.fork==2&&!run.conduitWon)message="Defeat the ambush to earn a reroll";
-                else if(notice<=0&&spineActive&&!SpineCleared)message="Clear the Spine patrol";
+                else if(!InWave&&notice<=0&&run.fork==2&&!run.conduitWon)message="Defeat the ambush to earn a reroll";
+                else if(!InWave&&notice<=0&&spineActive&&!SpineCleared)message="Clear the Spine patrol";
                 else if(notice<=0&&!engaged&&run.fork==0&&pos.z>32&&pos.z<49)message="Follow the upper crossing to the junction";
                 else if(!engaged&&age>7&&age<14&&notice<=0)message=Key("Tab    ·    Map","View    ·    Map");
             }
@@ -319,7 +326,8 @@ namespace CyberVeil.Colossus
                 if(e==guardian&&locked!=e)continue;
                 bool markedFoe=e==stitcher||e==courier;
                 if(!markedFoe&&locked!=e&&e.hp>=e.life&&e.fracture<=0)continue;
-                var p=eye.WorldToScreenPoint(city.Surface(e.p)+Vector3.up*(e.kind==1?1.75f:3.28f));
+                float height=e.kind switch{1 or 6=>1.75f,4=>e.fauna.frame.localPosition.y+1.75f,5=>e.fauna.frame.localPosition.y+1.45f,_=>3.28f};
+                var p=eye.WorldToScreenPoint(city.Surface(e.p)+Vector3.up*height);
                 if(p.z<=0)continue;
                 float x=p.x/scale,y=720-p.y/scale;
                 if(y<97||y>590)continue;
@@ -343,7 +351,8 @@ namespace CyberVeil.Colossus
                 Gem(cx,468,ready?10:6,ready?gold:dim);
                 if(!ready)Gem(cx,468,4,ink);
             }
-            Heraldry();
+            if(!Initiation||pos.z>=-19)Heraldry();
+            ResponseHud();
             if(awakeBoss){
                 float x=width*.5f;
                 PhaseTitle(x,ward?"Cut the two living tethers":boss.angry?"Vesper  ·  Second Pulse":"Vesper");
@@ -482,6 +491,7 @@ namespace CyberVeil.Colossus
             else if(page==Page.Run)ShowHUD();
             else if(page==Page.Map)ShowMap();
             else if(page==Page.Triage)DrawTreatment();
+            else if(page==Page.Evolve)DrawEvolution();
             else if(page==Page.Draft)DrawDraft();
             else if(page==Page.Fork)DrawFork();
             else if(page==Page.Pause)DrawRest();

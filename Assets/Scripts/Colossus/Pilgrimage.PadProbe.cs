@@ -19,6 +19,7 @@ namespace CyberVeil.Colossus
         }
         void CheckPad(float raw)
         {
+            if(padStep==0)profile.inducted=true;
             if(held){
                 InputSystem.QueueStateEvent(padProbe,new GamepadState());
                 held=false;

@@ -25,16 +25,25 @@ namespace CyberVeil.Colossus
             float y=338+SmoothStep(16,0,elapsed*2);
             if(replaceRun){
                 Label("Start over?",x,y-29,403,30,paper,true);
-                Label("Keep memories and learned powers.",x,y+12,406,20,dim);
-                Label("Relics and current progress will be lost.",x,y+37,406,20,dim);
+                Label("Keep your memories and learned powers.",x,y+12,406,20,dim);
+                Label("Lose this route, its relics and wave powers.",x,y+37,406,20,dim);
                 if(Command(Key("Esc","B"),"Keep save",x,y+105,w,true,gold))replaceRun=false;
                 if(Command(Key("Enter","A"),"New expedition",x,y+165,w,false,blush)){replaceRun=false;Begin(false);}
             }else{
                 bool resume=HasSave;
+                var saved=profile.run;
+                if(saved!=null){
+                    string refuge=saved.checkpoint switch{
+                        1=>"Orchard of Glass",2=>"Red Lung",3=>"Upper Crossing",
+                        4=>"Spinal Walk",5=>"Black Heart",_=>"Hollow Nave"
+                    };
+                    Label("Last refuge     /     "+refuge,x,y-52,w,19,gold);
+                }else if(!HasArchive)Label("A city sleeps on a dying god.",x,y-52,w,21,gold);
+                else if(profile.endings==0)Label("The cradle remembers.",x,y-52,w,21,gold);
                 if(Command(Key("Enter","A"),resume?"Continue":"Begin expedition",x,y,w,true,gold))Begin(resume);
                 if(resume&&Command(Key("N","X"),"New expedition",x,y+=58,w,false,gold))replaceRun=true;
                 if(profile.endings>0){
-                    if(Command(Key("V","Y"),"New run vow    "+VowName(ActiveVow),x,y+=58,w,false,aqua))CycleVow();
+                    if(Command(Key("V","Y"),"Vow    /    "+VowName(ActiveVow),x,y+=58,w,false,aqua))CycleVow();
                     if(ActiveVow!=0)Label(VowTerms(ActiveVow),x,y+=42,w,17,aqua);
                 }
                 if(HasArchive&&Command(Key("Tab","View"),"Archive",x,y+=58,w,false,gold))showArchive=true;
@@ -49,7 +58,8 @@ namespace CyberVeil.Colossus
             float l=width*.5f-Min(475,width*.438f),r=width*.5f+62;
             float col=width*.5f-l-58;
             Label("Archive",l,81,395,42,paper,true);
-            Label("Recovered memories",l,166,col,24,gold,true);
+            Label("Memories",l,149,col,24,gold,true);
+            Label("Recover them to unlock new relics.",l,181,col,18,dim);
             Box(width*.5f,132,1,387,Fade(dim,.2f));
             for(int j=0;j<3;j++){
                 int id=j==0?64:j==1?128:32;

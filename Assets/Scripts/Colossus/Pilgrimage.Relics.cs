@@ -57,7 +57,7 @@ namespace CyberVeil.Colossus
             int strikes=0;
             foreach(var e in foes){
                 if(e.hp<=0||e.wind<=0)continue;
-                if(++strikes>=2||foe.kind>1&&e.kind>1)return false;
+                if(++strikes>=(Initiation?1:InWave?(response==0?2:run.corruption>=2?4:3):2)||foe.kind==2&&e.kind==2)return false;
             }
             return true;
         }
@@ -208,7 +208,7 @@ namespace CyberVeil.Colossus
         void StartRepair()
         {
             foreach(var wounded in foes){
-                if(wounded.room<1||wounded.room==4||(repairs&(1<<wounded.room))!=0)continue;
+                if(wounded.room==10||wounded.room<1||wounded.room==4||(repairs&(1<<wounded.room))!=0)continue;
                 if(!Available(wounded)||wounded.hp>=wounded.life||(wounded.p-pos).sqrMagnitude>100)continue;
                 foreach(var source in foes){
                     if(IsGuardian(source)||!Available(source)||source==wounded||source==runner||source==courier||source.room!=wounded.room||source.hp<=0||source.wind>0)continue;

@@ -15,7 +15,7 @@ namespace CyberVeil.Colossus
         {
             ColorUtility.TryParseHtmlString("#"+hex,out var c); c=c.linear;c.a=glow?1:0;return c;
         }
-        void Face(Vector3 a,Vector3 b,Vector3 c,Vector3 d,Color color)
+        internal void Face(Vector3 a,Vector3 b,Vector3 c,Vector3 d,Color color)
         {
             int n=pts.Count;
             pts.Add(a);pts.Add(b);pts.Add(c);pts.Add(d);

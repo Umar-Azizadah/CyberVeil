@@ -7,6 +7,7 @@ namespace CyberVeil.Colossus
     public sealed partial class Pilgrimage
     {
         // Opt-in integration run. No warp, invulnerability, direct damage or save writes.
+        bool brawl;
         bool testing,east,clean,vowTest,trial,charged,chargedHit,pressHit,pulseTurned;
         readonly HashSet<string> shots=new();
         string capturePath,frame;
@@ -48,6 +49,7 @@ namespace CyberVeil.Colossus
         readonly HashSet<Foe> marked=new();
         void CheckDamageSkins(){
             foreach(var e in foes){
+                if(e.kind==4||e.kind==5)continue;
                 bool red=e.hit>.46f;
                 if(red==marked.Contains(e)||!e.rig.gameObject.activeSelf)continue;
                 int count=0;
@@ -92,6 +94,7 @@ namespace CyberVeil.Colossus
         }
         void InitPilot(){
             InitExpeditionProbe();
+            brawl=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-cvBrawl")>=0;
             impactReview=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-cvImpact")>=0;
             recordStrikes=impactReview&&!Application.isEditor&&System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-cvReel")>=0;
             if(impactReview&&System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-cvThirty")>=0)
@@ -187,7 +190,7 @@ namespace CyberVeil.Colossus
                 Debug.Log($"QA {runtime:F1}s  {page}  waypoint {step}  {pos}  health {hp}  names {Names}  boss {boss.hp}  fps {Time.frameCount/Time.realtimeSinceStartup:F1}");
                 reportTime=runtime+4;
             }
-            if(runtime>350||retries>2||runtime-progressTime>65||page==Page.Triage&&elapsed>4){Debug.LogError("QA failed to progress");Snap("Stuck");FinishTest(2);return;}
+            if(runtime>390||retries>2||runtime-progressTime>65||page==Page.Triage&&elapsed>4){Debug.LogError("QA failed to progress");Snap("Stuck");FinishTest(2);return;}
             switch(page){
                 case Page.Title:
                     if(elapsed>.65f)Snap("01_Title");
@@ -198,8 +201,16 @@ namespace CyberVeil.Colossus
                             profile.memories=7;profile.remembrances=3;
                             CycleVow();CycleVow();CycleVow();
                         }
+                        if(impactReview||outerProbe)profile.inducted=true;
                         Begin(resumeProbe);
                         if(resumeProbe)CheckResume();
+                    }
+                    break;
+                case Page.Evolve:
+                    if(elapsed>.37f)Snap("Evolution"+GrowthLevel);
+                    if(elapsed>.67f){
+                        progressTime=runtime;
+                        TakeEvolution((GrowthLevel+Treatment)%growthCount);
                     }
                     break;
                 case Page.Fork:
@@ -247,7 +258,7 @@ namespace CyberVeil.Colossus
                     if(elapsed>2.8f)Snap("66_Dawn");
                     if(elapsed>3.15f){
                         Profile();
-                        bool pass=profile.run==null&&(profile.endings&(east?2:1))!=0&&
+                        bool pass=(run.waves&23)==23&&(!east||WaveWon(3))&&run.hiveKills>0&&GrowthLevel>0&&profile.run==null&&(profile.endings&(east?2:1))!=0&&
                             (!vowTest||run.vow==3&&(profile.vowsWon&4)!=0)&&run.drafts==4&&run.finalDraft&&SpineCleared&&run.fork==(east?2:1)&&
                             (!east||run.returned&&run.conduitWon&&run.rerolls==0)&&
                             run.corruption==(trial||clean?0:4)&&
@@ -267,6 +278,7 @@ namespace CyberVeil.Colossus
                 if(arrival<1.02f)Snap("29_VesperArrival");
                 return default;
             }
+            if(Initiation&&step==0&&elapsed<2.25f){if(elapsed>.9f)Snap("Awakening");return default;}
             if(step==1&&found[4]&&PilotOutworks(dt,out var outerInput))return outerInput;
             if(trial&&run.drafts==2&&retries==0&&engaged&&pos.z>34){
                 // Remain in danger to verify a lethal hit after earning the first current without editing HP.
@@ -297,7 +309,7 @@ namespace CyberVeil.Colossus
                 return default;
             }
             if(Vector3.Distance(pos,returnPoint)<4.5f)input.use=false;
-            if(step==1&&pos.z> -20&&blinkTest<0){input.dodge=true;blinkTest=clock;}
+            if(step==1&&pos.z> -20&&blinkTest<0&&!Initiation&&run.drafts>0&&!run.initiation){input.dodge=true;blinkTest=clock;}
             if(blinkTest>0){
                 if(clock-blinkTest>.10f)Snap("16_Blink");
                 if(clock-blinkTest>.26f)Snap("17_Vanish");
@@ -331,12 +343,12 @@ namespace CyberVeil.Colossus
                 return default;
             }
             if(pulseTurned&&counterTime>0)Snap("36_Reversal");
-            var foe=Closest(awakeBoss?30:spineActive?24:pos.z>35&&pos.z<50?19:10.5f);
-            if(PilotGuardianDodge()||PilotSpineDodge()){
+            var foe=InWave?NearestDefender():Closest(awakeBoss?30:spineActive?24:pos.z>35&&pos.z<50?19:10.5f);
+            if(PilotGuardianDodge()||PilotSpineDodge()||!brawl&&(FaunaThreat(.03f)||VentThreat(.03f))){
                 var facing=foe==null?Vector3.forward:(foe.p-pos).normalized;
                 return new Intent{walk=facing,dodge=true};
             }
-            if(step==10&&ForkCombat&&foe==null)return default;
+            if((InWave||step==10&&ForkCombat)&&foe==null)return default;
             if(step==10&&gardenStep<4&&foe==null&&!city.Closed(2)){
                 if(east&&CanReturn){
                     var approach=returnPoint-pos;
@@ -367,11 +379,11 @@ namespace CyberVeil.Colossus
                     if(!input.heavy){charged=true;Debug.Log("QA release charged attack");}
                 }
                 if(d.magnitude<6){
-                    input.gravity=found[1]&&step>(east?7:16);
-                    input.phantom=found[0]&&step>(east?16:7)&&(!input.gravity||gravityCD>0);
+                    input.gravity=Learned(1)&&(InWave||step>(east?7:16));
+                    input.phantom=Learned(0)&&(InWave||step>(east?16:7))&&(!input.gravity||gravityCD>0);
                 }
                 // Let the first attack land on a real Blink, then answer with the axes.
-                if(!impactReview&&!trial&&step==1&&perfectBlinks==0&&runtime<13){
+                if(!brawl&&!impactReview&&!trial&&step==1&&perfectBlinks==0&&runtime<13){
                     input.light=false;
                     foreach(var e in foes)if(e.hp>0&&e.wind>0&&e.wind<=.12f&&Vector3.Distance(pos,e.center)<e.radius){
                         input.dodge=true;break;
@@ -379,7 +391,7 @@ namespace CyberVeil.Colossus
                     input.walk=d.magnitude>1.3f||input.dodge?d.normalized:Vector3.zero;
                     return input;
                 }
-                foreach(var e in foes)if(counterTime<=0&&e.hp>0&&e.wind>0&&e.wind<.12f&&Vector3.Distance(pos,e.center)<e.radius+.45f){
+                foreach(var e in foes)if((!brawl||!InWave)&&counterTime<=0&&e.hp>0&&e.wind>0&&e.wind<.12f&&Vector3.Distance(pos,e.center)<e.radius+.45f){
                     input.dodge=true;d=Vector3.Cross(Vector3.up,d.normalized)*4;break;
                 }
             }

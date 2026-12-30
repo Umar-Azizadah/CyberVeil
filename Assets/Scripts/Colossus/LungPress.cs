@@ -86,6 +86,7 @@ namespace CyberVeil.Colossus
             }
             rib=Finish(m,"Veined rib");
             for(int i=1;i<6;i++)Mirror(rib,ribs[i]);
+            foreach(var arch in ribs)city.AddOccluder(arch.GetComponentInChildren<MeshRenderer>());
 
         }
         static Transform Node(string name,Transform parent,Vector3 p)

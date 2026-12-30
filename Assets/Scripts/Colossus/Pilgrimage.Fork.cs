@@ -72,7 +72,7 @@ namespace CyberVeil.Colossus
                         fx.Spray(e.home,fire,30,6);
                     }
                     if(ambushDelay<=0)music.Cue("slam");
-                }else if(RoomCleared(7)){
+                }else if(RoomCleared(7)&&WaveWon(3)){
                     run.conduitWon=true;
                     run.rerolls++;
                     OpenShortcut();

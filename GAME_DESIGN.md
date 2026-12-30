@@ -33,11 +33,19 @@ Preserve the mystery surrounding Veymar, the CyberKnight, and the world beyond t
 
 1. Awaken within the Hollow Nave.
 2. Embark on an expedition into Veymar.
-3. Explore environments and defeat enemies.
-4. Acquire randomized corruption relics and develop synergistic combat builds.
+3. Explore, trigger the local immune response and carve a path through successive hordes with manual dual-axe combat.
+4. Turn kills into frequent combat evolutions. Combine these with rarer corruption relics and decide how much energy to take from Veymar.
 5. Overcome increasingly dangerous encounters and guardians.
 6. Uncover narrative discoveries and attempt to reach the Black Heart.
 7. Defeat Vesper or die and reconstruct for another expedition.
+
+## The immune response
+
+The Knight is the invader. Signal a surge with sound, light and visible entry points. The first Nave rush teaches cleaving and evasion. The Orchard favours leaps, flanks and crystal lanes. The Lung favours shield pressure and ranged cover. The second wing reacts to the first extraction. At the crossing let players trade a sheltered repair for a dangerous extra surge and a reroll. Drive the final front along the Spine after the skyline reveal. Preserve Vesper's existing encounter unchanged pending the owner's redesign.
+
+Use quiet passages, memories, the wounded keeper and the optional Starwell and Bellows circuit to vary the rhythm. Give a crowd a readable front, room to move and a limited number of simultaneous threats. A shield mushroom guards a lane, a bat tests lateral movement with aimed shots, and a leaping slime commits to a marked landing. Use the original crimson palette, recognizable ivory details and atmospheric fog with clear foreground telegraphs. The CyberKnight keeps the original silhouette and axes without added ornaments.
+
+Kills fill an experience track. Give a quick choice of combat effects at breaks in the action. Combinations should visibly change how a swing, Blink, kill or Surge behaves. Prevent generated damage from recursively triggering itself. The larger relic decisions remain the moments when the player chooses whether to darken a city circuit. Corruption drives denser attacks as well as stronger gifts. Keep permanent discoveries, vows and the archive across runs. Clear temporary evolutions, experience and encounter state on reconstruction.
 
 ## Death and Progression
 

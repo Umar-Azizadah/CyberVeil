@@ -36,6 +36,10 @@ namespace CyberVeil.Colossus
                 RenderSettings.skybox=sky;sun=saved.sun;heart=saved.heart;head=saved.face;
                 doors=saved.seals;shrines=saved.shrines;
                 ground.AddRange(saved.paths);blockers.AddRange(saved.occluders);
+                // Overhead pipework can fill the entire view when the
+                // camera swings wide in the Lung. Include these saved ribs.
+                foreach(var r in root.GetComponentsInChildren<Renderer>(true))
+                    if(r.name=="Ribs"&&!blockers.Contains(r))blockers.Add(r);
                 SetLighting();
                 relief=new short[513*513];System.Buffer.BlockCopy(saved.relief,0,relief,0,saved.relief.Length);
                 return;
@@ -300,7 +304,9 @@ namespace CyberVeil.Colossus
             var ray=new Ray(player,eye-player);
             foreach(var r in blockers){
                 if(!r)continue;
-                bool hide=r.bounds.IntersectRay(ray,out float d)&&d<Vector3.Distance(player,eye);
+                var b=r.bounds;
+                b.Expand(.85f);
+                bool hide=b.IntersectRay(ray,out float d)&&d<Vector3.Distance(player,eye);
                 r.shadowCastingMode=hide?ShadowCastingMode.ShadowsOnly:ShadowCastingMode.On;
             }
             foreach(var g in doors){

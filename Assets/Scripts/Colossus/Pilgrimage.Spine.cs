@@ -15,7 +15,7 @@ namespace CyberVeil.Colossus
         float frontZ, frontDelay;
 
         bool SpineBusy => spineActive || waveLive;
-        bool SpineCleared => run != null && run.frontCleared && RoomCleared(6);
+        bool SpineCleared => run != null && run.frontCleared && RoomCleared(6) && WaveWon(4);
 
         void PopulatePatrol()
         {
@@ -39,7 +39,7 @@ namespace CyberVeil.Colossus
             spineActive = waveLive = waveTurned = false;
             // A suspended game from before this encounter may already be at the altar.
             bool beyond = run.checkpoint >= 4;
-            if (beyond) run.frontCleared = true;
+            if (beyond) {run.frontCleared=true;run.waves|=16;}
             bool pincer = run.spinePack == 0;
             patrol[0].home = pincer ? At(-3.8f, 77) : At(-4, 82);
             patrol[1].home = pincer ? At(3.8f, 77) : At(3, 80);

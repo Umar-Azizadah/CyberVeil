@@ -10,6 +10,7 @@ namespace CyberVeil.Colossus
     [Serializable]
     internal sealed class ExpeditionData
     {
+        public bool inducted;
         public int learned, memories, endings, deaths, remembrances;
         public int discoveries, vowsWon, clears, lastBuild, lastSeed;
         public int lastPack = -1;
@@ -23,6 +24,8 @@ namespace CyberVeil.Colossus
         public string id = Guid.NewGuid().ToString("N");
         public int seed, checkpoint, currents, memories, seals, garden, route;
         public int outworks, vow;
+        public int waves, experience, growth, hiveKills;
+        public bool initiation;
         public int lungPack, crossingPack, spinePack, frontSide, fork, lastWing;
         public bool conduitWon, frontCleared, finalDraft, suture;
         public int courierCalls, repairs;
@@ -45,7 +48,7 @@ namespace CyberVeil.Colossus
     // Profile rewards and the checkpoint that granted them always commit together.
     internal sealed class ExpeditionStore
     {
-        const int Schema = 4;
+        const int Schema = 5;
         const string Legacy = "CyberVeil.Heart.v1.";
         readonly string folder, path;
         string Backup => path + ".bak";
@@ -88,6 +91,7 @@ namespace CyberVeil.Colossus
                 (uint)run.route > 2 || (uint)run.pack > 2 || (uint)run.corruption > 4 ||
                 (uint)run.lungPack>2 || (uint)run.crossingPack>2 || (uint)run.spinePack>1 ||
                 (uint)run.frontSide>1 || (uint)run.fork>2 || (uint)run.lastWing>2 ||
+                (uint)run.waves>31 || (uint)run.experience>1024 || (uint)run.growth>4095 || run.hiveKills<0 ||
                 (uint)run.outworks>7 || (uint)run.vow>3 || (uint)run.relics > 255 || (run.awakened & ~run.relics) != 0 ||
                 (run.latestAwakened & ~run.awakened) != 0 ||
                 (uint)run.drafts > 4 || run.rerolls < 0 || !(run.hp > 0 && run.hp <= 145) ||
@@ -118,9 +122,18 @@ namespace CyberVeil.Colossus
                 if (data == null) return null;
                 if (!envelope.active) data.run = null;
                 else if (envelope.schema==2 && data.run!=null) UpgradeRoute(data.run);
+                if(envelope.schema<5&&data.run!=null)CatchUp(data.run);
                 return Valid(data) ? data : null;
             }
             catch (ArgumentException) { return null; }
+        }
+
+        static void CatchUp(ExpeditionRun saved)
+        {
+            if(saved.currents!=0||saved.checkpoint>0)saved.waves|=1;
+            saved.waves|=saved.currents<<1;
+            if(saved.fork==1||saved.conduitWon)saved.waves|=8;
+            if(saved.checkpoint>=4)saved.waves|=16;
         }
 
         static void UpgradeRoute(ExpeditionRun saved)
@@ -224,6 +237,7 @@ namespace CyberVeil.Colossus
                 lung = lung == 1, hp = 100 + 15 * data.remembrances
             };
             UpgradeRoute(data.run);
+            CatchUp(data.run);
             return data;
         }
 

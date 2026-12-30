@@ -113,6 +113,7 @@ namespace CyberVeil.Colossus
         {
             tempered=false;goldTime=0;
             foreach(var e in foes){
+                if(e.room==Swarm)continue;
                 e.barbed=e.kind==1&&(e.room>=7||
                     e.room==1&&run.pack!=0&&e==foes[4]||
                     e.room==2&&e==foes[run.lungPack==2?7:9]||
@@ -126,57 +127,68 @@ namespace CyberVeil.Colossus
             }
         }
 
-        // Pair of swept teeth on a thorn. A counterweighted anchor on a
-        // winch frame gives the slow thrower a much taller silhouette.
+        // Red spines emerge below the mushroom cap. The anchor instead
+        // grows a hood around an exposed iris carried above its shoulders.
         Transform ForgeMantle(Foe e)
         {
             var m=new Masonry(armour,e.rig.transform);
-            var iron=Ink("332538");
-            var copper=Ink("D28F44");
-            var light=Ink(e.barbed?"FF3960":"FFB452",true);
+            var ink=Ink("310D1C");
+            var ruby=Ink("B70D1E");
+            var enamel=Ink("E6CBB9");
+            var blood=Ink("FF2727",true);
+            var iris=Ink("FF8736",true);
             for(int s=-1;s<=1;s+=2){
                 var side=s*right;
                 if(e.barbed){
-                    var a=side*.39f;
-                    var b=side*.77f+back*.28f+up*.21f;
-                    var c=side*1.07f+back*.86f+up*.66f;
-                    m.Spire(a,b,.17f,.22f,iron,5);
-                    m.Spire(b,c,.22f,.015f,copper,5);
-                    m.Beam(b+forward*.18f,c,.057f,light);
-                    m.Spire(a+back*.14f,side*.91f+back*.72f+up*.12f,.13f,.012f,light,5);
+                    for(int j=0;j<2;j++){
+                        var root=side*(.27f+j*.059f)+back*(.08f+j*.16f);
+                        CarveSpur(m,root,root+side*(.51f-j*.08f)+back*.19f,
+                            root+side*(.62f-j*.19f)+back*.55f+up*(.38f+j*.11f),
+                            .145f,ink,ruby,enamel);
+                    }
                 }else{
-                    var a=side*.65f+back*.59f;
-                    var b=side*1.05f+up*.62f;
-                    m.Spire(a,b,.3f,.2f,iron,8);
-                    m.Spire(b,b+side*.36f,.29f,.21f,copper,10);
-                    m.Spire(b+side*.36f,b+side*.42f,.21f,.12f,light,10);
-                    m.Beam(a,b+up*.3f,.1f,copper);
-                    var hook=side*.68f+up*.96f;
-                    m.Spire(up*.67f,hook,.185f,.15f,iron,6);
-                    m.Spire(hook,hook+up*.58f-side*.19f,.2f,.01f,copper,6);
-                    m.Beam(hook+forward*.14f,up*.69f+forward*.15f,.05f,light);
+                    var basePoint=side*.54f+down*.36f;
+                    CarveSpur(m,basePoint,side*.92f+up*.37f,
+                        side*.19f+up*.93f,.24f,ink,ruby,enamel);
+                    for(int j=0;j<3;j++){
+                        var root=basePoint+side*(.17f-.045f*j)+up*(.23f*j);
+                        var point=root+side*(.51f+.11f*j)+up*(.16f+.13f*j)+back*.53f;
+                        CarveSpur(m,root,root+side*.56f+back*.06f,point,
+                            .188f,ruby,ink,j==2?enamel:blood);
+                    }
                 }
             }
             if(e.harpoon){
-                m.Spire(up*.38f,up*1.73f,.2f,.105f,iron);
-                m.Spire(up*1.62f,up*1.88f,.11f,.005f,light);
-                m.Block(up*1.23f+forward*.13f,one*.23f,light,Quaternion.Euler(0,0,45));
+                // A concentric, inset eye keeps the fire source visible above
+                // the original head even when the shoulders brace to strike.
+                var p=up*.53f;
+                m.Spire(down*.27f,p,.28f,.39f,ink,9);
+                m.Spire(p+back*.42f,p,.08f,.43f,ruby,12);
+                m.Spire(p,p+forward*.26f,.43f,.315f,ink,12);
+                m.Spire(p+forward*.26f,p+forward*.30f,.315f,.29f,enamel,12);
+                m.Spire(p+forward*.30f,p+forward*.34f,.29f,.21f,ruby,12);
+                m.Spire(p+forward*.34f,p+forward*.39f,.21f,.09f,iris,12);
+                m.Spire(p+forward*.39f,p+forward*.42f,.09f,.001f,ink,9);
             }
-            return m.Finish(e.barbed?"Swept thorns":"Anchor windlass").transform;
+            var shell=m.Finish(e.barbed?"Cap spines":"Marrow anchor").transform;
+            var actor=e.rig.GetComponent<BestiaryRig>();
+            var offset=e.barbed?down*.12f+back*.16f:back*.47f+up*.27f;
+            if(actor&&actor.Ready)actor.BindShell(shell,offset);
+            else shell.localPosition=up*(e.barbed?1.18f:2.04f)+offset;
+            return shell;
         }
 
         static void SetMantlePose(Foe e,float phase)
         {
             float tension=phase<0?0:Clamp01(phase/.46f)*Clamp01((1-phase)/.54f);
-            var p=e.mantle;
-            p.localPosition=e.barbed?up*(1.18f-.15f*tension)+back*.1f:up*(2.04f+.29f*tension)+back*.44f;
-            p.localRotation=Quaternion.Euler((e.barbed?-32:21)*tension,0,0);
+            e.mantle.localRotation=Quaternion.Euler((e.barbed?-29:14)*tension,0,0);
         }
 
         // Isolated -cvSoak cases for the charge overshoot and first-windup
         // damage material regressions. Campaign pilots still walk and fight.
         void ProbeHunters()
         {
+            run.waves|=6;
             var glass=foes[5];
             var ram=foes[8];
             pos=camps[1];
@@ -209,6 +221,7 @@ namespace CyberVeil.Colossus
             Expect(ram.fracture>2.8f&&gauge==0,"charged seam leaves a mark without Veil");
             for(int i=0;i<5;i++)WindAxes(.05f);
             Expect(!InGoldWindow&&charge==1,"held heavy remains usable");
+            run.waves&=~6;
             ResetWorld();
             SetPage(Page.Draft);
             Debug.Log("QA PASS guardian pursuit, ram skin, return stroke and gold release");

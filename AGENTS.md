@@ -2,7 +2,7 @@
 
 ## Project Identity
 
-CyberVeil is a third-person, campaign-driven cyber-medieval hack-and-slash action roguelite built in Unity.
+CyberVeil is a third-person, campaign-driven cyber-medieval hack-and-slash horde roguelite built in Unity.
 
 The game combines responsive melee combat, handcrafted exploration, cinematic environmental storytelling, randomized encounters, transformative corruption relics, synergistic combat builds, and persistent progression across expeditions.
 
@@ -24,6 +24,9 @@ Preserve and enhance the established narrative, CyberKnight, dual-axe combat, co
 
 Core gameplay pillars:
 
+- Every horde is Veymar's immune response to the Knight's passage. Use authored regional waves, fast combat upgrades and dangerous optional fights in one continuous expedition. Leave space for discovery and the exterior reveal.
+- Preserve the original unadorned CyberKnight and dual axes. Match the original enemies' rich crimson, dark shadows and ivory accents. Integrate role cues into their anatomy and armour.
+- Keep the current Vesper encounter functional and unchanged until the owner supplies a separate redesign. Keep hordes out of the final arena.
 - Responsive, weighty, satisfying hack-and-slash combat.
 - Death and reconstruction cycles with persistent character and narrative progression.
 - Transformative corruption relics and synergistic combat builds.
@@ -140,6 +143,7 @@ Preserve editable asset sources and reproducible generation scripts where practi
 - Validate scenes, prefabs, dependencies, and asset references.
 - Add focused automated tests for important gameplay systems.
 - Exercise combat, movement, progression, interactions, and completion flows.
+- Inspect heavy waves with fog, projectiles, dodges and evolved attacks active. Check both wing orders, optional detours, reconstruction, save migration and the unpacked Windows player. Check distant survivors and softlocks.
 - Inspect gameplay visually and refine presentation.
 - Produce and test standalone Windows builds.
 - Profile representative gameplay and address meaningful performance issues.

@@ -6,7 +6,7 @@ import re
 import sys
 
 root = Path(__file__).resolve().parents[2] / "Build"
-review = "Journey" if "--journey" in sys.argv else "M3" if "--m3" in sys.argv else "M2" if "--m2" in sys.argv else ""
+review = "Immune" if "--immune" in sys.argv else "Journey" if "--journey" in sys.argv else "M3" if "--m3" in sys.argv else "M2" if "--m2" in sys.argv else ""
 player = root / ("Heart-" + (review or "Restored"))
 required = (
     "CyberVeil.exe", "UnityPlayer.dll", "CyberVeil_Data/level0",
@@ -22,7 +22,7 @@ def verify_runs(logs, all_routes=False):
         route = re.search(r"^QA profile .* treatment ([012]),", text, re.M)
         if route and int(route[1]) not in pending:
             continue
-        faults = ("Exception:", "QA FAIL", "Shader error", "Missing Colossus audio",
+        faults = ("Exception:", "Non-Legacy animations cannot be sampled", "QA FAIL", "Shader error", "Missing Colossus audio",
                   "QA failed to progress", "remaining Allocations on the JobTempAlloc")
         if not re.search(r"^QA PASS after ", text, re.M) or any(fault in text for fault in faults):
             sys.exit(f"Check {path.name} before packaging.")
@@ -40,7 +40,7 @@ def verify_runs(logs, all_routes=False):
 
 
 def main():
-    if review in ("M3","Journey") and (player / required[3]).is_file():
+    if review in ("M3","Journey","Immune") and (player / required[3]).is_file():
         copyfile(root.parent / "docs/Colossus.md", player / "Colossus.md")
         for source in (root.parent / "Assets/Colossus/Resources/Type").glob("*_OFL.txt"):
             copyfile(source, player / source.name)
@@ -50,7 +50,7 @@ def main():
     logs = [f for f in root.glob(f"{review}-Route-*.log" if review else "Test-*.log") if f.stat().st_mtime > (player / required[3]).stat().st_mtime]
     if not logs:
         sys.exit("Test the new player with -cvTest first.")
-    if review == "Journey" and "--all-routes" in sys.argv:
+    if review in ("Journey","Immune") and "--all-routes" in sys.argv:
         by_name = {f.stem: f for f in logs}
         for route in ("East", "West", "Trial", "Clean", "Vow"):
             key = f"{review}-Route-{route}"
@@ -60,6 +60,12 @@ def main():
             data = by_name[key].read_text(encoding="utf-8", errors="replace")
             required_tags = ["QA Spine clear", "QA guardian fallen f5", "QA guardian fallen f8",
                              "QA draft 4", "CodeReloadManager destroyed"]
+            if review == "Immune":
+                required_tags.extend(["QA evolution ", "QA clear 0 ", "QA clear 1 ", "QA clear 2 ", "QA clear 4 "])
+                if route == "East":
+                    required_tags.append("QA clear 3 ")
+                if "Vein mist unavailable" in data:
+                    sys.exit(f"Missing atmosphere in {route}")
             if not all(tag in data for tag in required_tags):
                 sys.exit(f"Incomplete route {route}")
     verify_runs(logs, "--all-routes" in sys.argv)

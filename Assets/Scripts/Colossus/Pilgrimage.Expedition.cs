@@ -16,7 +16,7 @@ namespace CyberVeil.Colossus
         bool saveFailed;
         bool HasSave=>padProbe!=null||profile?.run!=null;
         bool Learned(int index)=>profile!=null&&(profile.learned&(1<<index))!=0;
-        bool CanSuspend=>!OuterBusy&&!ForkCombat&&!SpineBusy&&!SaveBlocked && !engaged && !awakeBoss && !ward && pressure<0 &&
+        bool CanSuspend=>!InWave&&!OuterBusy&&!ForkCombat&&!SpineBusy&&!SaveBlocked && !engaged && !awakeBoss && !ward && pressure<0 &&
                          arrival<=0 && hp>0 && dash<=0 && stun<=0 && courier==null && stitcher==null;
 
         void LoadProfile()
@@ -59,7 +59,7 @@ namespace CyberVeil.Colossus
             run.seals=0;
             for(int i=0;i<4;i++)if(!city.Closed(i))run.seals|=1<<i;
             var dead=new List<string>();
-            foreach(var e in foes)if(e.room!=5&&e.room!=7&&e.hp<=0)dead.Add(e.id);
+            foreach(var e in foes)if(e.room!=5&&e.room!=7&&e.room!=10&&e.hp<=0)dead.Add(e.id);
             run.fallen=dead.ToArray();
             run.courierCalls=calls;
             run.repairs=repairs;
@@ -79,12 +79,20 @@ namespace CyberVeil.Colossus
                 int pack=seed%3;
                 if(pack==profile.lastPack)pack=(pack+1+(seed%2))%3;
                 profile.run=new ExpeditionRun{seed=seed,pack=pack,vow=ActiveVow,corruption=ActiveVow&1};
+                profile.run.initiation=!profile.inducted&&ActiveVow==0;
                 profile.run.Plan();
                 profile.lastPack=pack;
             }
             run=profile.run;
             selectedVow=run.vow;
             ResetWorld();
+            if(Initiation){
+                if(!found[4]&&foes[0].hp>0)pos=At(0,-33);
+                if(!resume)Camp(0);
+                Say("The city sleeps on Veymar's shoulders. His heart is failing.",5);
+                if(testing)Debug.Log("QA first awakening before relic selection");
+                return;
+            }
             if(!resume)OfferRelics();
             else if(run.pending)SetPage(Page.Draft);
             Say(resume?"Veymar remembers your footsteps.":
@@ -118,8 +126,9 @@ namespace CyberVeil.Colossus
             city.RestoreSeals(run.seals);
             strideScene.ResetStep();
             ConfigurePack();
+            PrepareLesson();
             foreach(var e in foes){
-                bool active=e.room!=5&&e.room!=7&&System.Array.IndexOf(run.fallen,e.id)<0;
+                bool active=e.room!=5&&e.room!=7&&e.room!=10&&System.Array.IndexOf(run.fallen,e.id)<0;
                 e.rig.gameObject.SetActive(active);
                 e.Reset();
                 if(!active)e.hp=0;
@@ -134,6 +143,7 @@ namespace CyberVeil.Colossus
             ResetBonds();
             ResetHeirlooms();
             ResetOutworks();
+            ResetWaves();
             ResetFork();
             Respawn();
             stride=foot=pulse=0;
@@ -148,6 +158,7 @@ namespace CyberVeil.Colossus
         void RecordDeath()
         {
             profile.deaths++;
+            profile.inducted=true;
             profile.lastDeath=string.IsNullOrEmpty(deathCause)?"Veymar":deathCause;
             profile.run=null;
             CommitProfile();
@@ -224,7 +235,7 @@ namespace CyberVeil.Colossus
 
         void OfferRelics()
         {
-            run.offers=Draw(run.seed,run.drafts,run.relics,EligibleRelics);
+            run.offers=run.initiation&&run.drafts==0?new[]{BellBit,AfterimageBit,LodestoneBit}:Draw(run.seed,run.drafts,run.relics,EligibleRelics);
             run.pending=run.offers.Length>0;
             if(run.pending){
                 charge=heavyBuffer=buffer=dodgeBuffer=0;
@@ -260,6 +271,7 @@ namespace CyberVeil.Colossus
 
         void FinishDraft()
         {
+            if(run.drafts==0)profile.inducted=true;
             run.drafts++;
             run.pending=false;
             run.offers=System.Array.Empty<int>();
@@ -290,7 +302,11 @@ namespace CyberVeil.Colossus
             fx.Spray(pos+up,color,30,6);
             extraction=1;
             extracted=awaken;
-            if(awaken)Say(run.corruption switch{
+            if(run.initiation&&run.drafts==1){
+                interlude=1.42f;
+                Say(awaken?"A city lamp goes dark. More defenders hear the call.":"Your axes carry the relic. The city keeps its light.",3.3f);
+            }
+            else if(awaken)Say(run.corruption switch{
                 1=>"One lamp goes dark. Kill the courier before it calls for aid.",
                 2=>"Strike the crown at the gold thread’s source to stop repairs.",
                 3=>"Your riposte echoes. Beware the second ring.",

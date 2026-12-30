@@ -201,8 +201,9 @@ namespace CyberVeil.Colossus
             float time=Time.unscaledTime;
             Stamp(halo,x,y,side*1.63f,Fade(tint,.12f+intensity*.16f));
             var old=GUI.matrix;
-            GUIUtility.RotateAroundPivot(10+Sin(time*.4f+id)*8+time*1.2f,new Vector2(x,y));
-            Stamp(faceplate,x,y,side,Fade(tint,.3f+intensity*.55f));
+            float angle=10+Sin(time*.4f+id)*8+time*1.2f;
+            GUI.matrix=old*Matrix4x4.TRS(new Vector3(x,y),Quaternion.Euler(0,0,angle),Vector3.one);
+            Stamp(faceplate,0,0,side,Fade(tint,.4f+intensity*.55f));
             GUI.matrix=old;
             Stamp(sealsArt[id],x,y+side*.025f,side*.68f,Fade(ink,.8f));
             Stamp(sealsArt[id],x,y,side*.68f,Color.Lerp(tint,paper,.11f*intensity));

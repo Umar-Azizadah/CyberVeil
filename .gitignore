@@ -43,5 +43,7 @@ __pycache__/
 /Assets/Colossus/Resources/Bestiary/*.anim*
 /Assets/Colossus/Resources/Bestiary/Golem.fbx*
 /Assets/Colossus/Resources/Bestiary/Mushroom.fbx*
+/Assets/Colossus/Resources/Bestiary/Bat.fbx*
+/Assets/Colossus/Resources/Bestiary/Brood.bytes*
 /Assets/Colossus/Resources/Effects/*.fbx*
 /Assets/Colossus/Resources/Effects/Combat.prefab*

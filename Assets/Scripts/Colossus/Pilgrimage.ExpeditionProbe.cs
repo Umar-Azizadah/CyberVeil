@@ -30,6 +30,10 @@ namespace CyberVeil.Colossus
             if(!hudProbe||elapsed<.48f)return;
             string label=page switch{
                 Page.Draft=>"Draft"+run.drafts,
+                Page.Run when Initiation&&pairAwake=>"Pair",
+                Page.Run when Initiation&&engaged&&pos.z> -18=>"Lesson",
+                Page.Run when !InWave&&WaveWon(0)&&run.drafts==1&&pos.z> -8&&Mathf.Abs(pos.x)>5=>"Branch",
+                Page.Run when InWave&&fighting>1=>"Horde"+response,
                 Page.Run when waveLive=>"Pressure",
                 Page.Run when spineActive=>"Patrol",
                 Page.Run when counterTime>0=>"Blink",
@@ -75,7 +79,7 @@ namespace CyberVeil.Colossus
                     seed=6893,route=2,pack=2,lungPack=2,crossingPack=2,spinePack=1,frontSide=1,
                     currents=3,checkpoint=3,seals=7,lastWing=1,fork=2,conduitWon=true,
                     drafts=3,corruption=3,relics=25,awakened=25,latestAwakened=16,suture=true,
-                    pending=true,offers=new[]{4,2},courierCalls=6,repairs=4,rerolls=1
+                    waves=15,hiveKills=71,experience=8,growth=201,pending=true,offers=new[]{4,2},courierCalls=6,repairs=4,rerolls=1
                 };
                 data.learned=3;
                 slot.Save(data);
@@ -92,6 +96,7 @@ namespace CyberVeil.Colossus
         void AssertRebuilt()
         {
             Expect(page==Page.Draft&&run.drafts==0&&run.relics==0&&run.corruption==0&&run.pending,"fresh draft");
+            Expect(!InWave&&run.growth==0&&run.experience==0&&run.hiveKills==0&&run.waves==0,"reset waves");
             Expect(run.currents==0&&run.seals==0&&run.garden==0&&!run.lung&&run.memories==0,"clear run");
             Expect(run.fork==0&&!run.conduitWon&&!run.finalDraft&&!run.frontCleared&&!run.suture&&
                    run.rerolls==0&&run.awakened==0&&run.fallen.Length==0&&!SpineBusy&&!ForkCombat,
@@ -100,8 +105,8 @@ namespace CyberVeil.Colossus
             for(int j=0;j<4;j++)Expect(city.Closed(j),"gate "+j);
             for(int j=0;j<5;j++)Expect(!found[j]&&city.shrines[j].gameObject.activeSelf,"shrine "+j);
             foreach(var e in foes){
-                bool reserve=e.room==5||e.room==7;
-                bool visible=!reserve&&e.room!=6;
+                bool reserve=e.room==5||e.room==7||e.room==10;
+                bool visible=!reserve&&e.room!=6&&!Sleeping(e);
                 Expect(e.hp==(reserve?0:e.life)&&e.rig.gameObject.activeSelf==visible,"spawn "+e.id);
             }
             Debug.Log($"QA reconstructed at Nave, learned={profile.learned}, last={profile.lastDeath}");
@@ -122,7 +127,7 @@ namespace CyberVeil.Colossus
             var expected=new ExpeditionRun{seed=run.seed};
             expected.Plan();
             Expect(page==Page.Run&&checkpointIndex==1&&found[0]&&!found[1]&&Learned(0)&&
-                run.drafts==2&&!run.pending&&run.relics!=0&&Names==2&&RoomCleared(1)&&
+                run.drafts==2&&!run.pending&&run.relics!=0&&WaveWon(0)&&WaveWon(1)&&GrowthLevel>0&&Names==2&&RoomCleared(1)&&
                 hp==run.hp&&gauge==run.veil&&run.lungPack==expected.lungPack&&
                 run.crossingPack==expected.crossingPack&&run.spinePack==expected.spinePack&&
                 run.frontSide==expected.frontSide&&!SpineBusy&&run.fork==0,"relaunch");
@@ -158,6 +163,40 @@ namespace CyberVeil.Colossus
             ResetWorld();
             SetPage(Page.Draft);
             Debug.Log("QA PASS memory gating, vows, Heartwire, Borrowed Edge and Press Choir");
+        }
+
+        void ProbeWaves()
+        {
+            var saved=run;
+            run=new ExpeditionRun{seed=5122,corruption=4,route=1};
+            for(int zone=0;zone<5;zone++){
+                response=zone;
+                volley=0;packCount=3;
+                for(int n=0;n<packCount;n++){
+                    pos=WaveCenter;
+                    QueueRank();
+                    int count=0;
+                    foreach(var e in swarm)if(e.spawn>0){
+                        Expect(city.Walk(e.home),"spawn "+zone+"/"+e.id+" at "+e.home);
+                        e.spawn=0;count++;
+                    }
+                    Expect(count>=10&&count==openingCount,"wave roster "+zone);
+                }
+            }
+            for(int level=0;level<18;level++){
+                run.experience=NextLevel;
+                OfferEvolution();
+                Expect(growthCount>0&&growthCount<=3,"choice size");
+                for(int k=0;k<growthCount;k++)
+                    Expect(Rank(growthSlots[k])<3&&Array.IndexOf(growthSlots,growthSlots[k])==k,"distinct choices");
+                TakeEvolution(level%growthCount);
+                Expect(GrowthLevel==level+1&&run.experience==0,"one rank per draft");
+            }
+            Expect(run.growth==4095,"all ranks capped");
+            run=saved;
+            ResetWorld();
+            SetPage(Page.Draft);
+            Debug.Log("QA PASS wave sockets and all evolution ranks");
         }
 
         static void ProbePlans()
@@ -198,8 +237,10 @@ namespace CyberVeil.Colossus
         {
             ProbePlans();
             profile.learned=3;
+            profile.inducted=true;
             Begin(false);
             ProbeHunters();
+            ProbeWaves();
             ProbeHeirlooms();
             var opening=run;
             for(int variant=0;variant<3;variant++){
@@ -238,6 +279,7 @@ namespace CyberVeil.Colossus
                 Expect(run.drafts==4&&run.awakened==(chosen|held)&&run.corruption==2&&!run.pending,
                        "awaken held relic on last draft");
                 run.frontCleared=run.suture=run.finalDraft=true;
+                run.waves=31;run.hiveKills=64;run.experience=6;run.growth=701;
                 found[0]=found[2]=true;
                 TakeShrine(2);
                 city.Open(0);

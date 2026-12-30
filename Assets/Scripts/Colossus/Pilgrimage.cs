@@ -11,7 +11,7 @@ namespace CyberVeil.Colossus
     public sealed partial class Pilgrimage : MonoBehaviour
     {
         public Shader lit,unlit,sky,surface;
-        enum Page { Title, Run, Pause, Map, Dead, Choice, End, Triage, Draft, Fork }
+        enum Page { Title, Run, Pause, Map, Dead, Choice, End, Triage, Draft, Fork, Evolve }
         Page page;
         Camera eye;
         ColossusStep strideScene;
@@ -61,7 +61,6 @@ namespace CyberVeil.Colossus
             stop=HitstopManager.Instance?HitstopManager.Instance:new GameObject("Sword impact").AddComponent<HitstopManager>();
             knight=Actor(0,camps[0]);state=knight.gameObject.AddComponent<CharacterStateMachine>();
             checkpoint=camps[0];pos=At(-1.1f,71);knight.transform.rotation=Quaternion.Euler(0,-75,0);
-            Tailor();
             knight.transform.position=city.Surface(pos);
             effects=gameObject.AddComponent<LegacyEffects>();effects.Init(unlit,knight.transform,eye);
             Populate();PopulatePatrol();PopulateFork();InitGarden();
@@ -70,10 +69,13 @@ namespace CyberVeil.Colossus
             lung=new LungPress(city,surface);
             strideScene=new ColossusStep(lit,unlit);InitType();SetPage(Page.Title);
             InitConduit();
+            PopulateWaves();
+            InitMist();
             if(testing)InitPilot();
             LoadProfile();
         }
         BodyRig Actor(int kind,Vector3 where){
+            if(kind>=4)return FaunaActor(kind,where);
             var o=new GameObject(kind==0?"CyberKnight":kind==1?"Mushroom":kind==2?"Golem":"Vesper");
             o.transform.position=city.Surface(where);var rig=o.AddComponent<BodyRig>();rig.Init(kind,lit,unlit);return rig;
         }
@@ -91,7 +93,7 @@ namespace CyberVeil.Colossus
         }
         void OnDestroy(){
             if(curtain)Destroy(curtain);
-            Disrobe();DisposeIllustrations();DisposeOutworks();
+            DisposeFauna();DisposeMist();DisposeIllustrations();DisposeOutworks();
             DisposeConduit();DisposeGuardians();
             ReleasePad();
             DisposeCounter();lung?.Dispose();
@@ -147,6 +149,7 @@ namespace CyberVeil.Colossus
                     PlayerStep(input,dt);
                     TickBonds(dt);
                     TickHeirlooms(dt);
+                    TickEvolution(dt);
                     ResolveImpact();
                 }
                 else{invincible=.4f;stride=0;swing=-1;charge=0;}
@@ -155,9 +158,11 @@ namespace CyberVeil.Colossus
                 if(page==Page.Run)TickPress(dt);
                 if(page==Page.Run)TickSpine(dt);
                 if(page==Page.Run)TickOutworks(dt);
+                if(page==Page.Run)TickWaves(dt);
                 if(page==Page.Run)EnemyStep(dt);
                 if(testing)CheckDamageSkins();
                 if(page==Page.Run)Explore(input,dt);
+                if(page==Page.Run)GuidePath();
             }else if(page==Page.Dead)fallen=Min(1,fallen+dt);
             else if(page==Page.Title||page==Page.End||page==Page.Choice)clock+=dt;
             if(padProbe!=null)CheckPad(raw);
@@ -165,7 +170,7 @@ namespace CyberVeil.Colossus
             effects.Surge(surge>0&&hp>0);
             music.SetSurge(surge>0&&hp>0);
             foreach(var e in foes)if(e.hp>0&&(!ward||e!=boss))e.rig.transform.position=city.Surface(e.p);
-            if(page!=Page.Pause&&page!=Page.Map&&page!=Page.Triage&&page!=Page.Draft&&page!=Page.Fork){
+            if(page!=Page.Pause&&page!=Page.Map&&page!=Page.Triage&&page!=Page.Draft&&page!=Page.Fork&&page!=Page.Evolve){
                 // Pin the authored contact pose through hitstop without discarding
                 // fractional swing time or closing the next input window.
                 float poseSwing=pinAxes&&swing>=ContactPhase?ContactPhase:swing;
@@ -174,15 +179,15 @@ namespace CyberVeil.Colossus
             }
             VitalSigns(dt);
             city.Animate(pos,clock,contraction,oxygen);
-            float effectsDelta=page==Page.Pause||page==Page.Map||page==Page.Triage||page==Page.Draft||page==Page.Fork?0:dt;
+            float effectsDelta=page==Page.Pause||page==Page.Map||page==Page.Triage||page==Page.Draft||page==Page.Fork||page==Page.Evolve?0:dt;
             if(page==Page.Run&&strideScene.Tick(pos,dt)&&!gateFired){
                 gateFired=true;
                 Kick(back,.105f,.26f,4,.68f);
                 music.Cue("slam");Say("The horizon tilts. Veymar has taken a step.",4);
             }
             GardenLife(effectsDelta);
-            Streamers(effectsDelta);
             Direct(raw);
+            TickMist(effectsDelta);
             DrawConduit(effectsDelta);
             chancel.Tick(pos,clock,contraction,oxygen);DrawPress();
             UpdateContacts();
@@ -230,10 +235,10 @@ namespace CyberVeil.Colossus
                 // Look down over Vesper's mantle in melee. Preserve the player's
                 // stored angles and let the existing camera spring ease the change.
                 float melee=awakeBoss?Mathf.InverseLerp(9,2,Distance(pos,boss.p)):0;
-                float floor=engaged&&guardianOwner!=null?26:engaged?21:waveLive?24:pitch;
+                float floor=InWave?26:engaged&&guardianOwner!=null?26:engaged?21:waveLive?24:pitch;
                 readPitch=Lerp(readPitch,Max(0,floor-pitch),1-Exp(-6*dt));
                 var rot=Quaternion.Euler(Lerp(pitch+readPitch,Max(pitch,29),melee)-8*lift*(engaged||waveLive?0:1),yaw,0);
-                float dist=awakeBoss?10.4f+melee*1.15f:engaged?9.25f:7.85f;
+                float dist=awakeBoss?10.4f+melee*1.15f:InWave?10.65f:engaged?9.25f:7.85f;
                 pan=Slerp(pan,rot*Vector3.back*dist,pan==zero?1:1-Exp(-25*dt));
                 var offset=up*(awakeBoss?1.12f:engaged?.55f:.44f);
                 var p=pivot+pan+offset;
@@ -273,7 +278,7 @@ namespace CyberVeil.Colossus
                 fx.Ring(p+up*.14f,1.6f+.12f*Sin(clock*3),.05f,c);
                 if(Random.value<.46f)fx.Spray(p+up*1.45f,c,1,2);
                 if(Distance(pos,p)>3.4f)continue;
-                bool guard=false;
+                bool guard=j<2&&!WaveWon(j+1);
                 foreach(var e in foes)if(e.hp>0&&e.room==j+1&&j<2)guard=true;
                 hint=guard?"Defeat the keepers":Interact(j==0?"Take Phantom":j==1?"Take Gravity":"Recover a memory");
                 if(!guard&&input.use){

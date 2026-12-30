@@ -1,0 +1,267 @@
+using System.Collections.Generic;
+using UnityEngine;
+using static UnityEngine.Mathf;
+using static UnityEngine.Vector3;
+
+namespace CyberVeil.Colossus
+{
+    public sealed partial class Pilgrimage
+    {
+        // Reserve actors keep their rigs across pulses. Only completed regions
+        // and earned powers enter a checkpoint, never these temporary identities.
+        const int Swarm=10;
+        readonly List<Foe> swarm=new(30);
+        int response=-1, volley, packCount, survivors, openingCount, lastWaveKills;
+        float announce, fighting, ventLife, ventRest, aftermath;
+        bool ventFlipped;
+        Vector3 ventMark;
+        bool InWave=>response>=0;
+        bool WaveWon(int zone)=>(run.waves&(1<<zone))!=0;
+        bool Sleeping(Foe e)=>WaitingForLesson(e)||IsGuardian(e)&&run!=null&&!WaveWon(e.room)&&
+            !(response==e.room&&volley==packCount&&announce<=0);
+
+        bool ActiveDefender(Foe e)=>InWave&&(e.room==Swarm||e.room==(response==4?6:response==3?7:response));
+        Foe NearestDefender()
+        {
+            Foe nearest=null;
+            float distance=float.PositiveInfinity;
+            foreach(var e in foes){
+                if(!ActiveDefender(e)||!Available(e))continue;
+                float d=(e.p-pos).sqrMagnitude;
+                if(d<distance){distance=d;nearest=e;}
+            }
+            return nearest;
+        }
+
+        void PopulateWaves()
+        {
+            void Reserve(int kind,int count,float life){
+                for(int i=0;i<count;i++){
+                    var at=At(0,0);
+                    var e=new Foe{id="wave."+swarm.Count,kind=kind,room=Swarm,life=life,home=at,rig=Actor(kind,at)};
+                    e.Reset();
+                    e.hp=0;e.rig.gameObject.SetActive(false);
+                    swarm.Add(e);foes.Add(e);
+                }
+            }
+            Reserve(1,13,46);Reserve(4,4,45);Reserve(5,8,58);Reserve(6,5,82);
+        }
+
+        void ResetWaves()
+        {
+            response=-1;volley=packCount=survivors=openingCount=lastWaveKills=0;
+            announce=fighting=ventLife=ventRest=aftermath=0;
+            ventFlipped=false;
+            foreach(var e in foes){
+                e.spawn=0;
+                if(Sleeping(e))e.rig.gameObject.SetActive(false);
+            }
+            ResetEvolution();
+        }
+
+        int NextResponse()
+        {
+            if(!WaveWon(0)&&Abs(pos.x)<12&&pos.z>=-10&&pos.z<11)return 0;
+            if(pos.z>-4.7f&&pos.z<26.6f&&Abs(pos.x)>21&&Abs(pos.x)<43.8f){
+                int wing=pos.x<0?1:2;
+                if(!WaveWon(wing))return wing;
+            }
+            if(ForkCombat&&!WaveWon(3))return 3;
+            if(spineActive&&!WaveWon(4))return 4;
+            return -1;
+        }
+
+        // All sockets lie on the authored walk surfaces. In the Spine the
+        // leading edge advances as the knight breaks through each rank.
+        Vector3 WaveCenter=>response switch{
+            1=>At(-32,11),2=>At(32,11),3=>At(0,42),4=>At(0,volley<=1?72:76),_=>At(0,0)
+        };
+        Vector3 Extent=>response switch{
+            1 or 2=>At(11.4f,15.35f),3=>At(16,6.35f),4=>At(5.4f,10),_=>At(13.8f,12.8f)
+        };
+        Vector3 Confine(Vector3 p)
+        {
+            var c=WaveCenter;var b=Extent;
+            return At(Clamp(p.x,c.x-b.x,c.x+b.x),
+                response==4?Clamp(p.z,SpineRear,SpineExit):Clamp(p.z,c.z-b.z,c.z+b.z));
+        }
+
+        void QueueRank()
+        {
+            volley++;fighting=0;offeredRank=false;
+            var seed=new System.Random(unchecked(run.seed+response*2389+volley*6719));
+            int count=(response switch{0=>volley==1?7:10,3=>10,4=>13,_=>volley==packCount?8:11})
+                +run.corruption+(run.route!=0&&response is 1 or 2?2:0);
+            int phase=seed.Next(9);
+            float spin=seed.Next(360)*Deg2Rad;
+            var c=WaveCenter;
+            announce=1.18f+interlude;
+            interlude=0;
+            openingCount=0;
+            for(int i=0;i<count;i++){
+                int role=(i+phase)%9;
+                int kind=role switch{
+                    0=>4,1=>5,2=>6,3=>response==1?5:response==2?6:1,
+                    4=>response==4||response==3?4:5,5=>response==2?4:1,_=>1
+                };
+                if(response==0&&volley==1)kind=i==0?5:i==1&&!run.initiation?4:1;
+                if(response==0&&run.initiation&&kind==6)kind=1;
+                Foe add=null;
+                for(int pass=0;pass<2&&add==null;pass++)
+                    foreach(var e in swarm)
+                        if(e.kind==(pass==0?kind:1)&&e.hp<=0&&e.spawn<=0&&!e.rig.gameObject.activeSelf){add=e;break;}
+                if(add==null)continue;
+                float turn=spin+i*PI*2/count;
+                Vector3 local=response switch{
+                    3=>At((i%2==0?1:-1)*(10+i%4),Sin(turn)*5),
+                    4=>At(-4.4f+8.8f*(i%6)/5,volley==1&&i%4==0?-7:6+i/6),
+                    0 when volley==1=>At(-8+16f*i/(count-1),1+i%3),
+                    _=>At(Cos(turn)*9.5f,Sin(turn)*(response==0?10:12))
+                };
+                var point=c+local;
+                if((point-pos).sqrMagnitude<25)point=c-local;
+                add.home=Confine(point);
+                add.spawn=announce+.092f*(i%6);
+                openingCount++;
+            }
+            music.Cue("windup");
+            if(testing)Debug.Log($"QA wave {response}/{volley} queued {openingCount} corruption {run.corruption}");
+        }
+
+        void SpawnRanks(float dt)
+        {
+            var before=announce;
+            announce-=dt;
+            if(before>0&&announce<=0){
+                music.Cue("slam");
+                Kick(back,.052f,.06f,1.6f,.28f);
+                if(response is 1 or 2&&volley==packCount){
+                    var keeper=foes[response==1?5:8];
+                    if(keeper.hp>0){
+                        keeper.rig.gameObject.SetActive(true);
+                        keeper.cooldown=.85f;
+                        fx.Wave(keeper.p+up*.25f,4,amber,.52f,.16f);
+                        fx.Spray(keeper.p,veil,36,9);
+                    }
+                }
+            }
+            survivors=0;
+            foreach(var e in swarm){
+                if(e.spawn>0){
+                    e.spawn-=dt;
+                    var socket=e.home+up*.16f;
+                    var tint=e.kind==4?frost:fire;
+                    fx.Ring(socket,.87f,.06f,tint);
+                    fx.Ring(socket,.15f+Max(0,e.spawn)*.45f,.095f,tint,forward,240);
+                    if(e.spawn<=0){
+                        e.Reset();e.rig.gameObject.SetActive(true);
+                        e.rig.transform.forward=(pos-e.home).normalized;
+                        e.stagger=.28f;
+                        e.cooldown=.72f+Abs(e.home.x%4)*.14f;
+                        fx.Spray(socket,tint,9,5);
+                    }
+                }
+                if(e.hp>0){e.p=Confine(e.p);survivors++;}
+                else if(e.spawn>0)survivors++;
+            }
+        }
+
+        bool VentThreat(float queued)=>ventLife>0&&!ventFlipped&&
+            IsPerfectBlink(ventLife,queued,(ventMark-pos).sqrMagnitude,3.8f);
+
+        void AnswerVent(float queued)
+        {
+            if(!VentThreat(queued))return;
+            ventFlipped=true;
+            music.Cue("secret");
+        }
+
+        // The Lung stamps its own defenders. A late Blink widens the blast.
+        void Furnace(float dt)
+        {
+            if(ventLife<=0){
+                ventRest-=dt;
+                if(ventRest>0||guardianOwner!=null||shockOwner!=null||survivors<3)return;
+                ventLife=1.45f;ventMark=pos;ventFlipped=false;
+                music.Cue("press");
+            }
+            ventLife-=dt;
+            var p=ventMark+up*.21f;
+            fx.Ring(p,3.8f,.13f,amber);
+            fx.Ring(p,3.8f*Clamp01(ventLife/1.45f),.17f,fire);
+            if(ventLife>0)return;
+            ventRest=4.5f;
+            float radius=ventFlipped?6.7f:3.8f;
+            fx.Wave(p,radius,ventFlipped?aquaGlow:amber,.34f,.26f);
+            fx.Spray(p,amber,42,11);music.Cue("slam");
+            foreach(var e in swarm)
+                if(e.hp>0&&(e.p-ventMark).sqrMagnitude<radius*radius)
+                    Damage(e,96,amber,(e.p-ventMark).normalized*6,Strike.Finish,true);
+            if(!ventFlipped&&(pos-ventMark).sqrMagnitude<14.44f)Wound(20,(pos-ventMark).normalized,"Furnace vent");
+            if(testing)Debug.Log("QA Lung vent reversed="+ventFlipped);
+        }
+
+        void TickWaves(float dt)
+        {
+            aftermath-=dt;
+            if(impactReview)return;
+            if(Initiation){FirstLesson(dt);return;}
+            if(interlude>0)interlude=Max(0,interlude-dt);
+            if(!InWave){
+                response=NextResponse();
+                if(!InWave)return;
+                volley=0;ventRest=3;ventLife=0;
+                packCount=response switch{0=>2,3=>1,4=>3,_=>run.route==0?2:3};
+                lastWaveKills=run.hiveKills;
+                QueueRank();
+            }
+            pos=Confine(pos);
+            SpawnRanks(dt);
+            if(response==2)Furnace(dt);
+            if(page!=Page.Run)return;
+            TraceBoundary();
+            if(announce>0)return;
+            fighting+=dt;
+            if(response==0)teachingTime+=dt;
+            if(testing&&fighting>1.05f)Snap("Horde"+response+"-"+volley);
+            if(fighting<1.1f||ventLife>0)return;
+            if(survivors>0&&(response==0&&run.initiation||volley==packCount||survivors>2&&fighting<13||survivors>7))return;
+            if(volley==packCount&&!RoomCleared(response==4?6:response==3?7:response))return;
+            // Spend XP once per break. Reserve surplus for the next wave and
+            // keep the final push to the Heart free of redundant drafts.
+            if(!offeredRank&&run.experience>=NextLevel&&GrowthLevel<18&&!(response==4&&volley==packCount)){
+                offeredRank=true;
+                OfferEvolution();
+                return;
+            }
+            if(volley<packCount){
+                QueueRank();
+                return;
+            }
+            run.waves|=1<<response;
+            if(testing)Debug.Log($"QA clear {response} kills={run.hiveKills-lastWaveKills} growth={run.growth} hp={hp}");
+            int cleared=response;
+            response=-1;
+            aftermath=2.6f;
+            fx.Wave(pos+up*.12f,5,aquaGlow,.52f,.1f,inward:true);
+            music.Cue("interact");
+            if(cleared==0){
+                Camp(0);
+                if(!found[0]&&!found[1])Say("Two currents open the Heart. Choose the Orchard or the Lung.",5);
+            }
+        }
+
+        void TraceBoundary()
+        {
+            var c=WaveCenter;
+            var r=Extent;
+            float alpha=.12f+.08f*contraction;
+            for(int sign=-1;sign<=1;sign+=2){
+                var x=Confine(c+right*r.x*sign);
+                var z=Confine(c+forward*r.z*sign);
+                if(Abs(pos.x-x.x)<6)fx.Strand(x-forward*r.z+up*alpha,x+forward*r.z+up*alpha,fire,clock);
+                if(Abs(pos.z-z.z)<6)fx.Strand(z-right*r.x+up*alpha,z+right*r.x+up*alpha,fire,clock);
+            }
+        }
+    }
+}

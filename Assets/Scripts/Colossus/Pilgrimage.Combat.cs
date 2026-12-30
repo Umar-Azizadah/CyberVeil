@@ -13,9 +13,10 @@ namespace CyberVeil.Colossus
         {
             public string id;
             public BodyRig rig;
+            public Fauna fauna;
             public int kind,room,pattern;
             public Vector3 home,p,aim,center,push;
-            public float life,hp,hit,hitStart,fracture,stagger,cooldown,wind,duration,recovery,radius,death;
+            public float spawn,life,hp,hit,hitStart,fracture,stagger,cooldown,wind,duration,recovery,radius,death;
             public bool angry,barbed,harpoon,lunging,catching;
             public Transform mantle;
             public float frenzy;
@@ -26,7 +27,8 @@ namespace CyberVeil.Colossus
                 hp=life;push=zero;hitStart=-1;hit=fracture=stagger=wind=recovery=death=frenzy=0;pattern=0;angry=false;
                 cooldown=.45f+Abs(home.x%3)*.22f;
                 rig.transform.rotation=Quaternion.Euler(0,180,0);
-                rig.Pose(0,-1,0,0,0,0,false);
+                if(kind!=4&&kind!=5)rig.Pose(0,-1,0,0,0,0,false);
+                if(kind>=4)ResetFauna(this);
             }
         }
         struct Intent
@@ -115,7 +117,7 @@ namespace CyberVeil.Colossus
             }
             return cmd;
         }
-        bool Available(Foe e)=>e.hp>0&&(e.room<8||OuterArena(e))&&(e.room!=6||spineActive)&&(e!=boss||awakeBoss&&!ward);
+        bool Available(Foe e)=>e.hp>0&&!Sleeping(e)&&(e.room==10||e.room<8||OuterArena(e))&&(e.room!=6||spineActive)&&(e!=boss||awakeBoss&&!ward);
         Foe Closest(float range){
             Foe best=null;
             foreach(var e in foes){
@@ -139,6 +141,7 @@ namespace CyberVeil.Colossus
             if(cmd.dodge)dodgeBuffer=DodgeQueue;
             if(cmd.heavy && swing>.62f)heavyBuffer=.18f;
             if(cmd.power&&gauge>=100&&surge<=0){
+                spentSurge=true;
                 surge=7;gauge=0;hp=Min(MaxHealth,hp+12);invincible=1;
                 BeginSurge();
                 if(run.corruption>=2)FractureOnSurge();
@@ -146,6 +149,7 @@ namespace CyberVeil.Colossus
             }
             if(dodgeBuffer>0&&blinkCD<=0&&stun<=0){
                 BeginBlink();
+                LeaveCinder();
                 heavyBuffer=dodgeBuffer=0;
                 dash=.22f;blinkCD=.72f;invincible=.34f;roll=heading;charge=0;buffer=0;swing=-1;
                 if(cmd.light&&counterTime>0)buffer=.3f;
@@ -241,6 +245,7 @@ namespace CyberVeil.Colossus
                         heavy?Strike.Finish:move==0?Strike.Forehand:Strike.Return;
                     bool hit=false;
                     Foe bellTarget=null;
+                    Foe firstBlade=null;
                     bool charged=chargeReleased;
                     if(heavy)SoundChoir();
                     if(heavy&&!charged)BurstSeam();
@@ -254,9 +259,11 @@ namespace CyberVeil.Colossus
                         if(heavy)ConsumeMark(e,damage);
                         Damage(e,damage,c,d.normalized*(heavy?12+contactPower*5:3),strike);
                         OnAxeHit(e,damage,strike);
+                        firstBlade??=e;
                         if(e.hp>0&&(bellTarget==null||e.life>bellTarget.life))bellTarget=e;
                         hit=true;
                     }
+                    if(firstBlade!=null)EvolvedHit(firstBlade,heavy);
                     TransferMark();
                     if(tempered)SplitFloor(body.forward);
                     if(charged)ReleaseAfterimage();
@@ -279,6 +286,7 @@ namespace CyberVeil.Colossus
         void Damage(Foe e,float amount,Color color,Vector3 impulse,Strike strike,bool secondary=false){
             bool pierces=!secondary&&tempered&&(strike==Strike.Charge||strike==Strike.Riposte);
             if(!pierces&&IsGuardian(e))amount*=GuardianProtection(e);
+            if(e.kind==6)amount*=ShieldScale(e,strike,secondary);
             e.hp-=amount;e.hitStart=clock;
             if(!secondary){
                 Feed(7);
@@ -293,6 +301,7 @@ namespace CyberVeil.Colossus
                 if(e.wind<=0)e.stagger=crush?.36f:e.kind==1?.21f:.065f;
             }
             if(e.hp>0)return;
+            if(e.room==10)Harvest(e,!secondary);
             if(e==guardianOwner)ClearGuardianAttack();
             if(e.mantle)e.mantle.gameObject.SetActive(false);
             if(e==shockOwner)shockOwner=null;
@@ -313,7 +322,7 @@ namespace CyberVeil.Colossus
         void Hurt(Foe e){
             string attack=e==boss?ward?"Heart pulse":e.pattern%3==2?"Vesper’s leap":
                 e.angry?"Paired strike":"Vesper’s hammer":e.kind==2?"Hammer blow":"Headbutt";
-            Wound(e==boss?e.angry?32:26:e.kind==2?23:e.frenzy>0?22:15,(pos-e.p).normalized,attack);
+            Wound(e==boss?e.angry?32:26:e.kind==2?23:e.frenzy>0?22:Initiation&&e.room==0?9:15,(pos-e.p).normalized,attack);
         }
         void Wound(float amount,Vector3 direction,string attack="Lung press"){
             if(invincible>0||hp<=0)return;
@@ -332,7 +341,8 @@ namespace CyberVeil.Colossus
             TickGuardianShock(dt);
             foreach(var e in foes){
                 if(e.room==6&&!spineActive&&e.hp>0)continue;
-                if(e.room>=8&&e.hp>0&&!OuterArena(e)){
+                if(e.hp>0&&Sleeping(e))continue;
+                if(e.room>=8&&e.room!=10&&e.hp>0&&!OuterArena(e)){
                     if(e.wind>0||e.hit>0||e.p!=e.home){
                         e.wind=e.hit=e.recovery=e.stagger=0;
                         e.push=zero;e.p=e.home;
@@ -347,7 +357,8 @@ namespace CyberVeil.Colossus
                 if(e.hp<=0){
                     if(!e.rig.gameObject.activeSelf)continue;
                     e.death+=dt*(e==boss?.58f:1.85f);
-                    e.rig.Pose(0,-1,0,0,e.hit,e.death,false);
+                    if(e.kind>=4)FaunaCorpse(e);
+                    else e.rig.Pose(0,-1,0,0,e.hit,e.death,false);
                     if(e.death>=1)e.rig.gameObject.SetActive(false);
                     continue;
                 }
@@ -361,6 +372,7 @@ namespace CyberVeil.Colossus
                     e.fracture-=dt;
                     fx.Ring(e.p+up*.25f,king?1.9f:.89f,.058f,frost,e.rig.transform.forward,265,.19f);
                 }
+                if(e.kind>=4){engaged=true;FaunaStep(e,dt);continue;}
                 var delta=pos-e.p;
                 float d=delta.magnitude;
                 if(e==stitcher||e==runner){
@@ -373,7 +385,7 @@ namespace CyberVeil.Colossus
                     WingGuardian(e,dt,recovering);
                     continue;
                 }
-                if(king?!awakeBoss:!Pursuing(e,d)&&e.wind<=0){
+                if(king?!awakeBoss:!(Initiation&&pairAwake&&e.room==0)&&!ActiveDefender(e)&&!Pursuing(e,d)&&e.wind<=0){
                     if(recovering||e.hit>0)e.rig.Pose(0,-1,0,0,e.hit,0,e.angry);
                     continue;
                 }
@@ -399,7 +411,7 @@ namespace CyberVeil.Colossus
                     bool lunge=e.barbed&&d>2.35f&&e.cooldown<=0;
                     float distance=hook?10.5f:lunge?7:king?4.45f:small?1.55f:2.7f;
                     if(d>distance&&!(king&&e.cooldown<=0&&e.pattern%3==1)){
-                        speed=king?4.2f:small?4.3f:3.1f;
+                        speed=king?4.2f:e.room==10?5.3f:small?4.3f:3.1f;
                         if(e.frenzy>0)speed*=1.65f;
                         if(gardenChoice==2&&(!king||e.angry))speed*=1.14f;
                         var pursuit=delta.normalized;
@@ -407,7 +419,7 @@ namespace CyberVeil.Colossus
                         e.p=city.Move(e.p,pursuit*speed*dt);
                     }else if(e.cooldown<=0&&CanCommit(e)&&guardianOwner==null&&shockOwner==null){
                         e.pattern++;
-                        e.duration=king?(e.angry?.72f:1.04f):small?.59f:.98f;
+                        e.duration=king?(e.angry?.72f:1.04f):Initiation&&e.room==0?1.06f:small?.59f:.98f;
                         e.wind=e.duration;e.aim=delta.normalized;
                         e.center=king&&e.pattern%3==2?pos:e.p;
                         e.radius=king?e.pattern%3==1?6.9f:e.pattern%3==2?4.5f:5.8f:small?2.2f:3.9f;
@@ -446,7 +458,7 @@ namespace CyberVeil.Colossus
                 var sep=e.p-pos;
                 if(sep.magnitude<space)e.p=city.Move(e.p,(sep==zero?back:sep.normalized)*Min(space-sep.magnitude,dt*9));
                 foreach(var other in foes){
-                    if(other==e||other.hp<=0||other.room==6&&!spineActive)continue;
+                    if(other==e||other.hp<=0||Sleeping(other)||other.room==6&&!spineActive)continue;
                     var v=e.p-other.p;if(v.sqrMagnitude<1.96f)e.p=city.Move(e.p,v.normalized*dt*2.4f);
                 }
                 // A baited rush or a charged launch must never strand a required

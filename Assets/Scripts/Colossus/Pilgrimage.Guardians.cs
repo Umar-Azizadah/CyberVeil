@@ -100,6 +100,9 @@ namespace CyberVeil.Colossus
             if(!recallPending||boss.recovery>0)return false;
             recallPending=false;
             BeginGuardianAttack(boss,run.lastWing!=2);
+            // Refresh the hit material on the transition frame too. No
+            // simulation tick or shift to the existing attack timing.
+            boss.rig.Pose(0,0,glassAttack?0:2,0,boss.hit,0,false);
             return true;
         }
 
@@ -311,46 +314,80 @@ namespace CyberVeil.Colossus
             shockOwner=null;
         }
 
-        // Reuse the environment's vertex-colour shader and faceted profiles.
-        // The crown follows the original skeleton. The cylinders stay on the
-        // locked bearing during a press. Meshes survive reconstruction.
+        // The blade follows one curve. Neighbouring rings share their edges
+        // so tensed and idle poses never show daylight between segments.
+        static void CarveSpur(Masonry shell,Vector3 a,Vector3 curve,Vector3 end,float girth,
+                              Color casing,Color rim,Color tip)
+        {
+            const int sides=8;
+            Vector3 normal=Cross(curve-a,end-curve).normalized;
+            if(normal==zero)normal=forward;
+            var previous=new Vector3[sides];
+            var ring=new Vector3[sides];
+            for(int i=0;i<=10;i++){
+                float t=i*.1f;
+                var start=Lerp(a,curve,t);
+                var finish=Lerp(curve,end,t);
+                var p=Lerp(start,finish,t);
+                var outer=Cross(finish-start,normal).normalized;
+                float r=girth*(1-t)*(.65f+1.5f*Sin(t*PI));
+                for(int j=0;j<sides;j++){
+                    float theta=j*2*PI/sides;
+                    ring[j]=p+(outer*Cos(theta)-normal*(.64f*Sin(theta)))*r;
+                }
+                for(int j=0;j<sides;j++){
+                    int next=(j+1)%sides;
+                    if(i==0){
+                        shell.Face(a,ring[next],ring[j],a,casing);
+                        continue;
+                    }
+                    bool raised=j==0||j==sides-1||i==7;
+                    var tint=i>=9?tip:raised?rim:casing;
+                    shell.Face(previous[j],previous[next],ring[next],ring[j],tint);
+                }
+                (previous,ring)=(ring,previous);
+            }
+        }
+
+        // The Orchard's broken thorn petals close around the skull, leaving
+        // the jaw and visor clear throughout the charge.
         void ForgeGuardians()
         {
             armour=new Material(surface){name="Veymar   /   guardian inlays"};
             armour.SetTexture("_BaseMap",Resources.Load<Texture2D>("Rock"));
-            var iron=Ink("322447");
-            var edge=Ink("DAC8E1");
-            var crystal=Ink("AB63FF",true);
-            var glass=Ink("6849C8");
-            var tip=Ink("71DAFF",true);
-            var bronze=Ink("BE6536");
-            var molten=Ink("FF6016",true);
+            var iron=Ink("28121D");
+            var edge=Ink("E6CBB9");
+            var crystal=Ink("DD6DFF",true);
+            var glass=Ink("6E254F");
+            var scaleTint=Ink("AB2237");
+            var bronze=Ink("963632");
+            var molten=Ink("FF431C",true);
             var crownRoot=foes[5].rig.transform;
             foreach(var bone in crownRoot.GetComponentsInChildren<Transform>(true)){
                 if(bone.name=="head"&&!bone.GetComponent<Renderer>()){antlerHead=bone;break;}
             }
             var m=new Masonry(armour,crownRoot);
-            void Branch(Vector3 a,Vector3 b,float radius)
-            {
-                var mid=Lerp(a,b,.71f);
-                m.Spire(a,mid,radius,.65f*radius,glass,5);
-                m.Spire(mid,b,.65f*radius,.004f,crystal,5);
-                m.Beam(a+forward*radius,mid+forward*radius*.64f,.032f,tip);
-            }
             for(int sign=-1;sign<=1;sign+=2){
                 var side=right*sign;
-                var jaw=side*.38f+forward*.36f;
-                var root=side*.56f+up*.36f;
-                var fork=root+side*.53f+up*.32f;
-                m.Spire(jaw,root,.12f,.23f,iron);
-                m.Spire(root,fork,.24f,.16f,glass);
-                m.Beam(root+forward*.18f,fork+forward*.15f,.054f,tip);
-                Branch(fork,fork+side*.6f+up*.91f,.16f);
-                Branch(fork,fork+side*.99f+up*.26f,.12f);
-                Branch(root,root+side*.18f+up*1.11f,.16f);
-                Branch(jaw,jaw-side*.15f+up*.86f+forward*.17f,.13f);
+                var cheek=side*.34f+forward*.29f-up*.12f;
+                var temple=side*.57f+up*.18f;
+                // Roots hug the temples. The oldest, outer pair are bleached
+                // and chipped, and the young central petals still catch light.
+                CarveSpur(m,cheek,temple+side*.18f+forward*.13f,
+                    temple+side*.25f+up*.65f+forward*.08f,.153f,iron,scaleTint,edge);
+                for(int i=0;i<3;i++){
+                    float age=i*.5f;
+                    var root=temple+side*(.12f-.37f*age)+back*(.17f+.19f*age);
+                    float height=1.13f+.49f*age-((i==0&&sign==1)?.28f:0);
+                    var bend=root+side*(.98f-.48f*age)+up*(.48f+.14f*age)+back*.18f;
+                    var tip=root+side*(.73f-.63f*age)+up*height+back*.21f;
+                    CarveSpur(m,root,bend,tip,.235f,age==0?iron:glass,age==0?scaleTint:Ink("B64692"),
+                        i==0?edge:crystal);
+                    CarveSpur(m,root+forward*.15f,Lerp(root,bend,.87f)+forward*.09f,
+                        Lerp(bend,tip,.55f)+forward*.14f,.079f,scaleTint,glass,crystal);
+                }
             }
-            antlers=m.Finish("Branching glass crown").transform;
+            antlers=m.Finish("Glass Crown   /   flowering carapace").transform;
             crownMesh=antlers.GetComponent<MeshFilter>().sharedMesh;
 
             m=new Masonry(armour,foes[8].rig.transform);
@@ -378,7 +415,15 @@ namespace CyberVeil.Colossus
             piston=m.Finish("Twin piston   /   shield").transform;
             pistonMesh=piston.GetComponent<MeshFilter>().sharedMesh;
 
+            // Ground markers are shared with Vesper's recall. Keep their tells.
             m=new Masonry(armour,null);
+            void Branch(Vector3 start,Vector3 end,float girth)
+            {
+                var mid=Lerp(start,end,.71f);
+                m.Spire(start,mid,girth,.65f*girth,Ink("6849C8"),5);
+                m.Spire(mid,end,.65f*girth,.004f,Ink("AB63FF",true),5);
+                m.Beam(start+forward*girth,mid+forward*girth*.64f,.032f,Ink("71DAFF",true));
+            }
             Branch(zero,up*2.16f,.32f);
             Branch(right*.26f,right*.84f+up*1.19f,.28f);
             Branch(left*.24f,left*.74f+up*1.66f,.22f);
