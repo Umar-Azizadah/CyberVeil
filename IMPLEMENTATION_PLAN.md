@@ -1,10 +1,20 @@
 # CyberVeil implementation plan
 
-**Proposed for owner review · No gameplay changes authorized by this document**
+**Approved through M4 only. Stop at the playable Windows review build.**
 
-[Game design](GAME_DESIGN.md) governs the experience. This audit covers the local Unity project on `feat/cyberveil-reborn` at `e698b8d`, including the updated working copy of the design and owner-only content. The plan separates observed behavior from proposed changes. Implementation begins after approval.
+[Game design](GAME_DESIGN.md) governs the experience. The original audit below describes the project at `e698b8d`, including the updated working copy of the design and owner-only content. Use the verification record for subsequent changes. M5 and later remain proposals.
 
 [Audit](#1-audit-of-the-existing-game) · [Playable slice](#2-the-first-playable-slice) · [HQ layout](#headquarters-composition) · [Architecture](#3-technical-design) · [Saves](#progression-and-save-contract) · [Campaign and Vesper](#campaign-and-finale) · [Milestones](#4-milestones-and-evidence-required) · [Decisions](#5-scope-and-decisions-for-review)
+
+## Verification record
+
+### M0 baseline
+
+- Restored the clean `10e6dd6` index into `Build/GuildBaseline` with [restore_heart.py](Tools/Colossus/restore_heart.py). Verified 56 LFS objects, all 79 private files, their GUIDs after import and matching gameplay sources. The new private ZIP and SHA-256 manifest are outside the checkout in the owner's local profile. Only one data volume was available. A separate device copy is still advisable.
+- [CheckHeart.cs](Tools/Colossus/CheckHeart.cs) passed on Unity 6000.7.0f1 with 1,219 objects, 736 occluders and 108 resources. A separate scan found none of the 31 legacy prefabs with import problems in the recursive dependencies of Heart and all Resources folders. The clean build log contains legacy C# obsolete API, empty statement and unused field warnings, plus shader deprecation, vector conversion and toon math warnings. Keep these under review. The running Editor reported no errors.
+- The isolated Heart-only Mono Windows build succeeded. Retain `Build/GuildBaseline/Build/Heart-Restored` unchanged for comparison. Use [check_heart.py](Tools/Colossus/check_heart.py) with that player's `--exe` and an unused `--out` directory to repeat the checks. The real game view showed the crimson sentry, Orchard mixed wave, Lung, and Vesper against the skyline. Legacy progression managers were also active in Heart.
+
+- All 11 Windows checks passed through shutdown in `Build/Guild-M0-QA/summary.json`, including both endings, the deliberate death, matched suspend/resume ID, pad, detours and soak. The West run measured 2.71 s from launch to pilot initialization, peak working set 1,140.6 MiB and gameplay p50/p95 of 8.33/8.38 ms. Seven concurrent workers, the 120 fps cap and captures limit performance conclusions. The separate Editor route passed with 130 impacts and no retry.
 
 ## Recommendation
 
@@ -217,7 +227,7 @@ A secured crossing unlocks the skyline approach. Play the reveal and the articul
 
 ## 4. Milestones and evidence required
 
-Each milestone below is proposed. For implementation, record the revision, Editor and player version, content manifest, fixture or seed, observed result, logs and material regressions. Use disposable QA saves. Keep captures, binaries and private assets outside Git. Stop expansion and fix a failed gate before depending on it.
+For implementation, record the revision, Editor and player version, content manifest, fixture or seed, observed result, logs and material regressions. Use disposable QA saves. Keep captures, binaries and private assets outside Git. Stop expansion and fix a failed gate before depending on it.
 
 ### M0 — Reproduce the starting point
 
@@ -300,4 +310,4 @@ The design sets ceilings. Start with the existing three layouts, two encounter t
 | Successful objectives unlock persistent routes | Supports short trips and both wing orders while keeping story beats ordered. | A fresh late departure cannot reach the finale fairly. Adjust staging and earning opportunities outside Vesper. |
 | Free founder recovery, reduced objective-based failure XP and no abandon reward | Keeps failure recoverable and discourages deliberate loss. | Players prefer intentional defeat or avoid experimenting. Adjust the economy before adding penalties. |
 
-**Approval boundary.** This document proposes the development path. The first authorized implementation step after approval would be M0. The vertical slice, new scenes, save changes and gameplay systems described here have not been built.
+**Approval boundary.** The owner authorized M0 through M4 and a Windows build for personal evaluation. Leave further development pending that review.
