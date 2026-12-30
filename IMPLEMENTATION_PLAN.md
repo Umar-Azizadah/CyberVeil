@@ -1,10 +1,14 @@
 # CyberVeil implementation plan
 
-**Approved through M4 only. Stop at the playable Windows review build.**
+**The campaign redesign and M6 are approved. Stop at the M6 Windows review build. M7 and M8 await authorization.**
 
-[Game design](GAME_DESIGN.md) governs the experience. The original audit below describes the project at `e698b8d`, including the updated working copy of the design and owner-only content. Use the verification record for subsequent changes. M5 and later remain proposals.
+[Campaign design](GAME_DESIGN.md) · [M0–M5 adaptation](#2-approved-campaign-slice) · [Save and combat changes](#3-technical-design) · [M6](#m6--prove-one-campaign-across-multiple-expeditions) · [M7](#m7--finish-the-finite-route-through-vesper) · [M8](#m8--balance-replayability-and-release-validation)
 
-[Audit](#1-audit-of-the-existing-game) · [Playable slice](#2-the-first-playable-slice) · [HQ layout](#headquarters-composition) · [Architecture](#3-technical-design) · [Saves](#progression-and-save-contract) · [Campaign and Vesper](#campaign-and-finale) · [Milestones](#4-milestones-and-evidence-required) · [Decisions](#5-scope-and-decisions-for-review)
+One campaign spans the whole order's journey to Vesper. A successful expedition advances the frontier and opens one Armory shop. Permanent death takes one knight. Losing the last ends the campaign. Only archive discoveries and unlock options carry to a fresh order. The verification record and sections for M0–M5 describe the older implementation, including reconstruction and field upgrades that this proposal retires.
+
+[Game design](GAME_DESIGN.md) governs the experience. The original audit below describes the project at `e698b8d`, including the updated working copy of the design and owner-only content. Use the verification record for subsequent changes. M7 and M8 remain future work.
+
+[Original audit](#1-audit-of-the-existing-game) · [Verified baseline](#verification-record) · [Decisions for review](#5-scope-and-decisions-for-review)
 
 ## Verification record
 
@@ -38,7 +42,7 @@
 
 ### M4 Windows review checkpoint
 
-**Engineering checks passed. Stop here for owner playtesting.** M0 `4af88f3`, M1 `ac07b7b`, M2 `2c0d034` and M3 `06845d4` precede this checkpoint. Recruitment, spending, campaign expansion and further balancing are outside this build.
+**Engineering checks passed in `0a0365a`.** M0 `4af88f3`, M1 `ac07b7b`, M2 `2c0d034` and M3 `06845d4` precede this checkpoint. Recruitment, spending and campaign expansion are outside this build.
 
 - Unity 6000.7.0f1 Mono x64 player `37e0b696b0324783a9f9dcbc4abe275f` was built in the restored workspace. [package_guild.py](Tools/Colossus/package_guild.py) verified 141 files through extraction. The local archive is `Build/CyberVeil-M4-Windows-x64.zip`, SHA-256 `9b40e8154fd8034286898a2200ecbfe5f8931a3fd9d828b5b38ed4f21d4c6399`. The unpacked executable and controls are in `Build/CyberVeil-M4-Review/CyberVeil`.
 - The Editor and unpacked player each passed 20 mixed deployments and returns. A real sentry kill at zero funds led to free recovery. A short extraction banked 3. A subsequent Orchard death lost 3 while retaining the bank. A full return added 8 and retained Phantom. The other cycles exercised pause, suspend, confirmed abandonment and clean redeployment. Inspected death advice, two results, losses and the knight in the cradle in Game View.
@@ -46,25 +50,35 @@
 - Four additional suites passed in 14 unpacked launches (`Build/M4-Restarts/summary.json`). Reopened draft, evolution, decision, Orchard entry, results and reconstruction across processes. Tested repeated receipt viewing, no double grants, free recovery, pad movement, mouse portal selection, held input, focus loss, failed load and retry. Run [check_guild.py](Tools/Colossus/check_guild.py) with the unpacked executable and a fresh output folder to repeat.
 - The tested loop finished without a runtime fault. A later Editor Build and Run action logged a callback unregistration assertion at `UnityEditor.BuildPlayerWindow.BuildPlayerAndRun`. Its cause remains unverified. Use the packaged player for review. Human readability, pacing, controller feel and the appeal of extracting versus continuing remain open for the owner.
 
+### M5 combat and encounter variety
+
+The owner requested fewer, stronger enemies and more impact. The first deployment offers the Orchard. Subsequent seeds exclude the previous offer, including after a short extraction. The second encounter stays fixed across restarts. Both assaults bank 8 fragments total. The Glass Crown hunt banks 9. Death still loses the 3 carried from the Nave.
+
+| Encounter | Base reinforcements | What to watch for |
+| --- | --- | --- |
+| Nave assault | 6 then 8, previously 7 then 10 | The sentry lesson keeps its original tuning. Six kills earn the first evolution. A matching relic brings its linked evolution to the first slot. |
+| Orchard of Glass | 8 then 7, previously 11 then 8 | Leaping flanks, hammer and Crown. Draw the charge into crystal. |
+| Red Lung | 8 then 7 | Shield pairs cover bats. A late Blink turns a vent. Get behind the braced Costal Guard. |
+| Glass Crown hunt | 4 escorts and one elite | The Crown can make a second pass from full health. Breaking its charge cancels the return. At two corruption an escort can repair it. |
+
+- Reinforcements exclude resident defenders. Each wave gains one at corruption 1–2 or two at 3–4. Two attacks may commit at once, rising to three in wing assaults at corruption 2+. A live vent reserves a slot. Guild fighters use about 28% more life and deal about 12% more damage. The hunt Crown has 60% more life than its original version and hunt enemies deal about 15% more damage. Furnace damage, player timing and Vesper remain unchanged.
+- The shrine, second relic and safe seal cast now precede the wing combat. The cap ends without an unusable evolution. The hunt counts its elite once for growth. The existing six evolutions and eight relics keep their unlocks. Campaign access remains separate work.
+- Axe hits use the strongest contact in a sweep. Directional recoil returns over 153–218 ms of unscaled time, capped at 0.25 m. Flashes and gold kill sparks remain visible when shake is disabled. Cycle Full, Reduced and Off with F2 or RB in pause. This setting affects guild play.
+- Saves move to schema 7. A verified `.pre-v7` copy protects M4 saves before replacement. Keep the original folder if switching between players. A partially cleared M4 Orchard can still use its shrine after the fight.
+- Private Windows build `b754fcb7a3094013a60a25f0fe1c3758` used Unity 6000.7.0f1 in the restored project. Verified 141 packaged files. Local player `Build/CyberVeil-M5-Review/CyberVeil/CyberVeil.exe`, archive `Build/CyberVeil-M5-Windows-x64.zip`, SHA-256 `1d1c30a1acce1fdc0e39b7a1a7bcc02570e32fb381c785ef0484f75ef188578f`.
+
+**Verification for `ab22afa`**
+
+- [Guild checks](Tools/Colossus/check_guild.py) passed 10 suites in 22 launches of the unpacked build (`Build/M5-QA/summary.json`). The 20-cycle session returned 20 distinct receipts. HQ cycles 5–20 held at 105 objects, 40 meshes, 80 materials, 29 audio sources and 38 clips. Covered both deaths, short and full banking, suspend, abandonment, reconstruction, failure and retry at the portal, and relaunch at the Lung shrine and evolution. A separate M4 executable wrote a real first decision. M5 carried that build into the Orchard, banked 8 and preserved a byte-identical backup (`Build/M5-upgrade-M4.log` and `Build/M5-upgrade-M5.log`).
+- Inspected live Editor frames of the opening sentries, first relic pairing, threat previews, Lung shields, vent counter prompt, charged hits, Crown hunt and return. The Editor finished the Lung and hunt loops. Unpacked players exercised a reversed vent, piston counter, second Crown pass, maximum corruption and all three camera settings via virtual pad. The test driver supplies combat actions. Physical controller comfort remains a human check.
+- The Lung runs recorded 41 contacts at a median contact frame of 33.3 ms and 40 at 8.3 ms. Both included charge and riposte and peaked at 0.245 m. The accelerated decision-making of the test driver produced 27.5–31.0 seconds of active play for the fresh two-room Lung runs, plus 9.2–9.8 seconds of other in-expedition time. The hunt run took 27.7 seconds active plus 8.1 seconds of other time. These measurements exclude the initial HQ and loading. The driver attacks continuously and reacts to internal windup values.
+- The [Heart checks](Tools/Colossus/check_heart.py) exercised 4,000 guild plans across first visit and three previous offers, schema fixtures, all evolution ranks, empty casts, shield flanks, projectile spacing, guardian recovery, virtual controller input and 72 Lung views with 19 occlusions. Both wing orders completed Vesper and the opposite endings. Two concurrent players initially shared a timestamped capture folder. Use `Build/M5-HeartIsolated/summary.json` for separate East and West evidence and `Build/M5-HeartFinal/summary.json` for the death-and-retry trial. Separate legacy impact probes passed heavy and combo recovery at both frame rates.
+
+**Owner review remains open.** Check whether a new player can name an attack tell, explain a relic pairing and predict the price of awakening. Compare shake comfort and time real encounters against the 1–3 minute goal and typical trips against 3–8 minutes. The automated routes are much faster. Confirm those observations before tuning for M6.
+
 ## Recommendation
 
-Build **one small Hollow Nave headquarters scene** and keep **one Heart combat scene**. Load Heart once per expedition. Stage consecutive encounters at its existing coordinates, keeping the same player, camera, health and build alive. Return to headquarters only after resolving the attempt. This makes a short extraction a complete success and lets the story progress across visits.
-
-Prove the decision to leave or risk another fight before adding a roster. A player who finishes the Nave wounded should see what they can take home, what the Orchard threatens and what they stand to gain. If the player pushes on, their first swing there should feel exactly like their last swing in the Nave.
-
-| Review point | Deliverable | Depends on |
-| --- | --- | --- |
-| M0 | Reproducible Heart baseline and recovery evidence | Approval |
-| M1 | One knight, durable run and settlement rules | M0 |
-| M2 | Clickable diorama, deployment and return infrastructure | M1 |
-| M3 | Two real encounters with safe continuation | M2 |
-| **M4** | **Playable round trip, loss, reconstruction and repeat deployment** | **M3** |
-| M5 | Combat, onboarding, threat and reward variety | M4 playtest |
-| M6 | Small living order and meaningful spending | M4, using M5 balance observations |
-| M7 | Campaign across expeditions and protected finale | M5 and M6 |
-| M8 | Balance, presentation, performance and release validation | M7 |
-
-M0–M4 are the first reviewable build. Keep the last passing Heart player and matching source, content and save fixtures at every step. Expand only after observing the loop with players. No calendar estimates or content quotas.
+Keep the existing Hollow Nave and Heart scenes and one active combat rig. Use campaign records to carry the guild through finite departures. The first test should prove an uninterrupted fight, a purchase, a permanent loss and a successor using the guild build. See section 2.
 
 ## 1. Audit of the existing game
 
@@ -117,145 +131,64 @@ Keep the original unadorned silver CyberKnight, dual axes and toon materials. Th
 **Recovery finding.** Git ignores the local Heart scene, HeartGeometry, Anatomy, Knight data and portions of Bestiary, Effects and OriginalAudio. Of 79 ignored files under `Assets/Scenes` and `Assets/Colossus`, 65 matched `Build/Veymar-Private-Content-20261219.zip` byte for byte. That archive lacks `Bat.fbx`, `Brood.bytes`, `Dragon.png`, `Slime.png`, `Veil.png`, `SA_Bat_Down.anim` and `SA_Bat_Flap.anim` plus their seven metadata files. This comparison says nothing about other backups. The working tree also had 210 deleted legacy metadata files (199 model and 11 audio), modified materials, Level2 and project settings before this audit. Leave those changes isolated. Never regenerate GUIDs, overwrite the materialized Heart with `MakeScene` or treat a clean Git checkout as a complete asset restore.
 
 
-## 2. The first playable slice
+## 2. Approved campaign slice
 
-### What the player sees
+**Review target.** Test whether losing a specialist changes the next purchase while leaving the surviving knight a viable build. Use the [campaign rules and tuning table](GAME_DESIGN.md) for prices, slots, fatigue, threat levels and progression. Keep the previous M5 player available. M0–M5 above describe the existing player. The original audit remains historical context.
 
-1. **Hollow Nave.** One identifiable knight stands in a sheltered workshop. A short line establishes that the city is going dark and the order must reach Veymar's heart. The gold portal is the only highlighted action. The secured fragment count starts at zero.
-2. **Deploy.** Click the portal, see the selected knight and destination, then confirm. A short portal shot hands control to the familiar third-person camera. No inventory setup or walking through HQ.
-3. **Nave assault.** On a fresh profile, use the real sentry, companions and gold memory. Offer Split Bell, Afterimage and Lodestone after the exchange. Show the free effect and the cost of awakening. Fight the existing Nave response and take an earned evolution at a safe break.
-4. **Decide.** After the last threat and rewards, show HP, build, corruption, unsecured fragments, the next location, its threat and potential gain. **Return to the Hollow Nave** banks the haul. **Explore further** moves to the Orchard with the same wounds and powers. No extraction during combat.
-5. **Orchard.** Reuse its existing entrance, crystal lanes, waves and keeper. Resolve the shrine and give Phantom a safe first use. This is the slice cap. Show why only Return remains and bank both clears on confirmation.
-6. **Resolve and replay.** Display secured, lost, retained and newly learned items separately. Returning to the same visible knight and wallet must survive quitting. Another deployment starts clean. Dying in either fight shows the killing blow, a counter and retained progress. Return to the chamber, reconstruct the original knight for free and deploy again.
+### What changes in M0–M5
 
-Use one real layout per fight, one assault template with two configurations, a fixed second destination and minimal interfaces. The slice needs neither a full Armory economy nor simulated work. Defer recruitment, assignments, extra variants, campaign access changes and permanent scars. Keep the current finale available for regression outside the slice.
+| Existing checkpoint | Retain | Adapt after approval |
+| --- | --- | --- |
+| M0 baseline | Restored workspace, owner assets, Heart reference player, both ending captures, attack and performance probes | Freeze a separate M5 player and v7 fixtures. Keep the original Heart path for regression and old saves. |
+| M1 durable settlement | `ExpeditionStore` envelope, revision checks, verified backups, candidate validation, `GuildLedger` receipts | Add a campaign inside the profile. Replace founder-only validation, fixed two-depth payout and founder recovery with roster membership, unique claims and terminal states. |
+| M2 Hollow Nave | `HollowNave`, `NaveDiorama`, `GuildTravel`, one camera, one audio owner, portal transition and focus handling | Keep the gold portal on the right, workshop behind the floor and oath station on the left. Reuse the left station's mesh where appropriate. Replace reconstruction behavior, prompts and poses with living recruits and a memorial. |
+| M3 linked encounters | `PrepareFight`, `StageEncounter`, `QuietRank`, `SafeClear`, cooldown carry and single live knight | Start at the current frontier. Separate story stage, physical room and encounter ordinal. An optional fight may reuse the same room with new defenders. Reload only local actors and hazards. |
+| M4 return loop | Death cause, result, acknowledgment, archive, recovery from interrupted writes and repeated deployment tests | Commit permanent death once. Switch to a living knight or end the campaign. Remove free recovery, failure XP and the old abandon escape. Keep the original M5 player available separately for historic saves. No revival action exists in the proposed campaign. |
+| M5 combat | Formations, role limits, named keeper, hunt targeting, shrine lesson, counters, impact, pause controls, effect masks and links | Swap random second destinations for a seeded frontier with player choice of first wing. Move effect ownership to the Armory. Preserve combat triggers. Replace reward screens with automatic progression between ranks. |
 
-### Headquarters composition
+### First playable proof after approval
 
-The supplied screenshot establishes **staging and camera language**. Use its elevated oblique view, broad open center, perimeter silhouettes, small moving inhabitants, soft framing and sparse corner information. Translate the clearing into a sheltered metal court inside Veymar. Keep the knight large enough to recognize both axe heads. The screenshot's food, day counter, speed controls, arena countdown, medieval props and woodland palette have no role in this design.
-
-```text
-  Secured fragments                                Order / pause
-       Cool silver ribs, violet haze and recessed city lights
-  ╭───────────────────────────────────────────────────────────╮
-  │ Reconstruction       Armory bench          Gold portal   │
-  │ cradle + piston      axe rack + lamp       turning ring  │
-  │      ╲                    │                     ╱        │
-  │        ╲────── open grating and walking lanes ─╱          │
-  │               CyberKnight      idle / training mark      │
-  ╰──── dim foreground rail ──────── low pipes and cables ─────╯
-              Context panel only when something is selected
-```
-
-- Start with a fixed perspective camera tipped down roughly 35–45 degrees. Fit the three silhouettes and walking lane at the narrowest supported aspect. Use depth, edge falloff and mist for miniature scale. Keep facilities, feet, cursor targets and labels sharp. No orbit or third-person locomotion in HQ.
-- Place the recovery cradle left, a lower workbench along the back and the brightest portal on the right. Frame the edges with cutaway ribs and dim foreground machinery. Leave the middle clear for movement and selection. Show a fallen knight at the cradle and a ready knight on the floor. The Armory can remain scenery until introduced.
-- Use generous authored pick volumes and a dedicated raycast mask. Check UI hit areas first, show a rim light and brief verb on hover or focus, require deliberate confirmation for deployment and spending. Let pad/keyboard cycle the same targets. Close panels before accepting world clicks. Keep a clear route from a zero-balance result to recovery.
-- After the slice, assign a small set of station anchors and short, reserved paths for walking, idle, training and rest. One view per knight ID, with no combat AI. Animation illustrates the current assignment. Only completed attempts advance it. Avoid simulating absent knights every frame in Heart.
-
-### Concrete acceptance walkthrough
-
-Illustrative test values only. Let the bank start at 10, the Nave pay 3 and the Orchard pay 5. Use an injured save with a partial Veil gauge, a known evolution and an awakened relic.
-
-| Action | Expected observable result |
-| --- | --- |
-| Clear Nave | 10 secured, 3 unsecured. One decision. No incoming hits. |
-| Extract immediately, reopen results twice, restart app | 13 secured, no active run, one receipt and one XP grant. Portal works. |
-| In a separate copy, continue | 10 secured, 3 unsecured, identical HP, gauge, XP, ranks, relic bits, awakening and corruption before the next fight. No lingering projectile or free repair. |
-| Clear Orchard and return | 18 secured. A repeat confirm or reload cannot grant the 8 again. |
-| Instead die in Orchard before its clear | 10 secured, 3 lost, no run powers, original knight fallen, retained discoveries intact. |
-| Die at zero with no recruit | Free original-knight recovery is reachable, including after restart. A new run has a different ID and no inherited wounds, encounter flags or temporary bonuses. |
+1. Start with the founder and one living reserve. Select the founder and play the sentry exchange and both waves without a draft or evolution page. A safe return creates one five-fragment receipt and one four-offer shop.
+2. Use a known seed with Split Bell. Buy it, equip it, reserve Toll and compare both knights. Close the game. Confirm identical offers, one fragment, reservation, specialty previews and loadout on relaunch.
+3. Deploy into the Orchard. Teach Phantom at the shrine, open the seal and clear the assault. Confirm that the founder's Toll link works and no menu has interrupted a wave. Compare two separate test profiles from this point.
+4. Extract on one. Check six fragments, one wing proof, retained Phantom, one service mark, a winded founder and the reserved rank. On the other, accept the Crown hunt at current life. Die after the charge. The founder's memorial, one fragment, Bell, unspent stock and reserve remain. No proof, Phantom, payout or shop refresh. Repeat with a successful hunt to verify nine additional fragments settled together.
+5. Retry as the reserve with Backdraft, the same Bell and the same objective. Recover progress through play. In a separate test lose the last knight, then confirm a clean new campaign. Demonstrate the difference between losing a specialist and losing a run.
 
 ## 3. Technical design
 
-### Scene and input ownership
+### Save ownership and migration
 
-**Proposed scene order** is `CyberVeil_HollowNave` followed by `CyberVeil_Heart`. The HQ is a new small scene, distinct from the combat location already called the Hollow Nave. Use distinct internal IDs and label the latter **Nave assault** on the portal. Keep a single campaign entry. Use the existing title artwork, archive, vow and settings options at HQ entry, and let a return land directly in results. Preserve the original Heart title path for baseline testing during the transition.
+Use the current two scenes, a single file per slot and existing write protocol. Keep names where practical. The existing C# type `ExpeditionRun` becomes the active sortie snapshot. Its name need not dictate the player's meaning of “run”.
 
-- Use single-scene asynchronous loads at deployment and return, with a short curtain driven by unscaled time. Commit a deployment snapshot before load. Heart reads that exact run and knight, initializes its own camera and listener, skips duplicate title/draft logic and acknowledges the arrival. HQ reads the committed result on return. Use the same store location in both scenes and a separate location for probes. No persistent player GameObject or second writable copy of the profile.
-- A single transition owner rejects repeated confirmations, holds input until buttons are released and restores time, cursor and audio on success or failure. Honor `justAnswered` for Blink and menu confirmation. Release hitstop, lock, camera recoil and temporary shader globals. Disable outgoing input and listener before enabling incoming ones. Check teardown of procedural meshes, materials and subscriptions. A failed load must allow a retry from the saved deployment or result without another payment.
-- Keep the HQ pointer free. Lock it only for normal combat. A short, independently skippable establishing move ends on the usual chase pose before enemies can strike. Record a seen-introduction flag by destination. Never reuse the boss-specific `arrival` timer. Focus loss must pause safely. Map and pause still expose learned controls and the current build.
-- During continuation stay **inside Heart**. Fade, stage the next local encounter and reset the camera spring. Never call `Begin(false)`, `Respawn`, `Restart` or the whole-world `ResetWorld` for this path. Those operations initialize a different lifecycle. Keep the old flow testable until M4, then retire obsolete entry paths as coverage moves over.
-- Split new-run creation out of `Begin` so the deployment write and Heart entry cannot each roll a new pack or advance the draft. Record whether arrival owes the first lesson, the returning draft, a pending choice or normal control. Today `Begin(true)` can restore a pending relic hand, while `TakeEvolution` returns to combat without a save. Cover both cases. Keep story introductions and combat instruction flags separate from `profile.inducted`, which can be set by an early death.
-
-### Small code boundaries
-
-These names describe proposed responsibilities. Start with ordinary C# types beside Colossus and a thin scene component. Introduce a data asset only when authors need to edit multiple configurations. Keep existing partials for frame-sensitive code.
-
-| Boundary | Owns | Existing integration point |
-| --- | --- | --- |
-| HQ presenter | Camera, pick targets, station views, deployment and result UI | Shared Archive, rig poses, menu style and input conventions |
-| Expedition flow | Legal phase transitions, one accepted action, selected knight, resume destination, result routing | `Pilgrimage.Start/SetPage/Update`, `.Interface.Menus` and matching GUI callbacks |
-| Encounter definition and selector | Stable ID, region, zone/room, arrival pose, bounds, permitted actors, hazards, objective, preview, completion reward, prerequisites and allowed successors | `ExpeditionRun.Plan`, `.Waves`, `.Fork`, `.Spine`, `.Outworks` |
-| Heart encounter adapter | Activate local content, step existing systems, collect completion evidence, tear down transients | `Explore`, `GuidePath`, `EnemyStep`, `Available`, `ActiveDefender`, `Camp` |
-| Guild and settlement rules | Availability, wallet, XP, assignment ticks, unique receipts, recovery and campaign unlocks | Extend `ExpeditionData` and `ExpeditionRun`, serialize through `ExpeditionStore` |
-
-**Flow** — HQ → deployment saved → arrival → combat → local objective and rewards → safe decision → next arrival or settlement → HQ results. Lethal damage routes directly to death settlement. Pause, map and a between-wave evolution are overlays, never an extraction opportunity. A terminal story encounter goes through the existing choice and coda. Keep the saved phase independent of the transient UI page.
-
-### Encounter lifecycle
-
-1. **Select and persist.** Use a short curated list filtered by unlocks, current story order, visited IDs, remaining depth and eligible objectives. Choose with the run seed and encounter ordinal, independently of presentation randomness. Store the selected ID and variation before showing the preview. Avoid immediate repeats. Keep the same preview on reload. At the cap or with no eligible successor, provide a guaranteed return.
-2. **Stage.** Validate arrival, camera and enemy sockets against `Cathedral.Surface/Move` and seals. Keep original foe order and stable IDs. `ConfigurePack`, `FirstLesson`, `Alert` and `SpawnRanks` still assume particular indices such as `foes[5]` and `foes[8]`. Bind by explicit IDs at the adapter before any reordering. Sleeping or excluded actors must neither attack nor count as defeated. Gate target scans, projectiles, interactions, hazard ticks, discovery triggers and distant guidance as well as visibility.
-3. **Fight.** Replace implicit `NextResponse` selection only for the active encounter. Use staging bounds before and after `Confine` takes effect. Preserve the approach lesson and local discovery space. Handle rank overlap, pending arrivals and guardian wake-up. Permit an evolution during a real lull, at most once per break. Resolve outstanding hostile damage and a simultaneous lethal strike before awarding a clear.
-4. **Resolve once.** Require the objective, final rank, no queued or surviving local enemies, cleared mapped defenders and no dangerous vents, press, shock, delayed attack, shot or tether. Make distant survivors findable and recover unreachable ones to a validated socket without counting a kill twice. Resolve the shrine, reroll, optional reward and any pending choice in authored order. Persist a clear keyed by run ID and ordinal with its unsecured reward and next phase. Prevent overlapping drafts or a second payout after reload.
-5. **Transfer.** Release pooled actors, pending spawns, lock, windups, input buffers, hitstop, tethers, delayed hits, hazards, trails and temporary camera effects. Preserve actual HP, Veil gauge, earned XP including overflow, evolution ranks, relics, corruption, consumable flags, rerolls and cargo. Freeze ongoing player buff/cooldown timers during the decision and transfer. Keep any surviving duration in the boundary snapshot. Do not refresh charges or let delayed damage hit new targets.
-
-| Existing response | Local requirements and scope |
+| Owner | Data and invariants |
 | --- | --- |
-| 0 — Nave, room 0 | Real lesson and two ranks. Only the full assault opens the first decision. |
-| 1 — Orchard, room 1 | Leaps, flanks, crystal lanes, guardian `f5`, Phantom and its seal. Second slice encounter. |
-| 2 — Lung, room 2 | Shields and ranged cover, guardian `f8`, vent, press reversal and Gravity. First expansion within existing geography. |
-| 3 — crossing, room 7 | Resolve room 3 and the fork. Shelter repairs where the vow permits. The dangerous option completes after `TickFork` marks `conduitWon` and grants one reroll. |
-| 4 — Spine, room 6 | Stage the exterior reveal first. Require the moving front, patrol and final wave. End swarm activity before the refuge. |
-| Black Heart, rooms 4 and 5 | Dedicated existing encounter with Vesper and the two reserve guards. Exclude from generic waves, modifiers and rewards. |
+| `ExpeditionData` | Profile settings references, archive and seen introductions, memories, unlocked content, endings and revisions. One current campaign and a compact last result. Existing PlayerPrefs settings stay put. |
+| New serializable campaign record | ID, seed, rules version, status, secured objective IDs, first and last wing, powers, staged narrative flags, roster, selected ID, treasury, stock, purchase ranks, owned/equipped/awakened masks, sockets, corruption, one-time flags and latest receipt. No duplicate mutable wallet on the profile. |
+| Knight record | Unique campaign-local ID, role, service, winded flag, alive or dead and cause. Never reuse an ID. Death is irreversible. Existing `run.fallen` identifies defeated **enemies** and must never become the roster. |
+| `ExpeditionRun` | Attempt ID, knight ID, stage, room, encounter ordinal, fixed offer, checkpoint, effective build, starting powers, local currents, pending proof, cargo and combat snapshot. Shop changes are illegal during deployment. Keep transient effects out of disk state. |
 
-Use the current five-bit `run.waves` as compatibility information. It cannot represent two visits to one zone. Use a distinct encounter ordinal, completion marker and local foe state for new runs. Avoid repeat zones in the slice. If a later configuration revisits one, scope its clear, spawn and reward identities to that visit.
+- Introduce a new envelope version only after migration tests. Schema 7 currently stores `secured`, `founderXp`, `founderFallen`, learned powers and a nullable active attempt on the profile. Do not silently reinterpret them as a new campaign. On first opt-in, verify a byte-identical backup and create the campaign in a separate slot. Import only approved archive, tutorials and content flags. Keep the original slot usable by its matching older build, including mid-draft, fallen founder and unacknowledged receipts. Show this choice in plain language. Never require abandonment or overwrite. Reject newer versions and preserve damaged files. Keep tests for prior schema migrations.
+- Extend the existing validate → clone → apply → verify → publish transaction. Require matching revision, campaign ID, action ID and expected phase. Deployment commits the chosen knight, route, rolled content and loadout before loading. Retry a failed scene load with that snapshot. Persist each purchase, reroll, reservation, equip, recruitment, darkened circuit, decision, death and ending before revealing success. A failed write freezes that decision for retry. On ambiguous success read back its receipt.
+- Use one claim per campaign and stage, bundling the optional bonus into that transaction. During the expedition, record clears as pending. A duplicate end callback, receipt review, load or failed mission never pays. A successful extraction also updates service and fatigue, commits powers and opens the next shop exactly once. Death commits the tombstone, drops pending rewards and preserves the prior shop. No death receipt may be treated as a suspend. Check lethal damage before accepting a same-frame clear.
+- Suspend at safe boundaries. Resume with the same actor and checkpoint, enemy set, wounds, seed and liabilities. A forced close mid-wave replays that wave from its last committed start. Keep the same unresolved encounter and no fresh stock. Explicit forfeit kills the deployed knight. A saved death or terminal result cannot roll back via normal Continue. No anti-tamper service. Confirm retirement separately from quit. Create a new campaign and its initial state atomically before replacing the active pointer.
 
-**Timing matters.** `TickWaves` currently runs before `EnemyStep` and `Explore`. Let it report a candidate clear. Have one end-of-step check accept or reject it after lethal damage, shrine interactions and local objectives have resolved. The existing room-clear heal and shrine benefit happen before the decision. Compare carry against the values displayed at the decision so these earned effects are neither removed nor applied a second time.
+### Combat integration
 
+- In `Pilgrimage.Guild`, `.Awakening`, `.Waves` and `.Expedition`, decouple the lesson from `drafts == 0`. Store sentry completion explicitly. End the lesson once and feed the first response directly. Remove campaign calls to `OfferRelics`, `OfferEvolution`, `MendInstead` and draft-driven saves, including returning deployment, shrine, fork and pre-Spine paths. Replace saved rank offers with an automatic safe checkpoint and next-wave announcement. Keep lethal, projectile, vent, delayed-hit and keeper checks. Leave the historical test flow callable separately.
+- Retain `Harvest` for streaks, Red Feast, Veil and counters. Disable kill-XP accrual, the growth bar and prompt scheduling for campaigns. Reuse `Rank`, `Linked`, `GrowthText`, `GrowthLink`, sigil art and existing effect code. Project six capped two-bit ranks including the chosen specialty into `run.growth`. Copy equipped bits into `run.relics` and their intersection with awakened bits into `run.awakened`. Never write personal bonus ranks back to purchased ranks. Keep generated damage secondary. Test heavy splash, fracture transfer, Surge repeats and kill chains for recursion.
+- Separate `Learned` in combat from profile discovery. The selected knight may use the order's secured powers plus this attempt's shrine grant. The shop uses the existing `Pool` gates with archive memories and secured powers. The seal still requires its local shrine. Prevent field scripts from mutating campaign corruption, offering a cleanse or silently promoting a temporary power on death.
+- Replace M5 assumptions in `GuildZone`, `GuildRanks`, `GuildLesson`, `NextResponse`, `CheckObjective`, `WriteSnapshot` and `TryContinue`. A small explicit encounter definition should supply room, entry, active actors, rank count, proof, hazard rules and optional successor. Split local wave completion from secured stage flags. On same-court continuation clear local enemy defeat IDs, pending attacks and wave flags only. A hunt must activate f5 and its escort once, with no shrine replay or second proof. The Lung bonus must not respawn the Costal Guard. Preview the exact formation from the same seed and pressure used by spawning.
+- Restore existing authored crossing and Spine controls selectively. M5 disables `TickSpine` during guild play and confines movement to the early courts. Do not remove these guards globally. Hand off at explicit stage boundaries, including the skyline reveal. At the Heart, leave the normal campaign wave director and guild damage modifiers inactive. Use the original `SpineCleared` gate, checkpoint 4, threshold, camera, warnings, audio, ward, recall, pulse, balance and end sequence. Pass legitimate corruption and last secured wing to the original rules. Preserve `Camp(5)` and the altar after a kill. Record an ending once after the original choice, resume the coda on interruption, then close the campaign. No normal reward or reconstruction there.
 
-### Progression and save contract
+### Guild and shop integration
 
-| Lifetime | Data | Rule |
-| --- | --- | --- |
-| Guild | Secured fragments, roster and facility state, unlocked destinations, memories, discoveries, archive, relic eligibility, vows, endings, introduction and story flags | Spend only confirmed funds in HQ. Retain all permanent progress on defeat. Keep special permanent relic unlocks separate from run equipment. |
-| Knight | Stable ID, XP, affinity, equipment, learned skills, condition and assignment | Only an available knight deploys. Deployed identity is fixed until resolution. Training and rewards belong to explicit IDs. |
-| Expedition | Existing ID and seed, knight ID, route and depth, phase, preview, HP and Veil, XP and growth, relics, awakening, corruption, vow, currents, local bonuses, unsecured fragments and pending finds | Survive continuation and supported saves. Clear on settlement. Permanent XP is a separate award at resolution. |
-| Encounter | Active definition, local objective and reward markers, live rivals, sockets, projectiles and timers | Save only a safe entry or decision, plus exact pending reward choices where supported. Rebuild transient combat state on entry. |
-| Last result | Resolved run ID, outcome, knight, secured/lost amounts, XP, changes, cause and counter, acknowledgment | Display as often as needed. Viewing, closing or reloading a result has no economic effect. |
+Keep the current immediate-mode panels and navigation. Extract only shared descriptions and eligibility from the draft view. Let the workshop call a small deterministic stock generator and ledger operations. Keep route, shop, recruit and visual random streams separate. Derive stock from campaign seed, shop index and roll index, then save the actual offer IDs, prices, sold slots, reservation and allowance. Revalidate costs, prerequisites, cap, stock identity and ownership on each action. No auto-equip over a full socket. A preview must show which knight gains a rank, the next attack change, darkened lamps and balance after purchase.
 
-**One write per decision.** Build the next profile from the last committed state. Check the active run ID, expected phase, knight and unclaimed ordinal. Apply all changes to the candidate, validate and save, then publish the result. If the write fails, keep the prior state and offer retry. If success is uncertain, reload and check the receipt before retrying. Never increment a mutable balance twice. Disable destructive operations on blocked saves. Use the same rule for purchases and reconstruction.
-
-| Outcome | Wallet and progression | Next state |
-| --- | --- | --- |
-| Continue | Add the just-earned reward to cargo once. Bank unchanged. No permanent XP or assignment tick. | Same knight and run, next saved arrival. |
-| Extract | Move eligible cargo to the bank. Commit earned destination and recovery flags, knight XP and one assignment tick. | Knight available, active run cleared, receipt in HQ. No ending or vow clear. |
-| Death | Lose all unsecured rewards. Retain secured funds and already permanent discoveries. Proposed XP only for completed objectives, below the successful return value. Tick assignments once for a resolved attempt with a completed objective, preventing an instant-death farm. | Mark the deployed knight fallen. Show the actual killing attack, counter and losses. Other ready knights can deploy. |
-| Confirmed abandon | Explain forfeiture first. Proposed loss of cargo with no XP, tick, destination grant or automatic victory. | Release the knight and return to HQ. Suspend remains a separate action. |
-| Ending | Preserve existing ending, clear, last-build, seed and vow writes. Settle remaining eligible cargo and XP once with those writes. | Show the unchanged coda before HQ. No permanent death or extra ending. |
-
-Keep free reconstruction for the founder even when everyone else is unavailable. Prevent assigning away the last usable knight without an immediate cancel or recovery route. No wall-clock work, upkeep, penalties that accumulate indefinitely or resource requirement to continue the story. Start permanent upgrades with a bounded sidegrade or affinity using existing attacks. Preview its effect and cost. Defer final amounts to playtests.
-
-**Save evolution**
-
-- Add the next schema after 5. Keep `ExpeditionStore` validation, active flag, checksum, verified temporary write, replacement, backup recovery and protection for newer or unreadable data. Keep v1 PlayerPrefs import, v2 `UpgradeRoute` and pre-v5 `CatchUp`. Preserve a separate pre-migration copy and test on disposable slots.
-- Initialize a stable founding knight from the old profile. Copy learned moves to that knight and preserve aggregate unlock history for `EligibleRelics`. Preserve induction, memories, discoveries, remembrances, vows, endings, deaths and best-known route information. Start new currency and XP at zero. Do not infer an extraction or award currency for historical kills. Keep `found[]` run life bonuses separate from permanent memory bits.
-- For an active old run, preserve its ID, checkpoint, offers, pack, defeated IDs, powers, flags and pending draft. Prefer a one-time compatibility resume via the current route until it ends or the player confirms abandonment. Bind it to the founder and keep guild spending locked during that run. Preserve checkpoint 5 at the heart. Never silently reset an ambiguous slot. This is migration support only.
-- Extend validation for unique knight IDs, roster limit, condition, assignment ownership, nonnegative balances, valid phase/encounter combinations and exactly one deployed knight per active run. Review existing limits before changing rewards, including HP ≤145, corruption ≤4, drafts ≤4, five wave bits and six two-bit evolution ranks.
-- Centralize writes now spread across `Camp`, `OfferRelics`, `FinishDraft`, `TakeShrine`, `RecordDeath`, `AbandonRun` and `End`. Distinguish parked enemies from kills when serializing. Preserve immediate permanent memory and technique discoveries. Classify recoverable knights and unsecured finds as pending until a successful return. Persist the exact offers and selected next destination. A crash in a fight resumes its committed entry without bank changes or duplicated rewards. Manual suspension stays disabled in live combat. An active slot offers Resume or confirmed abandonment before another deployment.
-
-### Campaign and finale
-
-**Proposed access rule for review.** The first Nave clear offers immediate extraction or onward travel. A secured Nave clear opens both wings at the portal. A first successful wing objective records its proof on extraction or carries it forward within the same attempt. Both proofs, in either order and across any number of attempts, open the crossing. Do not require a currency grind, repeated Nave clear or mandatory death. A player who pushes on may use pending proofs for that run. Losing the haul must never revoke permanent memories or already secured access.
-
-Use blue for the Orchard and violet for the Lung. Teach each ability near its shrine or seal before live targets. Route the second wing's response through the recorded order and corruption. Keep the risky conduit versus shelter, the wounded keeper, gold memories and optional Starwell/Bellows circuit as short local choices. Let the rear aqueduct retain a relic opportunity without skipping the first combat lesson or awarding the draft twice. Preserve the discovery that the knights are invading Veymar's immune system and that drawing power darkens the city. Keep the inhabitants nameless and their biology ambiguous.
-
-A secured crossing unlocks the skyline approach. Play the reveal and the articulated step before the Spine front. A secured Spine objective unlocks the existing final approach. A later direct departure there must restore a legal pre-boss state using authored access flags, with a viable build opportunity on the approach. Test both immediate continuation and a fresh return. Do not invent cleared guardians, permanent run corruption or a new boss difficulty to compensate.
-
-**Vesper is a protected boundary.** Change eligibility and return routing only. Preserve `SpineCleared` semantics on the original approach, checkpoint 4, `Explore` entry at z > 92, confinement, lock and `arrival`, guardian recall using `lastWing` and corruption, ward, choir, keeper effects, pulse, warning rings, timings, damage, visuals, arena and music. Keep regular waves, depth modifiers and extra spawns out. Preserve `Camp(5)` after the kill, touching the heart, `Page.Choice`, **Save Veymar** and **Carry the City**. Killing Vesper never presents a normal extract button.
-
-`End` clears `profile.run`, but `DrawCoda` still reads the live run and `LastLight` changes the knight or heart scale. Keep that context until the coda completes. Then unload Heart and return to HQ with the saved result. A reload during the coda must restore the presentation or a safe acknowledgment without another award. Preserve both outcomes and existing post-clear vows. Compare identical pre-fight fixtures against the baseline before accepting any shared code change.
+Put the selected knight in the foreground. The reserve waits or trains, a winded knight rests and a fallen knight leaves an empty stand with a dim record. Use the same rig, short authored paths and existing materials. The station offers a single identified recruit, never a revived founder. Make the first affordable shop action optional. Display a summary of banked and lost resources before moving focus back to the order. Show an explicit terminal summary at zero living knights. Keep the menu operable without a selected actor.
 
 ## 4. Milestones and evidence required
+
+M0–M5 below are historical acceptance criteria. Use M6 onward for the proposed campaign.
 
 For implementation, record the revision, Editor and player version, content manifest, fixture or seed, observed result, logs and material regressions. Use disposable QA saves. Keep captures, binaries and private assets outside Git. Stop expansion and fix a failed gate before depending on it.
 
@@ -306,38 +239,43 @@ For implementation, record the revision, Editor and player version, content mani
 - Keep the first wave growth prompt, safe shrine use, counter guidance, awakened circuit cost and pause reference. Reuse the six evolutions and eight relics. Scope `ActiveDefender` and `Harvest` explicitly for the elite objective. Keep generated hits from recursively triggering more hits. Preserve current combat timings and effects.
 - **Pass when** seeded selection has no impossible next room, repeated reward or accidental early story reveal across 1,000 plans per order. Run every rank, empty casts, heavy and riposte contacts, flank and shield responses, projectile spacing, slam and vent counters and high-corruption stress. Compare the existing 72-angle Lung check, 30 fps and normal-speed impacts and controller use. Inspect dense fights with fog, trails and evolved attacks. Players can name an enemy tell, explain one synergy and recognize the corruption cost. Measure active encounter and trip durations separately from menus.
 
-### M6 — Make guild choices matter
+### M6 — Prove one campaign across multiple expeditions
 
-**Requires** M4 and balance observations from M5.
+**Requires** owner approval of this proposal and a reproducible M5 checkpoint. Each step depends on the previous one. Keep the approved M5 player available throughout.
 
-- Introduce the Armory and Reconstruction Chamber after the first return. Recover a second knight on a secured objective. Add a third only if the choices remain distinct. Preserve the same silhouette and axes. Use individual XP, affinities, equipment and learned moves. Preview a focused permanent purchase and a simple training, recovery or resource assignment with its outcome.
-- **Pass when** switching knights changes the intended ability or build without leaking another knight's XP, condition or equipment. Test recruit twice, full roster, insufficient funds, double purchase, interrupted save, cancel assignment, all fallen, only one available, loss while another trains and recovery after reopening. Verify one advance per qualifying attempt, none per encounter, reload or elapsed wall time. A second knight can deploy while the first is fallen. Watch idle, training and resting poses from the reference angle. No overlapping silhouettes or blocked click targets.
+| Step | Deliverable | Acceptance and verification |
+| --- | --- | --- |
+| M6.1 | Profile, campaign, expedition and knight records. New campaign, loss, settlement and archive boundaries. | Round-trip all phases with Unity serialization. Test v7 onboarding from live, pending, fallen and completed saves without altering the originals. Inject file failures and duplicate callbacks. Confirm a paid stage cannot pay again and a dead ID cannot return. |
+| M6.2 | Continuous combat and automatic wave checkpoints. Project a fixed test build onto either knight. | Play the sentry, a wing shrine and both ranks. No field build pages, XP stalls or premature clear. Verify pause, save, reload, empty casts, spells, dodges, heavy and riposte contacts, links, cleared hazards and carry. Compare M5 timings, attack budgets and shake. |
+| M6.3 | Armory and campaign treasury. Four offers, rank purchases, sockets, activation, reroll and reservation. | For at least 1,000 seeds per wing order, verify a first pair linked to a living knight, uniqueness, gates, affordability, exclusions, deterministic reload and no stock changes on losses. Exercise sold-out stock, no funds, cap, swaps, full sockets, duplicate clicks, voucher, one darkening per shop and rank overlap. Demonstrate two distinct working combinations in real fights. |
+| M6.4 | Living order, single recruit, service, fatigue, permanent deaths, memorial and restart. | Inspect the diorama with one, two, three and zero living knights. Check selection, occlusion, animations, controller focus, confirmation and last-knight warning. Test founder death before first income, recruit once, veteran loss, no-cost transfer of purchased effects, winded solo deployment, extinction with money, retirement and restart. No resurrection or passive income. |
+| M6.5 | Integrate the Nave, both first-wing choices, their bonuses and a return to the next shop. End the test slice explicitly before unfinished stages. | Execute the walkthrough in section 2 on separate profiles in Editor and an unpacked Windows build. Include safe and risky wins, bonus loss and retry, same-room hunt, no stale actors, one camera/listener, focus and input ownership, power loss at each boundary and a second campaign. Verify 20 round trips across test profiles. |
 
-### M7 — Connect the campaign without touching the finale
+**Review gate.** A new player can identify a linked purchase, show who owns it, predict the next corruption cost and explain exactly what will be lost by pressing on. Watch at least one voluntary extraction and one deliberate risk. If everyone buys the recruit first, compare its opportunity cost with a working early synergy before adding more systems.
 
-**Requires** M5 and M6.
+### M7 — Finish the finite route through Vesper
 
-- Introduce saved access proofs, wing order, crossing, optional events, skyline and final approach. Adapt the guidance, archive and vow entry points. Preserve the ending choices and attach the HQ return after the existing coda.
-- **Pass when** both wing orders reach the heart in a continuous push and across multiple extractions. Test death between proofs, skip every optional event, then take every detour, both crossing choices, all keeper treatments and both final approaches. Confirm the skyline precedes the front and the front ends before the final arena.
-- Replay low and high corruption, each recall, ward and pulse, a boss death, resume at the heart, both endings, coda reload and post-clear vows. Compare baseline warning shapes, attack sequence and timing for identical inputs, shared shaders, arena, audio, text and camera. Require zero extra hordes, no ordinary extraction granting a clear and exactly one ending update. Verify the next HQ knight and subsequent heart render at normal scale.
+**Requires** accepted M6 slice, including tested death and spending rules.
 
-### M8 — Validate the release candidate
+1. Enable both wing orders across deployments, the crossing, one optional surge and the Spine. Secure proofs only on extraction. Restore the existing safely staged discovery paths for Touch, Roots and Iron. Keep the keeper scene and narrative choices. Adapt any reward that changes a build into a pending HQ choice, with existing combat effects applied on the next departure. Keep the old conduit and vow variants unavailable in the new run until they respect the campaign budget.
+2. Verify every entry in both orders with all three optional challenges taken and all skipped. Test death before each proof and during every bonus. Check the single voucher, all income totals, seed stability on retry, access after restart and identical skyline ordering. Ensure a clear cannot replay a fight for fragments. Test each optional pressure variant within the announced budget. Verify that changing purchases or rerolling cannot change the combat seed. Run 1,000 seeds per order through a safe policy, a risk-taking policy and mixed decisions. Assert 25 and 35 fragment gross ceilings, no zero-cost purchase loops, legal state or explicit defeat at each step, no story shortcuts and no dependence on buying a particular item.
+3. Connect the existing Black Heart and coda only after the front is secured. Compare low and maximum corruption, both remembered wings, keeper outcomes, ward and pulse, arena boundaries, every warning, timing, camera, music and both endings against the Heart baseline with identical inputs and equivalent builds. Test boss death with a reserve and with none, quit after the kill, resume at the altar, both final choices and reload after each. Exactly one ending update. No new defenders, stat scaling, shop, revival or extraction at Vesper.
 
-**Requires** M7.
+**Review gate.** Finish a safe campaign and a full-risk campaign on Windows. Confirm every run has a reachable ending with ordinary play or a clear loss state. Starting again retains the archive and options without transferring cash, proof, powers, ranks, roster or corruption.
 
-- Revisit only problems observed in play. Profile HQ idle and transitions as well as heavy fights. Inspect legibility, animation, sound balance, controller prompts, reduced motion, aspect ratios, focus recovery, saves and the desire to make another trip. Measure the design targets of roughly **1–3 minutes per encounter** and **3–8 minutes per typical expedition** with humans. Record optional longer pushes separately. Do not pad short routes.
-- Add candidate-specific packaging checks for both scenes, content, current probe logs, actual shutdown and notices. Retain checks for the five original route cases where applicable. Require new evidence for shorter legal routes instead of forcing four drafts on every trip. Verify a clean-machine offline install, update from an older save and fallback to a separately backed-up compatible build and save.
-- **Pass when** the unpacked Windows candidate completes the M4 and M7 matrices with no release-blocking exceptions, missing references, data loss or reproducible softlocks. Compare frame-time percentiles, allocations, memory trend and portal delay against M0 on the same hardware without captures. Resolve material regressions and remaining shipped warnings. Verify asset rights, required credits, private-source exclusion and independent restore before distribution. Obtain owner review of the experience.
+### M8 — Balance, replayability and release validation
+
+**Requires** complete M7 campaigns and verified protected finale.
+
+- **Economy and replayability.** Record seed, stage, stock, offers skipped, purchase order, reserves, rerolls, corruption decisions, knight usage, deaths and fragments stranded at the finale. Compare cautious, upgrade-first and early-recruit runs on matching seeds. Inspect whether a single link, reroll policy, specialty or deliberate death dominates. Verify a first-stage loss still leaves a playable path. Adjust stock guarantees, then prices and optional bounties before changing combat. Preserve the finite reward cap and never rebalance Vesper to fix an upstream problem.
+- **Human playtests.** Watch fresh and returning players separately. Measure active encounters against 1–3 minutes, typical trips against 3–8 minutes, HQ time and total campaign length separately. Include controller, keyboard and mouse, all shake settings, deaths, last-knight decisions, a restart and a second build. Require players to explain one tell, a synergy, an irreversible cost and why they risked or banked the haul. Treat universal risk avoidance, mandatory bonuses, forced grinding, unavoidable losses from stock or indistinguishable builds as reasons to revise.
+- **Regression and packaging.** Keep original Heart story tests and a frozen M5 suite. Update the campaign driver to buy through real HQ input and fail on any field draft. Compare frame times, allocations and memory trends against the M0 and M5 references without capture overhead. Exercise the transition and migration matrices, both endings, both wing orders and repeated fresh campaigns in the unpacked Windows player. Inspect fog, trails, dense attacks, focus recovery, controller navigation, small screens, audio and lighting. Verify clean-machine offline start, notices, content rights, slot isolation, backup restoration, shutdown and missing references.
+- **Pass when** no reproducible softlocks, duplication, resurrection, lost secured state, serious performance regressions or release-blocking faults remain. Prove at least two viable builds and meaningful use of both extraction and risk in observed play. Obtain owner acceptance before distribution.
 
 ## 5. Scope and decisions for review
 
-The design sets ceilings. Start with the existing three layouts, two encounter types and one playable knight. Expand toward three knights, up to six configurations or up to five encounter types only where testing justifies them. Keep permanent Veil Scars, dedicated training and resting buildings, additional regions, weapons, procedural layouts, extensive crafting and calendar simulation outside the critical path.
+The approved rules include the campaign boundary, two starting knights plus one finite hire, the 75% winded rule, six required departures, three optional risks, one circuit decision per shop and no power carried into a fresh run as a single testable proposal. Start with the smallest M6 proof. If rotating is already interesting without fatigue, remove that penalty first. If early extinction dominates, soften the opening response before considering more recruits. If the shop feels compulsory or confusing, simplify reservation before adding item tiers.
 
-| Proposed choice | Why it is the smallest useful test | Reconsider if |
-| --- | --- | --- |
-| Separate HQ scene, one Heart load per expedition | Keeps autonomous presentation independent of combat and preserves the same live fighter on continuation. | Measured deployment latency or memory churn harms frequent returns. Profile initialization before considering preload or additive scenes. |
-| Fixed Nave → Orchard slice, return after two | Tests accumulated risk, a different arena and a real bank transaction with existing art. | Players cannot evaluate the choice. Improve the preview and costs before adding locations. |
-| Successful objectives unlock persistent routes | Supports short trips and both wing orders while keeping story beats ordered. | A fresh late departure cannot reach the finale fairly. Adjust staging and earning opportunities outside Vesper. |
-| Free founder recovery, reduced objective-based failure XP and no abandon reward | Keeps failure recoverable and discourages deliberate loss. | Players prefer intentional defeat or avoid experimenting. Adjust the economy before adding penalties. |
+Defer additional regions, classes, weapons, buildings, dispatch missions, passive income, permanent stat purchases, crafting, multiple currencies, a calendar and endless play. Keep the existing identity, scenes, lore, dual axes, settings and Vesper. Follow the revised campaign rules in AGENTS.md.
 
-**Approval boundary.** The owner authorized M0 through M4 and a Windows build for personal evaluation. Leave further development pending that review.
+**Approval boundary.** Complete M6 and stop for owner playtesting before M7.

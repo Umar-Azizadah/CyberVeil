@@ -24,15 +24,15 @@ Preserve and enhance the established narrative, CyberKnight, dual-axe combat, co
 
 Core gameplay pillars:
 
-- Present the Hollow Nave as a living 3D diorama with an elevated, angled camera, visible knights and directly clickable facilities. Use the Expedition Portal, Armory and Reconstruction Chamber. Start with one knight and limit the initial roster to three.
+- Present the Hollow Nave as a living 3D diorama with an elevated, angled camera, visible knights and directly clickable facilities. Use the Expedition Portal, Armory and Muster with a memorial for the dead. Start with two living knights. Allow one paid recruit per campaign.
 - Deploy into short, handcrafted third-person encounters. Every horde is Veymar's immune response. Reuse existing regions, cinematic entrances, optional discoveries and the exterior reveal. Allow returning players to skip familiar introductions.
-- At safe encounter boundaries, offer extraction to bank rewards or continuation into greater danger with health, build, corruption and unsecured rewards intact. A short extraction is a success. Campaign objectives can span expeditions.
+- At safe encounter boundaries, offer extraction to bank rewards or continuation into greater danger with health, build, corruption and unsecured rewards intact. The campaign is one run. Each successful deployment closes a finite objective and refreshes the Armory once. No repeat farming. The order owns purchased ranks, equipment, secured powers, treasury and corruption until the campaign ends.
 - Teach through the first expedition. Establish the Knight's purpose, let players try the axes before the first build choice, and show new controls when useful. Verify a new profile and a returning one separately.
 - Preserve the original unadorned CyberKnight and dual axes. Match the original enemies' rich crimson, dark shadows and ivory accents. Integrate role cues into their anatomy and armour.
 - Preserve Vesper's arena, encounter, balance, warnings and both endings unchanged pending explicit owner approval. Adapt only campaign access and return. Keep hordes out of the final arena.
 - Responsive, weighty, satisfying hack-and-slash combat.
-- Death ends the expedition, loses unsecured rewards and returns the order to headquarters. Preserve secured resources, individual progression and permanent discoveries. Always provide a recovery path for the original knight.
-- Transformative corruption relics and synergistic combat builds.
+- Death or confirmed forfeit permanently removes the deployed knight, their service and their specialty. Lose pending rewards and proof. Never revive a knight. Extinction ends the campaign. A fresh campaign keeps only archive discoveries, options and tutorial history.
+- All purchases, rerolls, evolutions, equipment and circuit decisions happen at the Hollow Nave. Keep combat uninterrupted, including safe wave checkpoints and shrine lessons.
 - Meaningful risk-reward corruption mechanics connected to Veymar's immune response.
 - Variable encounters, rewards, hazards, and branching pathways within handcrafted environments.
 - Atmospheric exploration, environmental storytelling, and cinematic encounters.
@@ -40,7 +40,7 @@ Core gameplay pillars:
 
 The objective is to finish and release a distinctive, highly polished, replayable indie game within a focused production scope.
 
-Target approximately 1–3 minutes per encounter and 3–8 minutes per typical expedition, with optional longer continuation. Validate the single-knight headquarters, deployment, continuation, extraction, death and reconstruction loop before expanding the guild.
+Target approximately 1–3 minutes per encounter and 3–8 minutes per typical expedition, with optional longer continuation. M6 stops after the Nave, either first wing and its optional challenge, and the second shop. Do not start M7 until approved.
 
 Prioritize expanding and repurposing existing content.
 
@@ -123,7 +123,7 @@ Create cohesive, immersive environments with intentional architecture, distincti
 
 Combine original Blender models, recovered assets, properly licensed online assets, and procedural techniques as appropriate.
 
-Do not rely exclusively on generic Unity primitives or existing repository assets.
+Favor existing terrain, level materials, character rigs and authored assets. Keep additions restrained. Avoid extra generated machinery, bright ornaments and competing effects.
 
 Regularly inspect renders, screenshots, gameplay footage, and actual in-game results. Independently identify visual weaknesses and iterate on them.
 
@@ -147,7 +147,7 @@ Preserve editable asset sources and reproducible generation scripts where practi
 - Add focused automated tests for important gameplay systems.
 - Exercise combat, movement, progression, interactions, and completion flows.
 - Verify repeated headquarters round trips, knight selection, cross-encounter carry, one-time rewards, failure at zero fragments, and save recovery at each decision. Check camera, cursor, input and audio ownership on every transition.
-- Inspect heavy waves with fog, projectiles, dodges and evolved attacks active. Check both wing orders, optional detours, reconstruction, save migration and the unpacked Windows player. Check distant survivors and softlocks.
+- Inspect heavy waves with fog, projectiles, dodges and evolved attacks active. Check both wing orders, optional detours, succession, extinction, shop persistence, save migration and the unpacked Windows player. Check distant survivors and softlocks.
 - Inspect gameplay visually and refine presentation.
 - Produce and test standalone Windows builds.
 - Profile representative gameplay and address meaningful performance issues.
