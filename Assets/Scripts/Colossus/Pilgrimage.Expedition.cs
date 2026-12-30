@@ -22,7 +22,7 @@ namespace CyberVeil.Colossus
         void LoadProfile()
         {
             if(testing && !saveProbe){profile=new ExpeditionData();return;}
-            if(!testing&&GuildTravel.InGuild&&GuildProbe.CampaignDriving){
+            if(!testing&&GuildTravel.InGuild){
                 store=ExpeditionStore.OpenCampaign();
                 profile=store.LoadCampaign();
             }else{

@@ -7,7 +7,6 @@ namespace CyberVeil.Colossus
 {
     internal sealed partial class GuildProbe
     {
-        internal static bool CampaignDriving { get; private set; }
         static ExpeditionData CampaignRead()
         {
             var s=ExpeditionStore.OpenCampaign();
@@ -20,15 +19,15 @@ namespace CyberVeil.Colossus
         // the real profile or depending on UI navigation or the shop seed.
         IEnumerator CampaignField(string mode)
         {
-            CampaignDriving=Driving=true;
+            Driving=true;
             if(!Application.isEditor){
                 QualitySettings.vSyncCount=0;
                 Application.targetFrameRate=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-cvThirty")>=0?30:120;
             }
             pad=InputSystem.AddDevice<Gamepad>();
-            Idle=Fresh=false;
+            Idle=false;
             FallAt=0;
-            var home=FindFirstObjectByType<HollowNave>();
+            var home=FindAnyObjectByType<HollowNave>();
             float start=Time.unscaledTime;
             while(home.Loading||Time.unscaledTime-start<.6f)yield return null;
             var s=ExpeditionStore.OpenCampaign();

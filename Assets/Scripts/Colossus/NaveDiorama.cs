@@ -18,33 +18,25 @@ namespace CyberVeil.Colossus
         readonly Transform root;
         readonly List<Object> generated = new();
         readonly Dictionary<string, Material> alloys = new();
-        readonly BoxCollider[] targets = new BoxCollider[4];
-        readonly Vector3[] labels = new Vector3[4];
-        readonly GameObject[] rims = new GameObject[4];
+        readonly BoxCollider[] targets = new BoxCollider[6];
+        readonly Vector3[] labels = new Vector3[6];
+        readonly GameObject[] rims = new GameObject[6];
         readonly int pickLayer = LayerMask.NameToLayer("Interactable");
-        readonly BodyRig knight;
+        readonly BodyRig[] knights = new BodyRig[3];
+        readonly GameObject[] vows = new GameObject[3], circuits = new GameObject[4];
         readonly Material plate, threshold, radiance;
         readonly Color iron=Ink("262238"), slate=Ink("514D67"), steel=Ink("928BA6"),
             pearl=Ink("D9D7E7"), brass=Ink("B17B5A"), gold=Ink("F9C473"),
             dark=Ink("110F1C"), violet=Ink("955CFF",true), blue=Ink("66D4FF",true),
             amber=Ink("FFAC48",true), ivory=Ink("FFF0BE",true);
-        Transform rotor, clock, spindle, jewel, motes;
-        Light fire, charge;
+        Transform motes;
+        Light fire;
         Volume volume;
 
-        public bool Fallen {
-            get => !targets[1].enabled;
-            set {
-                targets[1].enabled=!value;
-                jewel.gameObject.SetActive(!value);
-                var actor=knight.transform;
-                actor.localPosition=value?new Vector3(-5.46f,.66f,.55f):new Vector3(-.55f,.075f,-1.97f);
-                actor.localRotation=Quaternion.Euler(0,value?195:159,0);
-                actor.localScale=one*(value?1.04f:1.33f);
-            }
-        }
+        // Keep facility indices stable for control hints and portal raycasts.
+        public static int KnightSite(int index) => index == 0 ? 1 : index + 3;
 
-        public NaveDiorama(Camera view, Shader lit, Shader unlit)
+        public NaveDiorama(Camera view, Shader lit, Shader unlit, CampaignData campaign)
         {
             eye=view;
             root=new GameObject("The Hollow Nave  /  court of the order").transform;
@@ -67,18 +59,20 @@ namespace CyberVeil.Colossus
             Finish("Iron",iron); Finish("Slate",slate); Finish("Ivory",pearl,.24f);
             Finish("Brass",brass); Finish("Gold",gold); Finish("Void",dark,0);
             Finish("Glow",violet*2,-1); Finish("Light",amber*3,-1); Finish("Cool",blue*2,-1);
-            var actor=Node("First CyberKnight", root, new Vector3(-.55f,.075f,-1.97f),159);
-            actor.localScale=one*1.33f;
-            knight=actor.gameObject.AddComponent<BodyRig>();
-            knight.Init(0,lit,unlit);
+            for(int i=0;i<knights.Length;i++){
+                var actor=Node("CyberKnight "+(i+1),root,zero);
+                actor.localScale=one*1.25f;
+                knights[i]=actor.gameObject.AddComponent<BodyRig>();
+                knights[i].Init(0,lit,unlit);
+                Target(KnightSite(i),actor,new Vector3(0,.72f,0),new Vector3(1.56f,1.58f,1.1f),.76f,0,gold);
+            }
             Court();
             Cloister();
             Gate();
-            Chamber();
+            Muster();
             Armory();
-            Target(1,actor,new Vector3(0,.72f,0),new Vector3(1.62f,1.56f,1.25f),.77f,0,gold);
             Dust();
-            Tick(0,-1);
+            Tick(0,-1,campaign,-1);
         }
 
         T Own<T>(T value) where T:Object { generated.Add(value); return value; }
@@ -156,21 +150,39 @@ namespace CyberVeil.Colossus
             l.type=LightType.Point;l.color=color.gamma;l.intensity=intensity;l.range=range;
             return l;
         }
-        public void Tick(float time,int focus){
+        public void Tick(float time,int focus,CampaignData campaign,int arriving){
             // Keep the working area inside the PC renderer's 15 m shadow range.
             eye.fieldOfView=2*Atan(.435f*Max(1,1.61f/Max(.55f,eye.aspect)))*Rad2Deg;
             var angle=Quaternion.Euler(35.5f,0,0);
             eye.transform.SetPositionAndRotation(up*.54f+angle*back*11.8f,angle);
-            knight.Pose(0,-1,0,0,0,Fallen?.35f:0,false);
-            rotor.localRotation=Quaternion.AngleAxis(time*7,forward);
-            clock.localRotation=Quaternion.AngleAxis(-time*9,forward);
-            jewel.localRotation=Quaternion.Euler(0,time*31,0);
-            jewel.localPosition=up*(1.59f+.09f*Sin(time*2.1f));
-            spindle.localPosition=up*(2.94f+.075f*Cos(time*2.1f));
+            for(int i=0;i<knights.Length;i++){
+                var record=i<campaign.knights.Length?campaign.knights[i]:null;
+                var rig=knights[i];
+                bool living=record!=null && !record.dead;
+                if(rig.gameObject.activeSelf!=living)rig.gameObject.SetActive(living);
+                if(vows[i].activeSelf!=living)vows[i].SetActive(living);
+                if(!living)continue;
+
+                // Reserved places leave a visible gap when someone falls.
+                var post=i==0?new Vector3(-.45f,.075f,-2):new Vector3(i==1?1.86f:-1.95f,.075f,-.28f);
+                float t=arriving==i?SmoothStep(0,1,time/1.75f):1;
+                var start=new Vector3(3.12f,.075f,-1.47f);
+                var at=Lerp(start,post,t);
+                var rest=Quaternion.Euler(record.winded?8:0,i==1?211:153,0);
+                var facing=t<1?Quaternion.Slerp(Quaternion.LookRotation(post-start),rest,SmoothStep(0,1,(t-.8f)*5)):rest;
+                rig.transform.SetLocalPositionAndRotation(at,facing);
+                float practice=Repeat(time+2.7f*i,8);
+                bool train=time>2 && !record.winded && campaign.selected!=i && practice<1;
+                rig.Pose(t<1?.78f:0,train?practice:-1,0,0,0,0,false);
+                labels[KnightSite(i)]=at+up*2;
+            }
+            for(int j=0;j<circuits.Length;j++){
+                bool on=j>=campaign.corruption;
+                if(circuits[j].activeSelf!=on)circuits[j].SetActive(on);
+            }
             motes.localPosition=up*(.11f*Sin(time*.83f));
             motes.localRotation=Quaternion.Euler(0,time*1.21f,0);
             fire.intensity=4.8f+.67f*Sin(time*8)+.43f*Sin(time*19);
-            charge.intensity=(Fallen?13:5)+Sin(time*2.1f);
             for(int j=0;j<rims.Length;j++){
                 bool on=j==focus;
                 if(rims[j].activeSelf!=on)rims[j].SetActive(on);
@@ -312,15 +324,15 @@ namespace CyberVeil.Colossus
                 }
                 Part("Forge/Lamp",root,new Vector3(5.7f*side,.84f,-5.45f),.51f);
                 Part("Chancel/Buttress",root,new Vector3(7.32f*side,-1.82f,-5.28f),.38f);
-                for(int n=0;n<=4;n++){
-                    var at=new Vector3(side*(1.22f+n*1.87f),.66f,6.1f);
-                    Part("Forge/Lamp",root,at,.42f,0,"Cool");
-                    Glow(root,at+up*.83f,1.65f,blue*.25f);
+                // Two pairs of existing lanterns reflect the state of the four circuits.
+                for(int n=0;n<2;n++){
+                    var at=new Vector3(side*(3.4f+n*2.68f),.66f,6.1f);
+                    var socket=Node("Circuit",root,at);
+                    Part("Forge/Lamp",socket,zero,.42f,0,"Cool");
+                    Glow(socket,up*.83f,1.65f,blue*.25f);
+                    circuits[side<0?1-n:2+n]=socket.gameObject;
                 }
             }
-            clock=Node("Hour wheel",root,new Vector3(-4.7f,2.95f,7.44f));
-            Part("Chancel/Escapement",clock,zero,.62f);
-            Part("Forge/Wheel",root,new Vector3(6.37f,2.66f,8.25f),.57f);
             Bake(m,"Perimeter rail and recessed city lights");
         }
         void Gate(){
@@ -350,65 +362,30 @@ namespace CyberVeil.Colossus
             Arc(m,center+back*.026f,1.37f,.054f,0,360,ivory,true);
             Arc(m,center+back*.026f,1.61f,.06f,0,360,brass,true);
             Bake(m,"Threshold and gold fillet");
-            rotor=Node("Celestial ring",gate,center+back*.09f);
-            var ring=new Masonry(plate,rotor);
-            for(int i=0;i<24;i++){
-                float a=i*15;
-                Arc(ring,zero,1.46f,.117f,a-6,12,i%3==0?amber:gold,true);
-                var rot=Quaternion.Euler(0,0,-a);
-                ring.Block(rot*up*1.65f,new Vector3(.115f,i%3==0?.41f:.19f,.18f),pearl,rot);
-                if(i%3==0)ring.Block(rot*up*1.75f+back*.105f,one*.092f,ivory,rot);
-            }
-            Bake(ring,"Twenty-four moving teeth");
             Glow(gate,center+back*.45f,6.7f,amber*.56f);
             LightAt(gate,center+back*.86f,amber,17,6);
             Target(0,gate,up*2,new Vector3(4.07f,4.04f,1.67f),2.07f,.12f,amber);
         }
-        void Chamber(){
-            var pod=Node("Reconstruction Chamber",root,new Vector3(-5.64f,0,1.07f),-21);
-            var m=new Masonry(plate,pod);
+        void Muster(){
+            var shrine=Node("Muster and memorial",root,new Vector3(-5.64f,0,1.07f),-21);
+            var m=new Masonry(plate,shrine);
             Tier(m,0,1.89f,.18f,iron);
             Tier(m,.18f,1.62f,.1f,steel);
-            Tier(m,.28f,1.43f,.1f,slate);
-            Tier(m,.38f,1.04f,.19f,iron);
-            m.Orbit(up*.58f,.57f,.24f,blue);
-            m.Orbit(up*.581f,.91f,.07f,pearl);
-            for(int s=-1;s<=1;s+=2){
-                // The cradle opens like two halves of a silver breastplate.
-                for(int j=0;j<4;j++){
-                    float angle=(j*32-26)*Deg2Rad;
-                    var dir=new Vector3(s*Cos(angle),0,Sin(angle));
-                    var a=dir*1.07f+up*.4f;
-                    var b=dir*1.32f+up*(1.86f+.14f*j);
-                    var c=dir*.78f+up*(2.51f+.26f*j);
-                    m.Spire(a,b,.27f,.39f,steel);
-                    m.Spire(b,c,.39f,.12f,pearl);
-                    m.Spire(b-dir*.042f,b+up*.092f,.418f,.42f,brass);
-                    m.Beam(a+dir*.26f,b+dir*.37f,.067f,blue);
-                    m.Spire(c,c+up*.41f,.125f,0,brass);
-                }
-                Part("Forge/Pier",pod,new Vector3(s*1.29f,.18f,.82f),.288f,0,"Cool");
-                Part("Forge/Lamp",pod,new Vector3(s*1.08f,.27f,-1.15f),.293f,0,"Cool");
+            Tier(m,.28f,1.5f,.09f,slate);
+            Part("Forge/Arcade",shrine,new Vector3(0,.28f,.83f),.22f,0,"Cool");
+            // Three watch lights on the steps. A missing flame marks an empty place.
+            for(int j=0;j<3;j++){
+                var seat=new Vector3((j-1)*.88f,.43f,j==1?-.45f:-.08f);
+                m.Block(seat,new Vector3(.76f,.13f,.76f),iron);
+                m.Block(seat+up*.09f,new Vector3(.8f,.07f,.8f),brass);
+                var watch=Node("Oath "+(j+1),shrine,seat+up*.13f);
+                Part("Forge/Lamp",watch,zero,.51f,0,"Cool");
+                Glow(watch,up*.93f+back*.25f,1.65f,blue*.29f);
+                vows[j]=watch.gameObject;
             }
-            m.Block(new Vector3(0,3.4f,.75f),new Vector3(2.81f,.25f,.51f),steel);
-            m.Beam(up*3.4f,up*3.4f+forward*.85f,.38f,iron);
-            Bake(m,"Reconstruction petals");
-            jewel=Node("Seed of the order",pod,up*1.6f);
-            var seed=new Masonry(plate,jewel);
-            seed.Spire(down*.87f,up*.17f,.014f,.45f,blue,5);
-            seed.Spire(up*.17f,up*.83f,.45f,.01f,ivory,5);
-            Bake(seed,"Cut crystal");
-            spindle=Node("Reconstruction piston",pod,up*2.94f);
-            var cap=new Masonry(plate,spindle);
-            Tier(cap,0,.62f,.21f,iron);
-            Tier(cap,.21f,.56f,.062f,blue);
-            Tier(cap,.272f,.42f,.58f,steel);
-            Tier(cap,.63f,.46f,.08f,brass);
-            cap.Spire(down*.36f,zero,.088f,.43f,pearl);
-            Bake(cap,"Compression head");
-            Glow(pod,up*1.77f+back*.32f,4.2f,blue*.55f);
-            charge=LightAt(pod,up*1.82f+back*.52f,blue,6);
-            Target(2,pod,up*1.85f,new Vector3(3.58f,3.8f,2.59f),1.74f,.18f,blue);
+            Bake(m,"Oath steps");
+            LightAt(shrine,up*1.92f+back*.52f,blue,4);
+            Target(2,shrine,up*1.48f,new Vector3(3.56f,3.1f,2.59f),1.74f,.18f,blue);
         }
         void Armory(){
             var bench=Node("Armory",root,new Vector3(0,0,3.14f),-4);
@@ -418,7 +395,7 @@ namespace CyberVeil.Colossus
             m.Block(up*.68f,new Vector3(3.54f,.83f,1.1f),iron);
             m.Block(up*1.07f,new Vector3(4.06f,.155f,1.22f),brass);
             m.Block(up*1.18f,new Vector3(4.12f,.12f,1.28f),steel);
-            var axe=knight.GetComponentInChildren<MeshFilter>();
+            var axe=knights[0].GetComponentInChildren<MeshFilter>();
             for(int s=-1;s<=1;s+=2){
                 Part("Forge/Pier",bench,new Vector3(s*1.64f,.2f,.56f),.231f);
                 m.Block(new Vector3(s*1.46f,.7f,-.5f),new Vector3(.26f,1,.33f),steel);

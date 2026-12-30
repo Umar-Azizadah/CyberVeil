@@ -14,7 +14,7 @@ namespace CyberVeil.Colossus
         Mouse mouse;
         Keyboard keyboard;
         Gamepad pad;
-        IEnumerator test;
+        readonly System.Collections.Generic.Stack<IEnumerator> actions = new();
         string step, error;
         float deadline;
         bool background;
@@ -32,7 +32,7 @@ namespace CyberVeil.Colossus
 
         internal static void Attach()
         {
-            if (!ExpeditionStore.GuildTesting || FindFirstObjectByType<GuildProbe>()) return;
+            if (!ExpeditionStore.GuildTesting || FindAnyObjectByType<GuildProbe>()) return;
 #if UNITY_EDITOR
             if (Route()=="" && !UnityEditor.SessionState.GetBool("CyberVeil.GuildTravel", false)) return;
 #else
@@ -48,7 +48,8 @@ namespace CyberVeil.Colossus
             background = Application.runInBackground;
             Application.runInBackground = true;
             Application.logMessageReceived += Observe;
-            test = Route().StartsWith("Field") ? CampaignField(Route()) : Route()=="" ? Travel() : RunLoop(Route());
+            string route=Route();
+            actions.Push(route.StartsWith("Field") ? CampaignField(route) : route=="" ? Travel() : RunLoop(route));
 #if UNITY_EDITOR
             UnityEditor.SessionState.EraseString("CyberVeil.GuildLoop");
             UnityEditor.SessionState.EraseBool("CyberVeil.GuildTravel");
@@ -58,8 +59,8 @@ namespace CyberVeil.Colossus
 
         void OnDestroy()
         {
-            CampaignDriving = Driving = Fresh = false;
-            ForcedWing = null;
+            Driving = Idle = false;
+            FallAt = 0;
             Application.logMessageReceived -= Observe;
             if (Application.isEditor) Application.runInBackground = background;
             GuildTravel.FailNext = false;
@@ -94,13 +95,19 @@ namespace CyberVeil.Colossus
             {
                 Check(error == null, error);
                 Check(Time.realtimeSinceStartup < deadline, "timeout");
-                if (test.MoveNext()) return;
+                while (actions.Count>0)
+                {
+                    var current=actions.Peek();
+                    if (!current.MoveNext()) { actions.Pop(); continue; }
+                    if (current.Current is IEnumerator nested) actions.Push(nested);
+                    else return;
+                }
                 Debug.Log("CV TRAVEL PASS");
             }
             catch (Exception ex)
             {
-                var home = FindFirstObjectByType<HollowNave>();
-                var heart = FindFirstObjectByType<Pilgrimage>();
+                var home = FindAnyObjectByType<HollowNave>();
+                var heart = FindAnyObjectByType<Pilgrimage>();
                 Debug.LogError($"CV TRAVEL FAIL at {step} in {SceneManager.GetActiveScene().name}, " +
                     $"panel={home?.Panel}, loading={home?.Loading}, page={heart?.GuildPage}, " +
                     $"travel={heart?.Transferring}, focus={Application.isFocused}, cursor={Cursor.lockState}, " +
@@ -110,14 +117,6 @@ namespace CyberVeil.Colossus
             enabled = false;
             Destroy(gameObject);
             if (!Application.isEditor) Application.Quit(error == null ? 0 : 7);
-        }
-
-        static ExpeditionData Read()
-        {
-            var slot = ExpeditionStore.OpenGuild();
-            var data = slot.Load(false);
-            Check(!slot.Blocked, slot.Notice);
-            return data;
         }
 
         static void Owners(bool combat)
@@ -178,8 +177,8 @@ namespace CyberVeil.Colossus
             mouse = InputSystem.AddDevice<Mouse>();
             keyboard = InputSystem.AddDevice<Keyboard>();
             pad = InputSystem.AddDevice<Gamepad>();
-            var hq = FindFirstObjectByType<HollowNave>();
-            Check(hq && Read().run == null, "a fresh guild QA slot is required");
+            var hq = FindAnyObjectByType<HollowNave>();
+            Check(hq && CampaignRead().run == null, "a fresh guild QA slot is required");
             float ready = Time.realtimeSinceStartup + .7f;
             while (hq.Loading || Time.realtimeSinceStartup < ready) yield return null;
             Owners(false);
@@ -207,18 +206,18 @@ namespace CyberVeil.Colossus
             while (GuildTravel.FailNext || hq.Loading) yield return null;
             Check(hq.Panel == "Portal" && hq.GetComponent<GuildTravel>().Error.Length > 0, "retry unavailable");
             Owners(false);
-            var run = Read().run;
-            Check(run != null && run.knightId == ExpeditionStore.Founder && run.depth == 1, "missing deployment");
+            var run = CampaignRead().run;
+            Check(run != null && run.knightId == CampaignRead().campaign.knights[0].id && run.depth == 1, "missing deployment");
             yield return null;
 
             Step("retry with Enter held, id=" + run.id);
             InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.Enter));
             while (hq) yield return null;
             Pilgrimage heart;
-            while (!(heart = FindFirstObjectByType<Pilgrimage>())) yield return null;
+            while (!(heart = FindAnyObjectByType<Pilgrimage>())) yield return null;
             yield return null;
             Check(Keyboard.current == keyboard && keyboard.enterKey.isPressed, "lost held confirm");
-            Check(heart.GuildPage == "Arrival" && Read().run?.id == run.id, "wrong arrival");
+            Check(heart.GuildPage == "Arrival" && CampaignRead().run?.id == run.id, "wrong arrival");
             InputSystem.QueueStateEvent(keyboard, new KeyboardState());
             yield return null;
             Step("skip arrival");
@@ -246,13 +245,13 @@ namespace CyberVeil.Colossus
             Owners(true);
 
             Step("move with gamepad");
-            var knight = FindFirstObjectByType<CyberKnightRig>().transform;
+            var knight = FindAnyObjectByType<CyberKnightRig>().transform;
             var start = knight.position;
             InputSystem.QueueStateEvent(pad, new GamepadState { leftStick = Vector2.up });
             while (Vector3.Distance(start, knight.position) < .45f) yield return null;
             Release();
             yield return null;
-            Check(!heart.FirstStrike && Read().run?.id == run.id, "unexpected action or replaced run");
+            Check(!heart.FirstStrike && CampaignRead().run?.id == run.id, "unexpected action or replaced run");
 
             Step("pause and suspend");
             Button(GamepadButton.Start);
@@ -265,12 +264,13 @@ namespace CyberVeil.Colossus
             Release();
             while (heart) yield return null;
             Step("return to HQ");
-            while (!(hq = FindFirstObjectByType<HollowNave>()) || hq.Loading) yield return null;
+            while (!(hq = FindAnyObjectByType<HollowNave>()) || hq.Loading) yield return null;
             yield return null;
             Owners(false);
-            var saved = Read();
+            var saved = CampaignRead();
             Check(saved.run?.id == run.id && saved.run.knightId == run.knightId &&
-                saved.run.depth == 1 && saved.secured == 0 && !saved.founderFallen, "suspension changed attempt");
+                saved.run.depth == 1 && saved.campaign.cash == 0 && saved.campaign.Living==2, "suspension changed attempt");
+            Debug.Log("CV M6 PASS Travel");
         }
     }
 }

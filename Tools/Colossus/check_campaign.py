@@ -13,6 +13,12 @@ CASES = {
     "opening": ["FieldNave"],
     "hunt": ["FieldCrown"],
     "lung": ["FieldLung"],
+    "roster": ["OrderRecruit"],
+    "extinction": ["OrderExtinct"],
+    "risk": ["OrderShop", "OrderCrown"],
+    "safe": ["OrderSafe"],
+    "succession": ["OrderLoss"],
+    "counterattack": ["OrderLung"],
     "checkpoint": ["FieldNavePause", "FieldNave"],
 }
 

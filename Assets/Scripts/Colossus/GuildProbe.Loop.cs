@@ -1,293 +1,243 @@
 using System.Collections;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.Profiling;
+using ButtonId = UnityEngine.InputSystem.LowLevel.GamepadButton;
 
 namespace CyberVeil.Colossus
 {
-    // Each process can stop at a named save boundary. A second launch with
-    // the same QA slot must continue exclusively from the bytes on disk.
+    // The order walkthrough uses normal UI and scene transitions. Only steering
+    // and combat intents are automated. All assertions read committed saves.
     internal sealed partial class GuildProbe
     {
-        internal static GuildDestination? ForcedWing { get; private set; }
         internal static bool Driving { get; private set; }
-        internal static bool Fresh { get; private set; }
         internal static bool Idle { get; private set; }
         internal static int FallAt { get; private set; }
+        const ButtonId Accept=ButtonId.South, Back=ButtonId.East, Other=ButtonId.West,
+            Extra=ButtonId.North, Right=ButtonId.DpadRight;
+        HollowNave home;
 
-        static void TakeInventory(int cycle)
+        static IEnumerator Delay(float seconds)
         {
+            float end=Time.unscaledTime+seconds;
+            do {yield return null;}while(Time.unscaledTime<end);
+        }
+
+        IEnumerator Press(ButtonId input=Accept)
+        {
+            Button(input);
+            yield return null;
+            Release();
+            yield return null;
+            yield return Delay(.16f);
+        }
+
+        IEnumerator AtCourt()
+        {
+            while(!(home=FindAnyObjectByType<HollowNave>())||home.Loading)yield return null;
+            yield return Delay(.7f);
             Owners(false);
-            int Count<T>() where T:Object => FindObjectsByType<T>(FindObjectsInactive.Include).Length;
+            int living=CampaignRead().campaign.Living;
+            int Count<T>() where T:Object => FindObjectsByType<T>().Length;
             Check(Count<HollowNave>()==1 && Count<GuildTravel>()==1 && Count<VeilAudio>()==1 &&
-                Count<Pilgrimage>()==0 && Count<BodyRig>()==1 && Count<GuildProbe>()==1 &&
-                Count<Systems.SceneProgressManager>()==0 && Count<Systems.VeilRunManager>()==0 &&
-                Count<Player.PlayerStatsUpgradeManager>()==0, "stale scene owner");
-            int All<T>() where T:Object => Resources.FindObjectsOfTypeAll<T>().Length;
-            Debug.Log($"CV LOOP inventory cycle={cycle} objects={Count<GameObject>()} meshes={All<Mesh>()} materials={All<Material>()} " +
-                $"audio={Count<AudioSource>()} clips={All<AudioClip>()} allocated={Profiler.GetTotalAllocatedMemoryLong()} " +
-                $"managed={Profiler.GetMonoUsedSizeLong()}");
+                  Count<Pilgrimage>()==0 && Count<BodyRig>()==living && Count<GuildProbe>()==1 &&
+                  Count<Systems.SceneProgressManager>()==0 && Count<Systems.VeilRunManager>()==0 &&
+                  Count<Player.PlayerStatsUpgradeManager>()==0,"stale owners or missing knights");
+            Debug.Log($"CV M6 court living={living} objects={Count<GameObject>()} audio={Count<AudioSource>()} allocated={Profiler.GetTotalAllocatedMemoryLong()}");
+            Capture("Court"+living);
         }
 
-        static string Scenario(string route,int cycle)
+        IEnumerator Facility(int site,string name)
         {
-            if(route!="Mixed") return route;
-            return cycle switch {
-                0=>"Death1", 1=>"Short", 2=>"Death2", 3=>"Full",
-                _=> cycle%2==0 ? "Abandon" : "Suspend"
-            };
+            Step("open "+name);
+            Check(home.Panel=="None","blocked facility");
+            for(int i=0;i<4&&home.FocusedFacility!=site;i++)yield return Press(Right);
+            yield return Press();
+            Check(home.Panel==name,"expected "+name);
+            Capture(name);
         }
 
-        static void VerifyReceipt(ExpeditionData before,ExpeditionData after,string mode,string id)
+        IEnumerator Deploy(int zone,bool risk=false,int lose=0,bool forfeit=false)
         {
-            var r = after.result;
-            bool loss = mode=="Death1" || mode=="Death2" || mode=="Fall";
-            bool quit = mode=="Abandon" || mode=="Suspend";
-            int gain = loss||quit ? 0 : mode=="Short" || mode=="Result" ? 3 :
-                3+ExpeditionStore.WingReward((GuildDestination)after.lastDestination);
-            int xp = mode=="Death2" ? 1 : gain>3 ? 4 : gain==3 ? 2 : 0;
-            Check(after.run==null && r.runId==id && !r.acknowledged && r.knightId==ExpeditionStore.Founder &&
-                r.banked==gain && r.lost==(mode=="Death2"?3:0) && r.xp==xp &&
-                after.secured==before.secured+gain && after.founderXp==before.founderXp+xp &&
-                after.founderFallen==loss && after.deaths==before.deaths+(loss?1:0) &&
-                (!loss || !string.IsNullOrEmpty(r.cause)) &&
-                r.outcome==(loss?ExpeditionOutcome.Death:quit?ExpeditionOutcome.Abandon:ExpeditionOutcome.Extract) &&
-                (after.memories & before.memories)==before.memories && (after.learned & before.learned)==before.learned,
-                $"invalid receipt {mode}, bank={after.secured}, lost={r.lost}, xp={r.xp}, cause={r.cause}");
-            Debug.Log($"CV LOOP receipt {mode} id={id} bank={after.secured} earned={r.banked} lost={r.lost} xp={after.founderXp} cause={r.cause}");
-        }
-
-        IEnumerator RunLoop(string route)
-        {
-            pad = InputSystem.AddDevice<Gamepad>();
-            Driving = true;
-            if(!Application.isEditor)
-            {
-                QualitySettings.vSyncCount=0;
-                Application.targetFrameRate=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-cvThirty")>=0?30:120;
+            var before=CampaignRead();
+            var c=before.campaign;
+            var k=c.knights[c.selected];
+            FallAt=lose;
+            Idle=forfeit;
+            yield return Facility(0,"Portal");
+            if(zone==2&&c.wing==0)yield return Press(Right);
+            yield return Press();
+            Step("depart for "+zone);
+            if(home && !home.Loading){
+                Check(home.GetComponent<GuildTravel>().Error.Length==0,"portal failure");
+                yield return Press();
             }
-            ForcedWing=route switch
-            {
-                "Lung" or "LungDraft" or "Stress" or "LungRank"=>GuildDestination.Lung,
-                "Hunt"=>GuildDestination.Hunt,
-                "Mixed"=>null,
-                _=>GuildDestination.Orchard
-            };
-            var initial = Read();
-            Fresh = initial.run==null;
-            int cycles=0, reviews=0;
-            Step("enter " + route);
-            float next = Time.unscaledTime + .65f;
-            bool held=false, visited=false, settled=false, suspended=false;
-            string state="", carry="", id="";
-            float report=0, activeTime=0, menus=0, trip=0;
-            int sampledDepth=0, shakeStep=0, denseRank=0, recentHits=0;
-            bool stress=route=="Stress";
-            bool captured=false;
+            Check(!home || home.Loading,"deployment did not start");
+            while(home)yield return null;
+            var launch=CampaignRead().run;
+            Check(launch.knightId==k.id && launch.checkpoint==zone && launch.relics==c.equipped &&
+                  launch.growth==c.Effective(c.selected) && launch.corruption==c.corruption &&
+                  (before.run!=null || launch.hp==(k.winded?75:100)),"launch projection");
+            string carry="",state="";
+            int photo=0;
             while(true)
             {
                 yield return null;
-                if(visited&&!settled)
-                {
-                    if(state=="Run"){activeTime+=Time.unscaledDeltaTime;trip+=Time.unscaledDeltaTime;}
-                    else menus+=Time.unscaledDeltaTime;
+                var game=FindAnyObjectByType<Pilgrimage>();
+                if(!game || game.Transferring){
+                    if(FindAnyObjectByType<HollowNave>())break;
+                    continue;
                 }
-                if(held){ Release(); held=false; continue; }
-                if(Time.unscaledTime<next)continue;
-                string mode=Scenario(route,cycles);
-                FallAt=mode=="Death1"||mode=="Fall"?1:mode=="Death2"?2:0;
-                Idle=mode=="Abandon"||mode=="Suspend";
-                var input=GamepadButton.South;
-                var hq=FindAnyObjectByType<HollowNave>();
-                if(hq)
-                {
-                    if(hq.Loading || !hq.GetComponent<GuildTravel>())continue;
-                    if(state!=hq.Panel)
-                    {
-                        state=hq.Panel;
-                        Step("home "+state);
-                        next=Time.unscaledTime+(Idle?.18f:.55f);
+                if(game.GuildPage=="Title")continue;
+                if(state!=game.GuildPage){
+                    state=game.GuildPage;
+                    Step(game.FightState);
+                    if(state=="Arrival" && carry.Length>0){
+                        Check(carry==game.Carry,"lost carry");
+                        carry="";
+                    }
+                    if(state=="Run")Owners(true);
+                }
+                Check(state!="Evolve"&&state!="Draft","field choice");
+                if(state=="Run"){
+                    if(forfeit){yield return Delay(.35f);yield return Press(ButtonId.Start);}
+                    else if(game.Dense&&photo!=game.Depth*10+game.RankNumber){
+                        photo=game.Depth*10+game.RankNumber;
+                        Capture("Wave"+zone+photo);
+                    }
+                    continue;
+                }
+                if(state=="Arrival")continue;
+                if(state=="Pause"){
+                    if(Application.isEditor && !forfeit){
+                        Debug.Log("CV M6 resume after Editor focus change");
+                        yield return Press();
                         continue;
                     }
-                    var home=Read();
-                    if(state=="Result")
-                    {
-                        if(visited && !settled)
-                        {
-                            VerifyReceipt(initial,home,mode,id);
-                            Debug.Log($"CV PACE tripSeconds={trip:F2} otherSeconds={menus:F2}");
-                            activeTime=trip=menus=sampledDepth=0;
-                            settled=true;
-                            if(!Idle)Capture("Result"+mode);
-                            if(mode=="Result"||mode=="Fall")break;
-                        }
-                        if(mode=="Review" && home.result.acknowledged)reviews++;
-                    }
-                    if(state=="Chamber")
-                    {
-                        Check(home.founderFallen && home.result.acknowledged && home.run==null,"fallen recovery target");
-                        Capture("Chamber");
-                        if(mode=="Chamber")break;
-                    }
-                    if(mode=="Review")
-                    {
-                        Check(home.secured==initial.secured && home.founderXp==initial.founderXp &&
-                            home.result.runId==initial.result.runId && home.run==null,"result replay changed bank");
-                        if(state=="None")input=GamepadButton.Start;
-                        if(state=="Order")
-                        {
-                            if(reviews==2)break;
-                            input=GamepadButton.North;
-                        }
-                    }
-                    if(state=="None" && mode=="Recover" && !home.founderFallen)
-                    {
-                        Check(home.secured==initial.secured && home.result.acknowledged,"free recovery");
-                        break;
-                    }
-                    if(state=="None" && visited && !settled)
-                    {
-                        Check(mode=="Suspend" && home.run?.id==id && home.secured==initial.secured,"suspend changed attempt");
-                        suspended=true;
-                    }
-                    if(state=="Portal" && suspended)input=GamepadButton.West;
-                    if(state=="None" && settled)
-                    {
-                        Check(home.result.acknowledged && !home.founderFallen && home.run==null,"not ready");
-                        TakeInventory(++cycles);
-                        if(route!="Mixed" || cycles==20)break;
-                        initial=home;
-                        Fresh=true;
-                        carry="";
-                        visited=settled=suspended=false;
-                    }
-                    // A real mouse hovering over the Editor game view may have moved focus.
-                    if(state=="None" && input==GamepadButton.South && hq.FocusedFacility!=(home.founderFallen?2:0))
-                        input=GamepadButton.DpadRight;
-                    Button(input);
-                    held=true;
-                    next=Time.unscaledTime+(Idle?.15f:.34f);
+                    Check(forfeit,"unexpected pause");
+                    yield return Press(game.Confirming?Accept:Other);
                     continue;
                 }
-
-                var fight=FindAnyObjectByType<Pilgrimage>();
-                if(!fight || fight.Transferring || fight.GuildPage=="Title")continue;
-                if(!visited)
-                {
-                    var active=Read().run;
-                    Check(active!=null && active.knightId==ExpeditionStore.Founder &&
-                        (!Fresh||active.id!=initial.result.runId),"wrong deployed knight or reused ID");
-                    visited=true;
-                    id=active.id;
-                }
-                if(sampledDepth!=fight.Depth)
-                {
-                    sampledDepth=fight.Depth;
-                    denseRank=0;
-                    activeTime=0;
-                }
-                if(state!=fight.GuildPage)
-                {
-                    state=fight.GuildPage;
-                    Step(fight.FightState);
-                    captured=false;
-                    if(state=="Arrival" && fight.Depth==2)
-                    {
-                        if(carry!="")Check(fight.Carry==carry,"changed on continuation: "+fight.Carry);
-                        Debug.Log("CV LOOP carry "+fight.Carry);
-                        if(mode=="Entry")break;
-                    }
-                    next=Time.unscaledTime+(state=="Arrival"?.09f:Idle?.29f:.7f);
+                yield return Delay(.78f);
+                if(state=="Dead"){
+                    Check(lose==game.Depth,"unexpected casualty");
+                    Capture("Fallen"+lose);
+                    yield return Press();
                     continue;
                 }
-                if(state=="Run")
-                {
-                    if(Time.unscaledTime>=report)
-                    {
-                        Debug.Log("CV LOOP "+fight.FightState);
-                        report=Time.unscaledTime+5;
-                    }
-                    if(stress&&shakeStep==0&&fight.Depth==1){Button(GamepadButton.Start);held=true;continue;}
-                    if(fight.Depth==2 && fight.RankNumber>0 && fight.Hits>recentHits && fight.ImpactVisible && !captured)
-                    {
-                        Capture("Contact"+route+"-"+fight.RankNumber);
-                        captured=true;
-                    }
-                    recentHits=fight.Hits;
-                    if(!captured && fight.AtShrine){ Capture("Shrine"+route);captured=true; }
-                    if(fight.Dense && fight.RankNumber>denseRank)
-                    {
-                        denseRank=fight.RankNumber;
-                        captured=false;
-                        Capture("Fight"+fight.Depth+"-"+denseRank);
-                    }
-                    if(!Idle)continue;
-                    input=GamepadButton.Start;
-                }
-                else if(state=="Pause")
-                {
-                    if(stress)
-                    {
-                        Check(fight.ShakeScale==(shakeStep==1?.5f:shakeStep==2?0:1),"shake setting "+shakeStep);
-                        if(shakeStep==1)Capture("Reduced");
-                        input=shakeStep++<3?GamepadButton.RightShoulder:GamepadButton.South;
-                    }
-                    else input=mode=="Suspend"?GamepadButton.North:fight.Confirming?GamepadButton.South:GamepadButton.West;
-                }
-                else if(state=="Draft")
-                {
-                    var saved=Read();
-                    Check(saved.run.pending && saved.run.phase==ExpeditionPhase.Reward,"draft was not saved");
-                    if(!initial.inducted && Fresh && fight.Depth==1)Check(fight.Hits>0,"draft before first exchange");
-                    if(mode=="Draft"||mode=="LungDraft"&&fight.Depth==2)break;
-                    if(stress && fight.Depth==1)fight.PrimeStress();
-                    input=saved.run.corruption==4?GamepadButton.South:GamepadButton.North;
-                }
-                else if(state=="Evolve")
-                {
-                    var saved=Read();
-                    Check(saved.run.evolving && saved.run.phase==ExpeditionPhase.Reward,"evolution was not saved");
-                    if(fight.Depth==1&&saved.run.restRank==1)Capture("Growth");
-                    if(mode=="Evolve"||mode=="LungRank"&&fight.Depth==2)break;
-                }
-                else if(state=="Decision")
-                {
-                    var saved=Read();
-                    Check(saved.run.phase==ExpeditionPhase.Decision && saved.run.cargo==(fight.Depth==1?3:3+ExpeditionStore.WingReward(saved.run.destination)) &&
-                        saved.secured==initial.secured,"invalid decision");
-                    Debug.Log($"CV PACE depth={fight.Depth} next={saved.run.destination} activeSeconds={activeTime:F2}");
-                    Debug.Log("CV LOOP decision "+fight.Carry);
-                    Capture("Decision"+fight.Depth);
-                    if(fight.Depth==2)
-                    {
-                        int bit=saved.run.destination==GuildDestination.Lung?2:1;
-                        Check((saved.learned&bit)!=0 && (saved.run.seals&bit)!=0,"wing power or seal missing");
-                        if(stress)Check(saved.run.corruption==4&&shakeStep==4,"full corruption or shake controls");
-                        if(mode=="Both")break;
-                    }
-                    else
-                    {
-                        if(mode=="Decision")break;
-                        if(mode!="Short" && mode!="Result")
-                        {
-                            carry=fight.Carry;
-                            input=GamepadButton.West;
-                        }
-                    }
-                }
-                else if(state=="Dead")
-                {
-                    Check(fight.Depth==FallAt,"unexpected death");
-                    Capture("Fallen"+fight.Depth);
-                }
-                Button(input);
-                held=true;
-                next=Time.unscaledTime+(Idle?.15f:.39f);
+                Check(state=="Decision","unknown screen "+state);
+                Check(CampaignRead().run.phase==ExpeditionPhase.Decision,"unsaved decision");
+                Capture("Decide"+zone+game.Depth);
+                if(risk&&game.Depth==1){
+                    carry=game.Carry;
+                    yield return Press(Other);
+                }else yield return Press();
             }
+            Idle=false;
+            FallAt=0;
+            yield return AtCourt();
+            var after=CampaignRead();
+            var next=after.campaign;
+            var r=after.result;
+            bool death=lose!=0||forfeit;
+            int reward=death?0:!risk?5:zone==1?9:8;
+            Check(home.Panel=="Result" && after.run==null && !r.acknowledged && r.runId==launch.id &&
+                r.knightId==k.id && next.knights[c.selected].dead==death && next.stage==c.stage+(death?0:1) &&
+                r.banked==reward && r.lost==(lose==2?5:0) && next.cash==c.cash+reward &&
+                next.powers==(zone==0||death?c.powers:zone) && next.owned==c.owned &&
+                (death?JsonUtility.ToJson(c.shop)==JsonUtility.ToJson(next.shop):
+                  next.knights[c.selected].service==k.service+1&&next.knights[c.selected].winded&&next.shop.visit==next.stage),
+                "bad settlement "+JsonUtility.ToJson(r));
+            Debug.Log($"CV M6 receipt {r.runId} zone={zone} {r.outcome} banked={reward} lost={r.lost} cash={next.cash} living={next.Living}");
+            Capture("Receipt"+zone+lose);
+            yield return Press();
+            Check(CampaignRead().result.acknowledged,"acknowledge");
+            yield return Delay(1);
+            Capture("Order"+next.Living);
             yield return null;
-            Driving=Fresh=false;
-            Debug.Log("CV LOOP PASS "+route);
+        }
+
+        IEnumerator RunLoop(string mode)
+        {
+            Driving=true;
+            pad=InputSystem.AddDevice<Gamepad>();
+            if(!Application.isEditor){QualitySettings.vSyncCount=0;Application.targetFrameRate=100;}
+            yield return AtCourt();
+            string original=CampaignRead().campaign.id;
+            if(mode=="OrderExtinct"){
+                yield return Deploy(0,false,1);
+                Check(CampaignRead().campaign.selected==1,"successor");
+                yield return Facility(2,"Muster");
+                yield return Press(Right);
+                Capture("Memorial");
+                yield return Press(Back);
+                yield return Deploy(0,false,0,true);
+                Check(home.Panel=="Summary"&&CampaignRead().campaign.Extinct,"order survives");
+                Capture("Extinction");
+                yield return Press();
+                Check(home.Panel=="Restart","no confirmation");
+                yield return Press();
+                yield return AtCourt();
+                var fresh=CampaignRead().campaign;
+                Check(fresh.id!=original&&fresh.Living==2&&fresh.stage==0&&fresh.cash==0,"restart");
+            }else{
+                if(CampaignRead().campaign.stage==0)yield return Deploy(0);
+                if(mode=="OrderRecruit"){
+                    yield return Facility(2,"Muster");
+                    yield return Press(Extra);
+                    Check(home.Panel=="Recruit","no hire confirmation");
+                    Capture("Recruit");
+                    yield return Press();
+                    yield return Press();
+                    yield return AtCourt();
+                    var roster=CampaignRead().campaign;
+                    Check(roster.Living==3&&roster.cash==0&&roster.selected==2,"hire");
+                    yield return Facility(2,"Muster");
+                    yield return Press(Extra);
+                    Check(home.Panel=="Muster","second hire offered");
+                    yield return Press(Back);
+                    yield return Press(ButtonId.Start);
+                    yield return Press(ButtonId.Select);
+                    Check(home.Panel=="Restart","retirement warning");
+                    yield return Press();
+                    Check(CampaignRead().campaign.id!=original,"retirement");
+                }else{
+                    if(CampaignRead().campaign.owned==0){
+                        yield return Facility(3,"Armory");
+                        yield return Press();
+                        yield return Press(Right);
+                        yield return Press(Other);
+                        Capture("Reserve");
+                        if(mode=="OrderLung"){
+                            yield return Press(Extra);
+                            yield return Press(ButtonId.DpadDown);
+                            yield return Press(Other);
+                            Capture("Awaken");
+                            yield return Press();
+                            var dark=CampaignRead().campaign;
+                            Check(dark.awakened==1&&dark.corruption==1&&dark.cash==0&&dark.shop.rolls==1,"awaken");
+                        }
+                        yield return Press(Back);
+                        yield return Facility(1,"Knight");
+                        yield return Press(Right);
+                        Capture("Warden");
+                        yield return Press(Back);
+                    }
+                    var stock=CampaignRead().campaign;
+                    Check(stock.shop.reserved==-1 && stock.equipped==1 && stock.cash==(mode=="OrderLung"?0:1),"shop persistence");
+                    if(mode=="OrderLoss")yield return Deploy(1,true,2);
+                    if(mode!="OrderShop"){
+                        yield return Deploy(mode=="OrderLung"?2:1,mode=="OrderCrown"||mode=="OrderLung");
+                        Check(CampaignRead().campaign.shop.stock[0]==-1,"lost reservation");
+                        yield return Facility(3,"Armory");
+                        Capture("SecondShop");
+                        yield return Press(Back);
+                        yield return Facility(0,"Summary");
+                        Check(CampaignRead().run==null,"slice guard");
+                    }
+                }
+            }
+            Debug.Log("CV M6 PASS "+mode);
         }
     }
 }
