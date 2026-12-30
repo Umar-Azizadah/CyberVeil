@@ -23,6 +23,13 @@
 
 - The isolated `Build/GuildBaseline/Build/Guild-M1` Windows player passed West, Pad, Soak, Suspend and Resume through shutdown. The suspended ID, 130 HP and empty gauge matched on resume. Inspected the actual Orchard battle capture. Logs are in `Build/Guild-M1-QA`.
 
+### M2 Hollow Nave and deployment
+
+- The new scene contains a single presenter with explicit URP shader references. The court uses the original rig, axes, materials, props, procedural masonry, audio and typefaces. It includes four targets, the order archive, vow selection for eligible profiles, and a separate arrival shot. The legacy progression managers stay out of these two scenes. Use **CyberVeil / Guild / Configure build scenes** for Editor play after restoring private inputs. Open `CyberVeil_HollowNave`. **Build Windows x64** under Guild supplies both scenes explicitly, independently of the user's local build list.
+- The focused Editor showed one input owner, camera and listener per scene, a free HQ pointer and a locked combat cursor. Inspected the real Game View before and after turning the knight toward the camera, correcting the fragment mark, resizing and deploying. Inspected the narrower Windows court with a camera render. A hidden desktop window could neither capture its screen nor receive reliable virtual mouse input. Batch mode accepts those inputs but has no OS pointer lock. Check cursor visibility there and lock in the focused Editor.
+
+- `GuildProbe` passed in the Editor and in the Windows `Guild-M2c` player at 1280×720, 1280×800 and 960×720 (`Build/TravelD0.log` through `TravelD2.log`). Each fresh disposable slot drove the portal by mouse, forced and retried a failed load with Enter held, skipped arrival, moved with a virtual pad, paused on focus loss, suspended and returned with the same ID. No first-frame attack or duplicate listener.
+
 ## Recommendation
 
 Build **one small Hollow Nave headquarters scene** and keep **one Heart combat scene**. Load Heart once per expedition. Stage consecutive encounters at its existing coordinates, keeping the same player, camera, health and build alive. Return to headquarters only after resolving the attempt. This makes a short extraction a complete success and lets the story progress across visits.

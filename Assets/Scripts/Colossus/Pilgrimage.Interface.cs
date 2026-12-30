@@ -88,7 +88,7 @@ namespace CyberVeil.Colossus
         }
         void RememberSettings(){
             confirmAbandon=showControls=false;
-            if(!testing){
+            if(!testing&&!ExpeditionStore.GuildTesting){
                 PlayerPrefs.SetFloat(SaveKey+"volume",volume);
                 PlayerPrefs.SetFloat(SaveKey+"look",sensitivity);
                 PlayerPrefs.Save();
@@ -473,7 +473,7 @@ namespace CyberVeil.Colossus
             "Tab     Map       Esc     Pause"
         };
         void OnGUI(){
-            if(eye==null||serif==null||sans==null)return;
+            if(eye==null||serif==null||sans==null||Transferring)return;
             if(small==null){
                 small=new GUIStyle(GUI.skin.label){font=sans,clipping=TextClipping.Overflow,wordWrap=false,padding=new RectOffset()};
                 small.normal.textColor=Color.white;display=new GUIStyle(small){font=serif};
@@ -487,7 +487,8 @@ namespace CyberVeil.Colossus
                 float fade=SmoothStep(0,1,elapsed/.24f);
                 GUI.matrix*=Matrix4x4.Translate(new Vector3(0,6*(1-fade),0));
             }
-            if(page==Page.Title)DrawFrontPage();
+            if(page==Page.Arrival)DrawEntry();
+            else if(page==Page.Title)DrawFrontPage();
             else if(page==Page.Run)ShowHUD();
             else if(page==Page.Map)ShowMap();
             else if(page==Page.Triage)DrawTreatment();
@@ -503,6 +504,7 @@ namespace CyberVeil.Colossus
                 float weight=current==Page.Pause||current==Page.Map?.44f:1;
                 Box(0,0,width,720,Fade(ink,weight*(1-SmoothStep(0,1,elapsed/.24f))));
             }
+            if(travel && travel.Error.Length>0)Center(travel.Error,45,20,gold);
             GUI.matrix=saved;
         }
     }

@@ -11,7 +11,7 @@ namespace CyberVeil.Colossus
     public sealed partial class Pilgrimage : MonoBehaviour
     {
         public Shader lit,unlit,sky,surface;
-        enum Page { Title, Run, Pause, Map, Dead, Choice, End, Triage, Draft, Fork, Evolve }
+        enum Page { Title, Run, Pause, Map, Dead, Choice, End, Triage, Draft, Fork, Evolve, Arrival }
         Page page;
         Camera eye;
         ColossusStep strideScene;
@@ -73,6 +73,7 @@ namespace CyberVeil.Colossus
             InitMist();
             if(testing)InitPilot();
             LoadProfile();
+            if(!testing && GuildTravel.InGuild)EnterFromHome();
         }
         BodyRig Actor(int kind,Vector3 where){
             if(kind>=4)return FaunaActor(kind,where);
@@ -117,6 +118,7 @@ namespace CyberVeil.Colossus
             SetPage(Page.Run);music.Cue("interact");
         }
         void Restart(){
+            if(travel){ReturnHome();return;}
             #if UNITY_EDITOR
             UnityEditor.SceneManagement.EditorSceneManager.LoadSceneInPlayMode(gameObject.scene.path,
                 new UnityEngine.SceneManagement.LoadSceneParameters(UnityEngine.SceneManagement.LoadSceneMode.Single));
@@ -134,12 +136,15 @@ namespace CyberVeil.Colossus
             CommitProfile();
         }
         void Update(){
+            if(Transferring)return;
             float raw=Min(Time.unscaledDeltaTime,.08f);
             float dt=Min(Time.deltaTime,.05f);
             elapsed+=raw;
             justAnswered=false;
-            if(testing&&padProbe==null)Monitor(raw);
+            if(page==Page.Arrival)TickEntry();
+            else if(testing&&padProbe==null)Monitor(raw);
             else Menus();
+            if(Transferring)return;
             fx.Clear();
             if(page==Page.Run&&!justAnswered){
                 clock+=dt;notice-=dt;areaTime-=dt;
@@ -188,6 +193,7 @@ namespace CyberVeil.Colossus
             }
             GardenLife(effectsDelta);
             Direct(raw);
+            if(page==Page.Arrival)FrameEntry();
             TickMist(effectsDelta);
             DrawConduit(effectsDelta);
             chancel.Tick(city.Surface(pos),clock,contraction,oxygen);DrawPress();

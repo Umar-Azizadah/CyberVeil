@@ -32,9 +32,23 @@ namespace CyberVeil.Colossus
             }
         }
 
-        public static ExpeditionStore OpenGuild() => new ExpeditionStore(GuildTesting
-            ? Path.Combine(Application.temporaryCachePath, "GuildQA")
-            : Path.Combine(Application.persistentDataPath, "Heart"));
+        public static ExpeditionStore OpenGuild()
+        {
+            if (!GuildTesting) return new ExpeditionStore(Path.Combine(Application.persistentDataPath, "Heart"));
+            string slot = "default";
+#if UNITY_EDITOR
+            slot = UnityEditor.SessionState.GetString("CyberVeil.GuildSlot", slot);
+#else
+            var args = Environment.GetCommandLineArgs();
+            int i = Array.IndexOf(args, "-cvGuildSlot");
+            if (i >= 0) slot = i + 1 < args.Length ? args[i + 1] : "";
+#endif
+            // Reject invalid IDs instead of silently aliasing two tests to one directory.
+            if (string.IsNullOrEmpty(slot) || slot.Length > 64 ||
+                !System.Text.RegularExpressions.Regex.IsMatch(slot, @"\A[a-zA-Z0-9]+\z"))
+                throw new ArgumentException("Guild QA slot must be 1–64 letters or digits.");
+            return new ExpeditionStore(Path.Combine(Application.temporaryCachePath, "GuildQA", slot));
+        }
 
         static void AdoptFounder(ExpeditionData data)
         {

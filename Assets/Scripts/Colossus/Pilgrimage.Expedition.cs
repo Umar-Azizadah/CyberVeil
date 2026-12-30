@@ -24,8 +24,8 @@ namespace CyberVeil.Colossus
             if(testing && !saveProbe){profile=new ExpeditionData();return;}
             string folder=testing?Path.Combine(Application.temporaryCachePath,"HeartQaSlot"):
                                   Path.Combine(Application.persistentDataPath,"Heart");
-            store=new ExpeditionStore(folder);
-            profile=store.Load(!testing);
+            store=testing?new ExpeditionStore(folder):ExpeditionStore.OpenGuild();
+            profile=store.Load(!testing&&!ExpeditionStore.GuildTesting);
             saveNotice=store.Notice;
         }
 

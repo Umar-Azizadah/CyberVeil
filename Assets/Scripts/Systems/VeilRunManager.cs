@@ -66,7 +66,8 @@ namespace CyberVeil.Systems
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Bootstrap()
         {
-            EnsureInstance();
+            if (SceneProgressManager.UsesLegacyProgression)
+                EnsureInstance();
         }
 
         private static VeilRunManager EnsureInstance()

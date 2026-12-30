@@ -6,8 +6,8 @@ namespace CyberVeil.Colossus
     public sealed partial class Pilgrimage
     {
         bool HasArchive=>profile!=null&&(profile.deaths>0||profile.memories!=0||profile.learned!=0||profile.endings!=0||profile.discoveries!=0);
-        static string VowName(int vow)=>vow switch{1=>"Blood Price",2=>"Famine",3=>"Blood Price + Famine",_=>"None"};
-        static string VowTerms(int vow)=>vow switch{
+        internal static string VowName(int vow)=>vow switch{1=>"Blood Price",2=>"Famine",3=>"Blood Price + Famine",_=>"None"};
+        internal static string VowTerms(int vow)=>vow switch{
             1=>"Begin with one notch of corruption.",
             2=>"No healing from rooms, relics or shelter.",
             3=>"One notch. No room, relic or shelter healing.",

@@ -13,10 +13,24 @@ namespace CyberVeil.Systems
     {
         public static SceneProgressManager Instance { get; private set; }
 
+        // These three legacy singletons belong to the original level campaign.
+        // VeilRunManager runs before Awake, when only the launch path may be available.
+        internal static bool UsesLegacyProgression
+        {
+            get
+            {
+                var scene = SceneManager.GetActiveScene();
+                var name = scene.IsValid() ? scene.name : null;
+                if (string.IsNullOrEmpty(name) && SceneManager.sceneCountInBuildSettings > 0)
+                    name = System.IO.Path.GetFileNameWithoutExtension(SceneUtility.GetScenePathByBuildIndex(0));
+                return name != "CyberVeil_HollowNave" && name != "CyberVeil_Heart";
+            }
+        }
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void EnsureInstance()
         {
-            if (Instance != null)
+            if (!UsesLegacyProgression || Instance != null)
                 return;
 
             SceneProgressManager existing = FindFirstObjectByType<SceneProgressManager>(

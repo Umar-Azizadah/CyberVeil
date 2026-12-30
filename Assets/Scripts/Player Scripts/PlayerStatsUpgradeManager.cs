@@ -16,7 +16,7 @@ namespace CyberVeil.Player
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void EnsureInstance()
         {
-            if (Instance != null)
+            if (!SceneProgressManager.UsesLegacyProgression || Instance != null)
                 return;
 
             PlayerStatsUpgradeManager existing = FindFirstObjectByType<PlayerStatsUpgradeManager>(
