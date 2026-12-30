@@ -33,8 +33,15 @@ namespace CyberVeil.Colossus
         Volume volume;
 
         public bool Fallen {
-            get => !knight.gameObject.activeSelf;
-            set => knight.gameObject.SetActive(!value);
+            get => !targets[1].enabled;
+            set {
+                targets[1].enabled=!value;
+                jewel.gameObject.SetActive(!value);
+                var actor=knight.transform;
+                actor.localPosition=value?new Vector3(-5.46f,.66f,.55f):new Vector3(-.55f,.075f,-1.97f);
+                actor.localRotation=Quaternion.Euler(0,value?195:159,0);
+                actor.localScale=one*(value?1.04f:1.33f);
+            }
         }
 
         public NaveDiorama(Camera view, Shader lit, Shader unlit)
@@ -154,7 +161,7 @@ namespace CyberVeil.Colossus
             eye.fieldOfView=2*Atan(.435f*Max(1,1.61f/Max(.55f,eye.aspect)))*Rad2Deg;
             var angle=Quaternion.Euler(35.5f,0,0);
             eye.transform.SetPositionAndRotation(up*.54f+angle*back*11.8f,angle);
-            knight.Pose(0,-1,0,0,0,0,false);
+            knight.Pose(0,-1,0,0,0,Fallen?.35f:0,false);
             rotor.localRotation=Quaternion.AngleAxis(time*7,forward);
             clock.localRotation=Quaternion.AngleAxis(-time*9,forward);
             jewel.localRotation=Quaternion.Euler(0,time*31,0);

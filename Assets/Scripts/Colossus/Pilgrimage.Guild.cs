@@ -59,6 +59,7 @@ namespace CyberVeil.Colossus
                 if (run.evolving) OfferEvolution();
             }
             if (!Initiation && !run.pending && run.drafts == 0) OfferRelics();
+            if (GuildDriving && GuildProbe.Fresh && run.depth == 1) AssertRebuilt();
             if (run.pending || run.evolving) return;
             StartEntry();
         }

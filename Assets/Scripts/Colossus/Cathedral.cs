@@ -112,6 +112,16 @@ namespace CyberVeil.Colossus
             if(name=="Wheel") wheels.Add(o.transform);
             return o.transform;
         }
+        VolumeProfile grade;
+        public void Dispose()
+        {
+            if(grade){
+                foreach(var component in grade.components)if(component)Object.Destroy(component);
+                Object.Destroy(grade);
+            }
+            if(RenderSettings.skybox==sky)RenderSettings.skybox=null;
+            if(sky)Object.Destroy(sky);
+        }
         void SetLighting()
         {
             sun.transform.rotation=Quaternion.Euler(52,-49,0);
@@ -119,7 +129,7 @@ namespace CyberVeil.Colossus
             sun.shadowBias=.028f;
             sun.shadowNormalBias=.29f;
             // Instantiate only the campaign profile. Default and quality volumes stay shared.
-            var grade=root.GetComponent<Volume>().profile;
+            grade=root.GetComponent<Volume>().profile;
             if(grade.TryGet(out Bloom glow)){
                 glow.threshold.Override(1.13f);
                 glow.intensity.Override(.29f);

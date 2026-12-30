@@ -95,6 +95,7 @@ namespace CyberVeil.Colossus
         }
         void OnDestroy(){
             if(curtain)Destroy(curtain);
+            fx?.Dispose();city?.Dispose();
             DisposeFauna();DisposeMist();DisposeIllustrations();DisposeOutworks();
             DisposeConduit();DisposeGuardians();
             ReleasePad();

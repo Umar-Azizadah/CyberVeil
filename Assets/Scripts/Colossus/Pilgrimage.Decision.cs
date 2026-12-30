@@ -46,7 +46,7 @@ namespace CyberVeil.Colossus
                     return;
                 }
             }
-            else if (store.TryResolve(ref profile,run.id,ExpeditionOutcome.Extract))
+            else if (ResolveGuild(ExpeditionOutcome.Extract))
             {
                 ReturnHome();
                 return;
@@ -83,7 +83,7 @@ namespace CyberVeil.Colossus
             Box(0,0,width,720,Fade(ink,.85f));
             Box(l-38,44,786,627,ink);
             Box(l-38,44,786,2,gold);
-            Center(cap?"Orchard secured":"The Nave falls silent",109,37,paper,true);
+            Center(cap?"The seal is broken":"The Nave falls silent",109,37,paper,true);
             Center("V E Y M A R     /     "+(cap?"0 2":"0 1")+"     /     R E S P O N S E    B R O K E N",68,16,gold);
             if (run.phase!=ExpeditionPhase.Decision)
             {
@@ -101,7 +101,7 @@ namespace CyberVeil.Colossus
                 Label("Higher threat    /    +5 fragments",l+372,446,338,21,gold,false,TextAnchor.MiddleRight);
                 Label("Two waves and the Glass Crown. Corruption draws more defenders.",l,483,710,20,paper);
                 Label("Keep your wounds and powers. Fall here and lose all unsecured fragments.",l,516,710,19,dim);
-                if (Command(Key("X","X"),"Explore further",l+379,590,331,false,aqua)) { Decide(true); return; }
+                if (Command("X","Explore further",l+379,590,331,false,aqua)) { Decide(true); return; }
             }
             else
             {

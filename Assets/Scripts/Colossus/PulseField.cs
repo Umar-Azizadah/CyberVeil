@@ -102,6 +102,11 @@ namespace CyberVeil.Colossus
                 Quad(p-h,p+w,p+h,p-w,new Color(.06f,.21f,3,1));
             }
         }
+        readonly Material sparksSurface;
+        public void Dispose(){
+            if(mesh)Object.Destroy(mesh);
+            if(sparksSurface)Object.Destroy(sparksSurface);
+        }
         public PulseField(Shader surface,Camera camera,Cathedral city){
             this.city=city;
             this.camera=camera;
@@ -109,7 +114,7 @@ namespace CyberVeil.Colossus
             mesh=new Mesh { name="Sparks", indexFormat=UnityEngine.Rendering.IndexFormat.UInt32 };
             mesh.MarkDynamic();o.GetComponent<MeshFilter>().sharedMesh=mesh;
             var renderer=o.GetComponent<MeshRenderer>();
-            renderer.sharedMaterial=new Material(surface);
+            renderer.sharedMaterial=sparksSurface=new Material(surface);
             renderer.shadowCastingMode=UnityEngine.Rendering.ShadowCastingMode.Off;
             for(int i=0;i<dust.Length;i++)dust[i]=Random.insideUnitSphere*18;
         }

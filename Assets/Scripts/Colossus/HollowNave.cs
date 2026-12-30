@@ -35,6 +35,8 @@ namespace CyberVeil.Colossus
         Rect Order => new(width-166,24,140,43);
         Rect Main => new(Mid+89,613,260,50);
         Rect Back => new(Mid+89,670,260,32);
+        Rect Review => new(Mid+89,564,260,39);
+        bool HasResult => data.result.outcome != ExpeditionOutcome.None;
         Rect Option => new(Mid-349,661,305,41);
         Rect Tag
         {
@@ -128,6 +130,7 @@ namespace CyberVeil.Colossus
                     Open(View.Result);
                     return;
                 case View.Result:
+                    if (!Receipt) { Open(View.Order); return; }
                     if (!store.TryAcknowledge(ref data,data.result.runId)) break;
                     focus = data.founderFallen ? 2 : 0;
                     Open(data.founderFallen ? View.Chamber : View.None);
@@ -189,6 +192,8 @@ namespace CyberVeil.Colossus
                 if (ok || click && Main.Contains(pointer)) Confirm();
                 else if (panel != View.Result && (cancel || click && Back.Contains(pointer)))
                     Open(panel == View.Release ? View.Portal : View.None);
+                else if (panel==View.Order && HasResult && (click && Review.Contains(pointer) ||
+                    keys?.rKey.wasPressedThisFrame==true || gp?.buttonNorth.wasPressedThisFrame==true)) Open(View.Result);
                 else if (other || click && Option.Contains(pointer)) Alternate();
                 return;
             }
@@ -274,6 +279,17 @@ namespace CyberVeil.Colossus
             GUI.matrix = saved;
         }
 
+        static string Discoveries(ExpeditionResult result)
+        {
+            string text="";
+            if((result.learned&1)!=0) text+="Phantom  ";
+            if((result.learned&2)!=0) text+="Gravity  ";
+            if((result.memories&1)!=0) text+="Roots  ";
+            if((result.memories&2)!=0) text+="Iron  ";
+            if((result.memories&4)!=0) text+="Touch  ";
+            return text.Length==0 ? "Memories and abilities retained" : "New    /    "+text;
+        }
+
         void DrawPanel()
         {
             var run = data.run;
@@ -318,10 +334,15 @@ namespace CyberVeil.Colossus
                     detail = "Blink through a blow to open a riposte.";
                     break;
                 case View.Result:
-                    title = "Expedition abandoned";
-                    body = $"{data.result.lost} fragments lost    /    {data.secured} secured";
-                    detail = "Your knight is available again.";
-                    action = "Return to the order";
+                    var result = data.result;
+                    title = result.outcome switch {
+                        ExpeditionOutcome.Extract => "Expedition complete",
+                        ExpeditionOutcome.Death => "CyberKnight fallen",
+                        _ => "Expedition abandoned"
+                    };
+                    body = $"{result.banked} banked     /     {result.lost} lost     /     +{result.xp} knight XP";
+                    detail = Discoveries(result);
+                    action = !Receipt ? "Close" : data.founderFallen ? "To the chamber" : "Return to the order";
                     break;
                 default:
                     GUI.DrawTexture(new Rect(Mid-152,68,304,195),mark,ScaleMode.ScaleToFit);
@@ -338,7 +359,15 @@ namespace CyberVeil.Colossus
             Line(title,565,27,gold,true);
             Line(body,602,20,silver);
             Line(detail,630,18,lilac);
-            if (store.Blocked) { action = "Close"; extra = ""; }
+            if (panel == View.Result)
+            {
+                var r = data.result;
+                Line(r.outcome == ExpeditionOutcome.Death ? "Felled by "+r.cause+"    /    Reconstruction is free." :
+                    "Temporary powers fade. Your secured fragments remain.",665,17,gold);
+            }
+            if (panel == View.Order && HasResult)
+                Text((pad ? "Y" : "R")+"    Last expedition",Review,18,Review.Contains(pointer)?silver:gold);
+            if (store.Blocked) { action = "Close"; if (panel != View.Order) extra = ""; }
             if (extra.Length > 0) Text("X     "+extra,Option,17,Option.Contains(pointer) ? silver : gold,false,TextAnchor.MiddleLeft);
             Fill(Main,Main.Contains(pointer) ? silver : gold);
             Text(action+(pad?"      /      A":"      /      Enter"),Main,21,night);

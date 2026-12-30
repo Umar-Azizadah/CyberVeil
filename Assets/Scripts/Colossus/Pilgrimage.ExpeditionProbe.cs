@@ -95,6 +95,16 @@ namespace CyberVeil.Colossus
 
         void AssertRebuilt()
         {
+            if(GuildRun){
+                Expect(run.knightId==ExpeditionStore.Founder&&!profile.founderFallen&&run.id!=profile.result.runId,"available founder");
+                Expect(run.depth==1&&run.cargo==0&&run.cleared==0&&run.drafts==0&&run.relics==0&&
+                    run.corruption==0&&run.waves==0&&run.hiveKills==0&&run.growth==0&&run.experience==0&&
+                    run.currents==0&&run.seals==0&&run.memories==0&&run.fallen.Length==0&&
+                    hp==100&&gauge==0&&surge==0&&phantomCD==0&&blinkCD==0&&gravityCD==0,"clean deployment");
+                Expect(Initiation||page==Page.Draft&&run.pending,"opening or returning draft");
+                Debug.Log("QA PASS guild redeploy "+run.id);
+                return;
+            }
             Expect(page==Page.Draft&&run.drafts==0&&run.relics==0&&run.corruption==0&&run.pending,"fresh draft");
             Expect(!InWave&&run.growth==0&&run.experience==0&&run.hiveKills==0&&run.waves==0,"reset waves");
             Expect(run.currents==0&&run.seals==0&&run.garden==0&&!run.lung&&run.memories==0,"clear run");

@@ -226,7 +226,7 @@ namespace CyberVeil.Colossus
         void DrawReconstruction(){
             Box(0,0,width,720,Fade(ink,.86f*elapsed));
             if(elapsed<.16f)return;
-            string cause=profile.lastDeath;
+            string cause=GuildRun?deathCause:profile.lastDeath;
             string counter=cause switch{
                 "Bat bolt"=>"Keep moving across its aim, or Blink at impact to return the bolt.",
                 "Slime leap"=>"Move clear of the landing ring. Strike as the slime flattens.",
@@ -256,8 +256,11 @@ namespace CyberVeil.Colossus
                 _=>profile.memories!=0?"The cradle keeps your memories.":"A memory waits behind the cradle."
             };
             string price=run.relics!=0||run.growth!=0?"Relics and wave powers fade.":"Return to the Hollow Nave.";
-            Center(kept+"   "+price,493,19,Fade(gold,f));
-            if(elapsed>.6f&&Command(Key("Enter","A"),"Reconstruct",width/2-146,569,292,true,gold))Reconstruct();
+            if(GuildRun){
+                Center($"{run.cargo} lost     /     {profile.secured} secured     /     +{run.cleared} knight XP",480,21,Fade(gold,f));
+                Center("Memories and learned powers stay. The chamber can rebuild you for free.",515,19,Fade(dim,f));
+            }else Center(kept+"   "+price,493,19,Fade(gold,f));
+            if(elapsed>.6f&&Command(Key("Enter","A"),travel?"Return to the Hollow Nave":"Reconstruct",width/2-184,581,368,true,gold))Reconstruct();
             SaveMessage(645);
         }
         void DrawRest(){
@@ -265,7 +268,9 @@ namespace CyberVeil.Colossus
             float x=width*.5f-Min(501,width*.434f);
             if(confirmAbandon){
                 Center("Abandon this expedition?",241,38,paper,true);
-                Center("Relics and wave powers fade. Learned abilities and memories stay.",315,22,dim);
+                Center(GuildRun?$"Lose {run.cargo} unsecured fragments, relics and wave powers. Keep memories and abilities.":
+                    "Relics and wave powers fade. Learned abilities and memories stay.",315,22,dim);
+                SaveMessage(524);
                 if(Button(Key("Esc    Keep playing","B    Keep playing"),width/2-311,425))confirmAbandon=false;
                 if(Button(Key("Enter    Abandon","A    Abandon"),width/2+11,425))FinishPause(true);
                 return;
@@ -290,7 +295,7 @@ namespace CyberVeil.Colossus
                     Label("Defeat waves to earn upgrades.",r,158,col,21,gold);
                     Label("They last for this expedition.",r,195,col,19,dim);
                     Label("Perfect Blink",r,282,col,23,aqua,true);
-                    Label("Dodge just just before impact.",r,320,col,19,paper);
+                    Label("Dodge just before impact.",r,320,col,19,paper);
                     Label("Slash as you reappear to strike back.",r,349,col,19,paper);
                     Label("Veil Surge",r,425,col,23,purple,true);
                     Label("Hits fill the gauge above your life.",r,463,col,19,paper);
@@ -315,7 +320,7 @@ namespace CyberVeil.Colossus
             Label(Task(),x,128,r-x-58,18,gold);
             if(Command(Key("Esc","A"),"Resume",x,192,295,true,gold))ResumeGame();
             if(CanSuspend){
-                if(Button(Key("S","Y")+"    Suspend to title",x,250,295))FinishPause(false);
+                if(Button(Key("S","Y")+(travel?"    Suspend to the Nave":"    Suspend to title"),x,250,295))FinishPause(false);
             }else Label(SaveBlocked?"Saving unavailable":"Suspend after combat",x,250,290,19,dim);
             if(Command(Key("Tab","View"),GrowthLevel>0?"Controls & wave powers":"Controls & combat tips",x,308,295,false,gold))showControls=true;
             if(Button(Key("T","X")+"    Abandon expedition",x,366,295))confirmAbandon=true;

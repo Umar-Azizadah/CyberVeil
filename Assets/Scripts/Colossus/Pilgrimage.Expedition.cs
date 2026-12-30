@@ -22,9 +22,7 @@ namespace CyberVeil.Colossus
         void LoadProfile()
         {
             if(testing && !saveProbe){profile=new ExpeditionData();return;}
-            string folder=testing?Path.Combine(Application.temporaryCachePath,"HeartQaSlot"):
-                                  Path.Combine(Application.persistentDataPath,"Heart");
-            store=testing?new ExpeditionStore(folder):ExpeditionStore.OpenGuild();
+            store=testing?new ExpeditionStore(Path.Combine(Application.temporaryCachePath,"HeartQaSlot")):ExpeditionStore.OpenGuild();
             profile=store.Load(!testing&&!ExpeditionStore.GuildTesting);
             saveNotice=store.Notice;
         }
@@ -167,8 +165,25 @@ namespace CyberVeil.Colossus
             if(testing)marked.Clear();
         }
 
+        bool ResolveGuild(ExpeditionOutcome outcome)
+        {
+            if(profile.run==null)return profile.result.runId==run.id&&profile.result.outcome==outcome;
+            if(store.TryResolve(ref profile,run.id,outcome,deathCause)){
+                saveNotice="";
+                saveFailed=false;
+                return true;
+            }
+            saveFailed=true;
+            saveNotice="Could not save the result. Confirm to retry.";
+            return false;
+        }
+
         void RecordDeath()
         {
+            if(GuildRun){
+                ResolveGuild(ExpeditionOutcome.Death);
+                return;
+            }
             profile.deaths++;
             profile.inducted=true;
             profile.lastDeath=string.IsNullOrEmpty(deathCause)?"Veymar":deathCause;
@@ -179,14 +194,18 @@ namespace CyberVeil.Colossus
 
         void Reconstruct()
         {
-            if(page!=Page.Dead)return;
+            if(page!=Page.Dead||Transferring)return;
+            if(travel){
+                if(!GuildRun||ResolveGuild(ExpeditionOutcome.Death))ReturnHome();
+                return;
+            }
             Begin(false);
             music.Cue("secret");
         }
 
         void SuspendRun()
         {
-            if(page!=Page.Pause||!CanSuspend)return;
+            if(page!=Page.Pause||!CanSuspend||Transferring)return;
             Camp(checkpointIndex);
             if(testing&&saveProbe)return;
             if(!SaveBlocked)Restart();
@@ -194,7 +213,12 @@ namespace CyberVeil.Colossus
 
         void AbandonRun()
         {
-            if(page!=Page.Pause)return;
+            if(page!=Page.Pause||Transferring)return;
+            if(travel){
+                if(ResolveGuild(ExpeditionOutcome.Abandon))ReturnHome();
+                else confirmAbandon=true;
+                return;
+            }
             profile.run=null;
             if(CommitProfile()||store?.Blocked==true)Restart();
             else profile.run=run;

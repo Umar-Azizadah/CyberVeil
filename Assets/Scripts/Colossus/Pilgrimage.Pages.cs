@@ -130,7 +130,7 @@ namespace CyberVeil.Colossus
                     Names==3?"A forest. A shield. A hand on iron. The city remembers.":"Somewhere above, a child takes a breath."
             };
             Center(echo,556,20,Fade(dim,SmoothStep(0,1,elapsed-.35f)));
-            if(elapsed>=1&&Command(Key("Enter","A"),"Return to title",width*.5f-133,641,266,false,gold))Restart();
+            if(elapsed>=1&&Command(Key("Enter","A"),travel?"Return to the Nave":"Return to title",width*.5f-133,641,266,false,gold))Restart();
             SaveMessage(694);
         }
     }

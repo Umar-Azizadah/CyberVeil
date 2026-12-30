@@ -49,11 +49,16 @@ namespace CyberVeil.Colossus
             Application.runInBackground = true;
             Application.logMessageReceived += Observe;
             test = Route()=="" ? Travel() : RunLoop(Route());
+#if UNITY_EDITOR
+            UnityEditor.SessionState.EraseString("CyberVeil.GuildLoop");
+            UnityEditor.SessionState.EraseBool("CyberVeil.GuildTravel");
+#endif
             Step("initialize");
         }
 
         void OnDestroy()
         {
+            Driving = Fresh = false;
             Application.logMessageReceived -= Observe;
             if (Application.isEditor) Application.runInBackground = background;
             GuildTravel.FailNext = false;

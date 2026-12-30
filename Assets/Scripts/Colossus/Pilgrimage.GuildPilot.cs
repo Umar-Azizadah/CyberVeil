@@ -10,6 +10,7 @@ namespace CyberVeil.Colossus
         internal string FightState => $"{page} depth={run.depth} {pos} hp={hp:F1} wave={response}/{volley} alive={survivors} hits={hitCount} kills={run.hiveKills}";
         internal string Carry => $"{run.id} hp={hp:R} veil={gauge:R} growth={run.growth} xp={run.experience} relics={run.relics} awake={run.awakened} corruption={run.corruption} cargo={run.cargo} timers={Max(0,blinkCD):R},{Max(0,phantomCD):R},{Max(0,gravityCD):R},{Max(0,surge):R}";
         internal int Depth => run.depth;
+        internal bool Confirming => confirmAbandon;
         internal int Hits => hitCount;
         internal int RankNumber => InWave ? volley : 0;
 
@@ -20,6 +21,11 @@ namespace CyberVeil.Colossus
             if (!GuildDriving || !GuildRun || page != Page.Run || run.phase == ExpeditionPhase.Decision)
                 return default;
 
+            if(GuildProbe.Idle) return default;
+            if(GuildProbe.FallAt==run.depth){
+                var victimGoal=run.depth==1?At(0,-8):At(-32,9);
+                return new Intent { walk=(victimGoal-pos).normalized, run=true };
+            }
             bool nave = run.depth == 1;
             var cmd = new Intent { run = true };
             Vector3 goal = nave ? At(0, 0) : At(-32, 11);

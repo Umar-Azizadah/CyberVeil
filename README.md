@@ -10,7 +10,11 @@ A cyber-medieval action roguelite in development. The design brings together man
 
 ## Current playable build
 
-The Heart campaign weaves regional hordes into both routes through Veymar. Learn the axes against the Nave sentries, evolve during each expedition, awaken relics at the city's expense and confront the existing Vesper encounter. For local play with the private assets restored, use Unity 6000.7.0f1 and open `Assets/Scenes/CyberVeil_Heart.unity` alone. See the [Heart controls and test guide](docs/Colossus.md). Git alone lacks the complete scene and recovered content.
+The M4 Windows playtest starts in the Hollow Nave. Click the gold portal, confirm deployment and fight through the Nave assault. Return with three fragments or risk them for five more in the Orchard of Glass. Take Phantom at its shrine and use it near the seal. If you fall, the left chamber reconstructs your knight for free. The Armory is for inspection. Recruitment, spending and campaign expansion await the playtest.
+
+Extract the whole ZIP and open `CyberVeil/CyberVeil.exe`. See `PLAY.txt` beside it for controls. To try the first visit separately from your existing save, run `.\CyberVeil.exe -cvGuildTest -cvGuildSlot FirstVisit` in that folder. This uses a temporary profile. A normal launch uses your Heart save. Back up that folder before playing, especially if you want to switch back to an older player. Existing pilgrimages can be resumed from the portal.
+
+For local development, restore the owner-only content first. Git alone lacks the complete Heart scene and recovered assets. In Unity 6000.7.0f1 use **CyberVeil / Guild / Configure build scenes**, then open `Assets/Scenes/CyberVeil_HollowNave.unity`. The Guild Windows build command supplies its own scene list. Use [package_guild.py](Tools/Colossus/package_guild.py) to package it and [check_guild.py](Tools/Colossus/check_guild.py) to exercise the unpacked player. The separate Heart build command and [Heart controls and test guide](docs/Colossus.md) remain available for campaign and Vesper regression checks.
 
 ## Original project archive
 

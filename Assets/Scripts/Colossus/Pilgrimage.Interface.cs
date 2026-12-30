@@ -35,6 +35,10 @@ namespace CyberVeil.Colossus
             bool back=Input.GetKeyDown(KeyCode.Escape)||gp!=null&&gp.startButton.wasPressedThisFrame;
             bool map=Input.GetKeyDown(KeyCode.Tab)||gp!=null&&gp.selectButton.wasPressedThisFrame;
             SelectPrompts(gp);
+            if(travel && travel.Error.Length>0 && profile.run==null){
+                if(ok)ReturnHome();
+                return;
+            }
             if(page==Page.Decision){
                 if(elapsed>.35f){
                     if(ok)Decide(false);
@@ -502,7 +506,11 @@ namespace CyberVeil.Colossus
                 float fade=SmoothStep(0,1,elapsed/.24f);
                 GUI.matrix*=Matrix4x4.Translate(new Vector3(0,6*(1-fade),0));
             }
-            if(page==Page.Decision)DrawDecision();
+            if(travel && travel.Error.Length>0 && profile.run==null){
+                Box(0,0,width,720,ink);
+                if(Command(Key("Enter","A"),"Retry return",width/2-140,380,280,true,gold))ReturnHome();
+            }
+            else if(page==Page.Decision)DrawDecision();
             else if(page==Page.Arrival)DrawEntry();
             else if(page==Page.Title)DrawFrontPage();
             else if(page==Page.Run)ShowHUD();
