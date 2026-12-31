@@ -76,8 +76,8 @@ namespace CyberVeil.Colossus
                     Bonus();
                     d.run.waves=1<<wing;
                     Check(slot.TryClear(ref d,id,2)&&slot.TryResolve(ref d,id,ExpeditionOutcome.Extract)&&
-                        slot.TryAcknowledge(ref d,id)&&!slot.Launch(ref d,wing)&&d.campaign.Complete&&
-                        d.campaign.cash==(wing==1?14:13)&&d.learned==1<<(wing-1),"slice complete");
+                        slot.TryAcknowledge(ref d,id)&&!slot.Launch(ref d,wing)&&d.campaign.NextZone==3-wing&&
+                        d.campaign.cash==(wing==1?14:13)&&d.learned==1<<(wing-1),"next wing locked");
                     var previous=d.campaign.id;
                     Check(slot.RestartCampaign(ref d)&&d.campaign.id!=previous&&d.campaign.cash==0&&d.learned==0,"restart");
                     for(int k=0;k<2;k++){

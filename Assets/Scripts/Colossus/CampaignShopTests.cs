@@ -74,7 +74,7 @@ namespace CyberVeil.Colossus
                 Check(SettleStage(d,ExpeditionOutcome.Death,"QA") && JsonUtility.ToJson(c.shop)==before &&
                     c.owned==relic && c.cash==0,"loss "+label);
                 if(c.Extinct)continue;
-                d.run=new ExpeditionRun{currents=1<<(wing-1),phase=ExpeditionPhase.Decision,cargo=5};
+                d.run=new ExpeditionRun{zone=wing,currents=1<<(wing-1),phase=ExpeditionPhase.Decision,cargo=5};
                 Check(SettleStage(d,ExpeditionOutcome.Extract,"") && c.shop.visit==2 && c.shop.stock[0]==rank &&
                     c.shop.reserved==0 && c.shop.rolls==0 && c.cash==5,"carry "+label);
                 Verify();

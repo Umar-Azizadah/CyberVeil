@@ -33,7 +33,7 @@ namespace CyberVeil.Colossus
         internal static bool ValidShop(CampaignData c)
         {
             var s=c.shop;
-            if(s==null || s.stock?.Length!=4 || s.prices?.Length!=4 || s.visit!=c.stage ||
+            if(s==null || s.stock?.Length!=4 || s.prices?.Length!=4 || s.visit!=Math.Min(5,c.stage) ||
                (uint)s.rolls>2 || (uint)s.seen>16383 || (s.voucher && s.rolls!=0) ||
                (s.darkened && c.corruption==0) || (uint)c.purchased>4095 || (uint)c.owned>255 ||
                (c.equipped & ~c.owned)!=0 || (c.awakened & ~c.owned)!=0 ||
@@ -187,7 +187,7 @@ namespace CyberVeil.Colossus
         static bool ApplyTrade(ExpeditionData data,Trade action,int item)
         {
             var c=data.campaign;
-            if(!AtHome(data) || c.stage==0 || c.Extinct || !ValidShop(c))return false;
+            if(!AtHome(data) || c.stage==0 || c.Extinct || c.Complete || c.keeperPending || !ValidShop(c))return false;
             var s=c.shop;
             int index=Array.IndexOf(s.stock,item);
             bool equipped=Relic(item) && (c.equipped&item)!=0;

@@ -33,7 +33,7 @@ namespace CyberVeil.Colossus
         public int depth, cleared, cargo, startLearned, startMemories;
         public int restRank;
         public bool evolving, campaign, lessonDone;
-        public int variant;
+        public int zone, variant;
         public float blinkCD, phantomCD, gravityCD, surge;
         public int seed, checkpoint, currents, memories, seals, garden, route;
         public int outworks, vow;
@@ -61,12 +61,12 @@ namespace CyberVeil.Colossus
     // Profile rewards and the checkpoint that granted them always commit together.
     internal sealed partial class ExpeditionStore
     {
-        const int Schema = 8;
+        const int Schema = 9;
         const string Legacy = "CyberVeil.Heart.v1.";
         readonly string folder, path;
         string Backup => path + ".bak";
         string Temp => path + ".tmp";
-        string PreMigration(int schema) => path + (schema < 6 ? ".pre-v6" : ".pre-v7");
+        string PreMigration(int schema) => path + (schema < 6 ? ".pre-v6" : schema == 8 ? ".pre-v9" : ".pre-v7");
         Action<bool> writeProbe; // Fault injection in disposable QA slots only.
         public bool Blocked { get; private set; }
         public string Notice { get; private set; } = "";
@@ -139,7 +139,7 @@ namespace CyberVeil.Colossus
                 schema = envelope.schema;
                 var data = JsonUtility.FromJson<ExpeditionData>(envelope.payload);
                 if (data == null || (envelope.active && data.run == null)) return null;
-                if ((schema==8)!=data.IsCampaign) return null;
+                if ((schema>=8)!=data.IsCampaign) return null;
                 if (!envelope.active) data.run = null;
                 else if (envelope.schema==2 && data.run!=null) UpgradeRoute(data.run);
                 if(envelope.schema<5&&data.run!=null)CatchUp(data.run);
@@ -151,6 +151,12 @@ namespace CyberVeil.Colossus
                     data.lastDestination = deployed || data.result.outcome != ExpeditionOutcome.None
                         ? (int)GuildDestination.Orchard : -1;
                     if (deployed) data.run.destination = GuildDestination.Orchard;
+                }
+                if (schema == 8)
+                {
+                    // M6 had one wing and no distinct checkpoint/zone fields.
+                    if ((uint)data.campaign.stage > 2 || (data.run != null && data.campaign.stage == 2)) return null;
+                    if (data.run != null) data.run.zone = data.run.checkpoint;
                 }
                 return Valid(data) ? data : null;
             }
@@ -245,7 +251,7 @@ namespace CyberVeil.Colossus
                     throw new IOException(Notice);
                 }
                 if (current.revision != data.revision) throw new IOException("Save changed. Reload to continue.");
-                if (schema < 7)
+                if (schema < 7 || schema == 8)
                 {
                     string backup = PreMigration(schema);
                     // Preserve previous backups if an older profile has been restored into this slot.

@@ -129,7 +129,7 @@ namespace CyberVeil.Colossus
         {
             if (focus == 0)
             {
-                if (Campaign.Complete || Campaign.Extinct) { Open(View.Summary); return; }
+                if (Campaign.stage >= 2 || Campaign.Extinct) { Open(View.Summary); return; }
                 wing = CanChooseWing ? 1 : Campaign.wing;
             }
             Open((View)(focus+1));

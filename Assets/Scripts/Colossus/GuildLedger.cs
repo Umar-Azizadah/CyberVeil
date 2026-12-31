@@ -6,7 +6,7 @@ namespace CyberVeil.Colossus
 {
     // Legacy stays zero so the Heart-only player and pre-guild runs retain their route.
     internal enum ExpeditionPhase { Legacy, Entry, Reward, Decision }
-    internal enum ExpeditionOutcome { None, Extract, Death, Abandon }
+    internal enum ExpeditionOutcome { None, Extract, Death, Abandon, Victory }
     internal enum GuildDestination { Orchard = 0, Lung = 1, Hunt = 2 }
 
     [Serializable]
@@ -80,8 +80,10 @@ namespace CyberVeil.Colossus
         // The forecast and spawner must count the same reinforcements. Keepers are separate.
         internal static int PackSize(int zone, bool hunt, int rank, int corruption)
         {
-            if ((uint)zone > 2 || rank < 1 || rank > 2) return 0;
+            if ((uint)zone > 4 || rank < 1 || rank > (zone == 4 ? 3 : 2)) return 0;
             int pressure = corruption >= 3 ? 2 : corruption > 0 ? 1 : 0;
+            if (zone == 3) return 8 + pressure;
+            if (zone == 4) return 9 + pressure;
             if (zone == 1 && hunt) return rank == 1 ? 4 + pressure : 0;
             int count = zone == 0 ? (rank == 1 ? 6 : 8) : (rank == 1 ? 8 : 7);
             return count + pressure;
@@ -175,7 +177,7 @@ namespace CyberVeil.Colossus
         static bool Clear(ExpeditionRun run, string runId, int ordinal)
         {
             if (run == null || run.id != runId || run.depth != ordinal || run.cleared != ordinal - 1 ||
-                (run.waves & (1 << run.checkpoint)) == 0 ||
+                (run.waves & (1 << (run.campaign ? run.zone : run.checkpoint))) == 0 ||
                 run.pending || run.evolving || (run.phase != ExpeditionPhase.Entry && run.phase != ExpeditionPhase.Reward)) return false;
             if(run.campaign)return ClearStage(run);
             run.cleared = ordinal;

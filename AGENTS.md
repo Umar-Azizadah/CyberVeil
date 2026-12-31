@@ -40,7 +40,7 @@ Core gameplay pillars:
 
 The objective is to finish and release a distinctive, highly polished, replayable indie game within a focused production scope.
 
-Target approximately 1–3 minutes per encounter and 3–8 minutes per typical expedition, with optional longer continuation. M6 stops after the Nave, either first wing and its optional challenge, and the second shop. Do not start M7 until approved.
+Target approximately 1–3 minutes per encounter and 3–8 minutes per typical expedition, with optional longer continuation. M7 completes both wings, the crossing, Spine and the unchanged Black Heart. Stop after the M7 Windows review build. Do not start M8 without owner approval.
 
 Prioritize expanding and repurposing existing content.
 

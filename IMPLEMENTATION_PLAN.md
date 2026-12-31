@@ -1,12 +1,12 @@
 # CyberVeil implementation plan
 
-**M6 is ready for Windows playtesting. Development stops at the second shop. M7 and M8 await owner approval.**
+**M7 is approved and in progress. Stop at the Windows review build. M8 awaits owner approval.**
 
 [Campaign design](GAME_DESIGN.md) · [M0–M5 adaptation](#2-approved-campaign-slice) · [Save and combat changes](#3-technical-design) · [M6](#m6--prove-one-campaign-across-multiple-expeditions) · [M7](#m7--finish-the-finite-route-through-vesper) · [M8](#m8--balance-replayability-and-release-validation)
 
 One campaign spans the whole order's journey to Vesper. A successful expedition advances the frontier and opens one Armory shop. Permanent death takes one knight. Losing the last ends the campaign. Only archive discoveries and unlock options carry to a fresh order. M0–M5 describe the older implementation. M6 retires reconstruction and field upgrades for guild campaigns.
 
-[Game design](GAME_DESIGN.md) governs the experience. The original audit below describes the project at `e698b8d`, including the updated working copy of the design and owner-only content. Use the verification record for subsequent changes. M7 and M8 remain future work.
+[Game design](GAME_DESIGN.md) governs the experience. The original audit below describes the project at `e698b8d`, including the updated working copy of the design and owner-only content. Use the verification record for subsequent changes.
 
 [Original audit](#1-audit-of-the-existing-game) · [Verified baseline](#verification-record) · [Decisions for review](#5-scope-and-decisions-for-review)
 
@@ -207,7 +207,7 @@ Put the selected knight in the foreground. The reserve waits or trains, a winded
 
 ## 4. Milestones and evidence required
 
-M0–M5 below are historical acceptance criteria. M6 is the review build. M7–M8 remain proposed.
+M0–M6 below are historical acceptance criteria. M7 is the approved milestone. M8 remains proposed.
 
 For implementation, record the revision, Editor and player version, content manifest, fixture or seed, observed result, logs and material regressions. Use disposable QA saves. Keep captures, binaries and private assets outside Git. Stop expansion and fix a failed gate before depending on it.
 
@@ -297,4 +297,4 @@ The approved rules include the campaign boundary, two starting knights plus one 
 
 Defer additional regions, classes, weapons, buildings, dispatch missions, passive income, permanent stat purchases, crafting, multiple currencies, a calendar and endless play. Keep the existing identity, scenes, lore, dual axes, settings and Vesper. Follow the revised campaign rules in AGENTS.md.
 
-**Approval boundary.** M6 is complete for owner playtesting. Do not begin M7 without approval.
+**Approval boundary.** Finish M7 and stop for owner playtesting before M8.

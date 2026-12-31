@@ -1,6 +1,6 @@
 # CyberVeil — Game Design
 
-> **Approved campaign design.** M6 delivers the Nave, a choice of first wing with an optional challenge, and the return to the second shop. The rest of the campaign follows in later milestones.
+> **Approved campaign design.** M7 extends the M6 opening through the remaining wing, the crossing, the Spine and Vesper. One order carries its build and losses through the entire campaign.
 
 ## Game Vision
 
