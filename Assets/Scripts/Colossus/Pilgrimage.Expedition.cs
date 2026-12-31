@@ -82,8 +82,10 @@ namespace CyberVeil.Colossus
             run.hp=hp;
             run.veil=gauge;
             run.lung=vented;
-            run.garden=gardenChoice;
-            run.shieldSpent=gardenChoice==1&&!mercyReady;
+            if(!CampaignCrossing){
+                run.garden=gardenChoice;
+                run.shieldSpent=gardenChoice==1&&!mercyReady;
+            }
         }
 
         void Begin(bool resume)
@@ -129,7 +131,7 @@ namespace CyberVeil.Colossus
             gardenSeen=false;
             decidedAt=-10;
             beats=0;
-            gardenChoice=run.garden;
+            gardenChoice=CampaignCrossing?0:run.garden;
             vented=run.lung;
             checkpointIndex=run.checkpoint;
             checkpoint=camps[checkpointIndex];
@@ -144,6 +146,7 @@ namespace CyberVeil.Colossus
             PrepareLesson();
             foreach(var e in foes){
                 bool active=e.room!=5&&e.room!=7&&e.room!=10&&System.Array.IndexOf(run.fallen,e.id)<0;
+                if(CampaignHeart && e==boss)active=!AtAltar;
                 e.rig.gameObject.SetActive(active);
                 e.Reset();
                 if(!active)e.hp=0;

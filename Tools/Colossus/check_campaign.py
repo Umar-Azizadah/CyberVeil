@@ -1,4 +1,4 @@
-"""Exercise the M6 Windows player on disposable profiles, including cold restarts."""
+"""Exercise the campaign Windows player on disposable profiles, including cold restarts."""
 import argparse
 from concurrent.futures import ThreadPoolExecutor
 import json
@@ -10,6 +10,13 @@ from check_heart import FAULT
 
 # One save slot per scenario. Every string launches a new process.
 CASES = {
+    "west": ["M7SafeWest", "M7Restart"],
+    "east": ["M7SafeEast", "M7Restart"],
+    "west_risk": ["M7RiskWest", "M7Restart"],
+    "east_risk": ["M7RiskEast", "M7Restart"],
+    "altar": ["M7Altar", "M7Coda", "M7Resume", "M7Restart"],
+    "vesper_loss": ["M7SafeEastFront", "M7Loss"],
+    "decline": ["M7RiskWestDecline"],
     "opening": ["FieldNave"],
     "hunt": ["FieldCrown"],
     "lung": ["FieldLung"],
@@ -28,7 +35,7 @@ CASES = {
 
 
 def run(name, exe, out):
-    slot = "M6" + uuid4().hex
+    slot = "M7" + uuid4().hex
     width = 1160 + 20 * list(CASES).index(name)
     report = {"slot": slot, "steps": [], "errors": []}
     for i, step in enumerate(CASES[name]):
@@ -42,7 +49,7 @@ def run(name, exe, out):
         if name == "lung":
             args.append("-cvThirty")
         try:
-            player = subprocess.run(args, cwd=exe.parent, timeout=300,
+            player = subprocess.run(args, cwd=exe.parent, timeout=540 if step.startswith("M7") else 300,
                                     creationflags=subprocess.CREATE_NO_WINDOW)
             text = log.read_text(encoding="utf-8", errors="replace")
             report["steps"].append({"step": step, "log": log.name, "exit": player.returncode})
@@ -50,7 +57,7 @@ def run(name, exe, out):
             if fault:
                 raise ValueError(text[fault.start():].splitlines()[0])
             if player.returncode or any(v not in text for v in ("CV TRAVEL PASS",
-                    "CV M6 PASS " + step, "CodeReloadManager destroyed")):
+                    ("CV M7 PASS " if step.startswith("M7") else "CV M6 PASS ") + step, "CodeReloadManager destroyed")):
                 raise ValueError("player failed or stopped before shutdown")
         except (OSError, ValueError, subprocess.TimeoutExpired) as err:
             report["errors"].append(f"{step} failed. {err}")

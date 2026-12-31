@@ -121,6 +121,7 @@ namespace CyberVeil.Colossus
             SetPage(Page.Run);music.Cue("interact");
         }
         void Restart(){
+            if(CampaignHeart&&page==Page.End&&!AcknowledgeEnding())return;
             if(travel){ReturnHome();return;}
             #if UNITY_EDITOR
             UnityEditor.SceneManagement.EditorSceneManager.LoadSceneInPlayMode(gameObject.scene.path,
@@ -130,6 +131,7 @@ namespace CyberVeil.Colossus
             #endif
         }
         void End(bool saveGod){
+            if(CampaignHeart){EndCampaign(saveGod);return;}
             spare=saveGod;SetPage(Page.End);music.Cue("win");
             profile.endings|=saveGod?1:2;
             profile.clears++;
@@ -165,13 +167,13 @@ namespace CyberVeil.Colossus
                 // Includes dash and hit reactions, which return early from PlayerStep.
                 if(awakeBoss&&pos.z<91)pos.z=91;
                 if(page==Page.Run&&!GuildRun)TickPress(dt);
-                if(page==Page.Run&&!GuildRun)TickSpine(dt);
+                if(page==Page.Run&&(!GuildRun||CampaignSpine))TickSpine(dt);
                 if(page==Page.Run&&!GuildRun)TickOutworks(dt);
                 if(page==Page.Run)TickWaves(dt);
                 if(page==Page.Run)EnemyStep(dt);
                 if(testing)CheckDamageSkins();
                 if(page==Page.Run)Explore(input,dt);
-                if(page==Page.Run&&GuildRun)CheckObjective();
+                if(page==Page.Run&&GuildRun&&!CampaignHeart)CheckObjective();
                 if(page==Page.Run)GuidePath();
             }else if(page==Page.Dead)fallen=Min(1,fallen+dt);
             else if(page==Page.Title||page==Page.End||page==Page.Choice)clock+=dt;
@@ -285,7 +287,10 @@ namespace CyberVeil.Colossus
             }
             for(int j=0;j<5;j++){
                 if(found[j])continue;
-                if(GuildRun&&(GuildZone==0?j!=4||InWave||engaged:j!=WingZone-1))continue;
+                if(GuildRun){
+                    if(GuildZone==0){if(j!=4||InWave||engaged)continue;}
+                    else if(GuildZone>2||j!=WingZone-1&&(!GuildLesson||j!=WingZone+1))continue;
+                }
                 var p=city.shrines[j].position;
                 p.y=0;
                 if(Distance(pos,p)>13)continue;
@@ -315,7 +320,17 @@ namespace CyberVeil.Colossus
                 if(!city.Closed(i)||Distance(pos,Cathedral.Seals[i])>6.8f)continue;
                 hint=!found[i]?"Its power sleeps inside the chamber":i==0?Key("Q","LB")+"    Split the seal":Key("R","RB")+"    Break the seal";
             }
-            if(GuildRun)return;
+            if(GuildRun){
+                if(CampaignCrossing&&WaveWon(3)&&!BonusFight){
+                    if(TendGarden(input))return;
+                    if(hint.Length==0)hint=InGarden?"Return east, then head north to shelter.":
+                        run.garden!=0?"North to shelter.":
+                        pos.z<35?"West to the mender. North to shelter.":
+                        "North to shelter    /    Optional garden behind you";
+                }
+                if(CampaignSpine||CampaignHeart)ExploreSpine(input);
+                return;
+            }
             if(TickFork(dt))return;
             if(city.Closed(2)&&Distance(pos,Cathedral.Seals[2])<6)hint="Barred from the upper crossing";
             if(city.Closed(3)&&Distance(pos,Cathedral.Seals[3])<7){
@@ -332,6 +347,11 @@ namespace CyberVeil.Colossus
                 hint=Key("Space    ·    Blink just before impact","A    ·    Blink just before impact");
             if(ReturnCurrent(input)||TendGarden(input))return;
             ExploreOutworks(input);
+            ExploreSpine(input);
+        }
+
+        // Keep one copy of the authored reveal, threshold and altar triggers.
+        void ExploreSpine(Intent input){
             if(!revealed&&pos.z>58){revealed=true;music.Cue("reveal");Say("His crown breaks the cloud line. The city is still asleep.",6);}
             if(SpineCleared&&!awakeBoss&&!finished&&pos.z>84&&checkpointIndex!=4){
                 Camp(4);

@@ -266,7 +266,7 @@ namespace CyberVeil.Colossus
             };
             string price=run.relics!=0||run.growth!=0?"Relics and wave powers fade.":"Return to the Hollow Nave.";
             if(CampaignRun){
-                string loss=GuildZone>0&&run.currents!=0?"     /     Shrine power lost":"";
+                string loss=(run.currents&~run.startLearned)!=0?"     /     Shrine power lost":"";
                 Center($"Service   {fallenKnight.service}     /     {run.cargo} fragments lost{loss}",480,21,Fade(gold,f));
                 string fate=profile.run!=null?"Confirm to record the loss and return." :
                     profile.campaign.Extinct?"The last knight has fallen. The campaign ends." :
@@ -353,7 +353,7 @@ namespace CyberVeil.Colossus
                 if(Button(Key("S","Y")+(travel?"    Suspend to the Nave":"    Suspend to title"),x,250,295))FinishPause(false);
             }else Label(SaveBlocked?"Saving unavailable":"Suspend after combat",x,250,290,19,dim);
             if(Command(Key("Tab","View"),GrowthLevel>0?CampaignRun?"Controls & evolutions":"Controls & wave powers":"Controls & combat tips",x,308,295,false,gold))showControls=true;
-            if(Button(Key("T","X")+(CampaignRun?"    Forfeit knight":"    Abandon expedition"),x,366,295))confirmAbandon=true;
+            if(!AtAltar&&Button(Key("T","X")+(CampaignRun?"    Forfeit knight":"    Abandon expedition"),x,366,295))confirmAbandon=true;
             if(Button("Quit",x,424,295)){RememberSettings();Quit();}
             Label("Quitting restores the last save.",x,470,296,17,dim);
             Label(Key("Volume","Volume    ·    D-pad left / right"),x,516,296,18,gold);
@@ -383,7 +383,7 @@ namespace CyberVeil.Colossus
                 Label("Order",r,284,col,24,paper,true);
                 Label(profile.campaign.Living==1?"Last knight. Death ends the campaign.":
                     "The next knight inherits your purchases.",r,325,col,19,dim);
-                Label("Return alive to secure fragments and new powers.",r,358,col,19,dim);
+                Label(CampaignHeart?"The Heart holds the final choice.":"Return alive to secure fragments and new powers.",r,358,col,19,dim);
             }else if(slot==0){
                 Label("Win your first fight to earn a relic.",r,146,col,20,gold);
                 Label("Take it freely or risk corruption for extra power.",r,180,col,18,paper);
@@ -399,7 +399,7 @@ namespace CyberVeil.Colossus
                 1=>"Waves grow. Red couriers enrage foes.",
                 2=>"Gold threads heal foes. Surge marks them.",
                 3=>"Ripostes echo. Guardians send aftershocks.",
-                _=>GuildRun?"Surge repeats a broken mark. All lamps are dark.":"Surge repeats a broken mark. Vesper recalls a wing."
+                _=>GuildRun&&!CampaignHeart?"Surge repeats a broken mark. All lamps are dark.":"Surge repeats a broken mark. Vesper recalls a wing."
             };
             Label(risk,r,582,col,19,run.corruption==0?dim:blush);
             if((run.outworks&4)!=0)Label("Perfect Blinks fracture nearby foes.",r,618,col,19,aqua);

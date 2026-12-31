@@ -110,6 +110,7 @@ namespace CyberVeil.Colossus
             Label("Give your last spark to wake him.",x,385,462,20,paper);
             if(Command(Key("X","B"),"Carry the City",x,476,331,false,purple)&&elapsed>.35f)End(false);
             Label("Let him rest. Bear the city in his place.",x,529,462,20,paper);
+            if(CampaignHeart)SaveMessage(649);
         }
         void DrawCoda()
         {

@@ -71,7 +71,9 @@ namespace CyberVeil.Colossus
         {
             if(GuildRun){
                 int zone=GuildZone;
-                if(GuildLesson||WaveWon(zone))return -1;
+                if(CampaignHeart||GuildLesson||WaveWon(zone))return -1;
+                if(CampaignCrossing)return 3;
+                if(CampaignSpine)return spineActive?4:-1;
                 if(zone==0)return pos.z>=-10&&pos.z<11&&Abs(pos.x)<12?0:-1;
                 float x=zone==1?-pos.x:pos.x;
                 return x>20&&x<44&&pos.z> -5&&pos.z<27?zone:-1;
@@ -125,6 +127,14 @@ namespace CyberVeil.Colossus
         // delivers the threat shown at the portal. Extra slots add pressure.
         int GuildRole(int slot,int phase)
         {
+            if(CampaignCrossing)return slot switch{
+                0=>Bearer,1=>Bat,2=>Slime,3 when BonusFight=>run.variant==0?Slime:Bat,
+                4 when volley==2=>2,_=>1
+            };
+            if(CampaignSpine)return slot switch{
+                0=>Bearer,1 or 4=>Bat,2=>Slime,3 when volley==2=>2,
+                5 when volley==3=>Bearer,_=>1
+            };
             if(BonusFight){
                 // Substitute pressure within the advertised budget. The Crown
                 // gets two leapers or two bats. A mobile Lung drops its shields.
@@ -134,6 +144,10 @@ namespace CyberVeil.Colossus
                 if(run.variant==1)return slot switch{2 or 7=>Slime,4=>Bat,_=>1};
             }
             if(EliteHunt)return slot switch{0=>Bat,1=>Slime,4=>Bearer,_=>1};
+            // After the first proof, replace a biter with a complementary
+            // specialist. Keep the same reinforcement and attack budgets.
+            if(CampaignRun && profile.campaign.stage==2 && !BonusFight && slot==6)
+                return response==1?Bearer:Slime;
             if(response==2)return slot switch{
                 0 or 1=>Bearer,4 or 5=>Bat,2=>phase%2==0?Slime:1,
                 3 when volley==1=>2,8=>Slime,_=>1
@@ -315,7 +329,8 @@ namespace CyberVeil.Colossus
                 Snap("LungAngle"+FloorToInt((fighting-1.35f)*3));
             if(fighting<1.1f||ventLife>0)return;
             if(survivors>0&&(response==0&&run.initiation||volley==packCount||survivors>2&&fighting<13||survivors>7))return;
-            if(volley==packCount&&!RoomCleared(response==4?6:response==3?7:response))return;
+            int room=response==4?6:response==3&&(!CampaignRun||BonusFight)?7:response;
+            if(volley==packCount&&!RoomCleared(room))return;
             // Spend XP once per break. Reserve surplus for the next wave and
             // keep the final push to the Heart free of redundant drafts.
             bool terminal=volley==packCount&&(response==4||GuildRun&&run.depth==2);
@@ -344,6 +359,14 @@ namespace CyberVeil.Colossus
             aftermath=2.6f;
             fx.Wave(pos+up*.12f,5,aquaGlow,.52f,.1f,inward:true);
             music.Cue("interact");
+            if(CampaignCrossing){
+                if(BonusFight)run.conduitWon=true;
+                else{
+                    Unseal(2);
+                    Say("Shelter lies ahead. A red mender slips into the garden below.",6);
+                    Camp(3);
+                }
+            }
             if(cleared==0&&!GuildRun){
                 Camp(0);
                 if(!found[0]&&!found[1])Say("Two currents open the Heart. Choose the Orchard or the Lung.",5);

@@ -11,6 +11,9 @@ namespace CyberVeil.Colossus
         // an assault by the swarm, never a second appearance by the Guard.
         bool LocalDefender(Foe e)
         {
+            if (CampaignHeart) return e == boss;
+            if (CampaignSpine) return e.room == 6;
+            if (CampaignCrossing) return e.room == (BonusFight ? 7 : 3);
             if (e.room != GuildZone) return false;
             if (EliteHunt) return e.id == "f5";
             if (!CampaignRun) return true;
@@ -56,6 +59,9 @@ namespace CyberVeil.Colossus
             int room = GuildZone;
             foreach (var e in foes)
             {
+                // Keep the original boss at its authored strength and state.
+                // At the altar its defeat was already committed by Camp(5).
+                if (CampaignHeart && e == boss) continue;
                 bool local = LocalDefender(e) && !WaveWon(room) &&
                     System.Array.IndexOf(run.fallen, e.id) < 0;
                 if (local) e.Reset(Initiation ? 1 : EliteHunt ? HuntStrength : GuildStrength);
@@ -64,18 +70,28 @@ namespace CyberVeil.Colossus
                     e.hp = e.spawn = e.wind = 0;
                     if (e.kind == Bat) e.fauna.projectile.gameObject.SetActive(false);
                 }
-                e.rig.gameObject.SetActive(local && e.hp > 0 && !Sleeping(e));
+                e.rig.gameObject.SetActive(local && e.hp > 0 && !Sleeping(e) && !CampaignSpine);
             }
-            // Vesper is dormant, never a defeated actor in these encounters.
-            finished = awakeBoss = ward = false;
+            if (!CampaignHeart) finished = awakeBoss = ward = false;
         }
 
         // The first memory sits in the narrow approach. Keep the approach open
         // before the response, then use the same court as the original waves.
         static Vector3 EncounterPoint(int zone, Vector3 p, bool approach)
         {
+            if (zone == 3)
+            {
+                // The approach includes the shelter and the west garden passage.
+                if (approach) return At(Clamp(p.x,-19.5f,16),Clamp(p.z,28.4f,49.8f));
+                return At(Clamp(p.x,-16,16),Clamp(p.z,35.65f,48.35f));
+            }
+            if (zone == 4) return At(Clamp(p.x,-5.4f,5.4f),Clamp(p.z,43,SpineExit));
             if (zone == 1 || zone == 2)
             {
+                // Remain on the saved side walk to the memory. The first
+                // cast closes the detour when the main encounter wakes.
+                if (approach && (zone==1 ? -p.x : p.x)>43.4f && p.z>=8.4f && p.z<=15.6f)
+                    return At(Clamp(p.x,-56.5f,56.5f),Clamp(p.z,8.45f,15.55f));
                 float x = zone == 1 ? -32 : 32;
                 return At(Clamp(p.x,x-11.4f,x+11.4f), Clamp(p.z,-4.35f,26.35f));
             }
@@ -85,14 +101,18 @@ namespace CyberVeil.Colossus
 
         void ConfineEncounter()
         {
-            if (!GuildRun) return;
-            bool approach = !InWave && !WaveWon(0);
+            if (!GuildRun || CampaignHeart) return;
+            bool approach = GuildZone switch {
+                0 => !InWave && !WaveWon(0),
+                3 => WaveWon(3) && !BonusFight,
+                _ => GuildLesson
+            };
             pos = EncounterPoint(GuildZone, pos, approach);
             // Swarm units already use Confine. Keep named defenders on the same
             // walkable floor after knockback so they can pursue across the court.
             foreach (var e in foes)
                 if (e.hp > 0 && LocalDefender(e))
-                    e.p = EncounterPoint(GuildZone, e.p, approach);
+                    e.p = EncounterPoint(GuildZone, e.p, GuildZone == 0 && approach);
         }
 
         // A break can retain a sleeping keeper. Extraction cannot. Read the live
@@ -102,7 +122,7 @@ namespace CyberVeil.Colossus
             get
             {
                 if (hp <= 0 || dash > 0 || stun > 0 || stop.Holding || pendingWeight > 0 ||
-                    announce > 0 || ventLife > 0 || OuterBusy || pressure >= 0 || SpineBusy ||
+                    announce > 0 || ventLife > 0 || OuterBusy || pressure >= 0 || waveLive || spineActive && !CampaignSpine ||
                     guardianOwner != null || shockOwner != null || courier != null || stitcher != null ||
                     echoDelay > 0 || arcDelay > 0 || repeatDelay > 0 || seamTime > 0 ||
                     cinderLife > 0 || arcLife > 0 || wireLife > 0) return false;
@@ -115,8 +135,9 @@ namespace CyberVeil.Colossus
             }
         }
 
-        bool SafeClear => GuildRun && !InWave && WaveWon(GuildZone) &&
-                          RoomCleared(GuildZone) && QuietRank;
+        bool SafeClear => GuildRun && !CampaignHeart && !InWave && WaveWon(GuildZone) &&
+                          (CampaignSpine ? SpineCleared :
+                           RoomCleared(CampaignCrossing && BonusFight ? 7 : GuildZone)) && QuietRank;
 
         // Entry-only probe. Restore all temporary values even on assertion
         // failure. No actors are reset, moved on screen, spawned or damaged.

@@ -104,6 +104,7 @@ namespace CyberVeil.Colossus
             if(store.Blocked)return store.Notice;
             if(data.run!=null)return "Equipment is locked until this expedition ends.";
             if(c.Extinct)return "The order has fallen.";
+            if(c.Complete)return "This campaign is closed.";
             if(s.visit==0)return "Clear the Nave to unlock the first four offers.";
             if(action==Trade.Reroll)
                 return s.rolls>=2?"Both rerolls spent.":!ExpeditionStore.CanReroll(data)?"No new offers available.":
@@ -111,7 +112,7 @@ namespace CyberVeil.Colossus
             int item=Inspected;
             if(action!=Trade.Socket && item==0)return "Select another offer.";
             if(action==Trade.Buy && c.cash<ExpeditionStore.Price(item))return "Not enough fragments.";
-            if(action==Trade.Reserve && (s.visit>=5 || c.Complete))return "Final visit. No further reservations.";
+            if(action==Trade.Reserve && s.visit>=5)return "Final visit. No further reservations.";
             if(action==Trade.Store && !ExpeditionStore.HasMarkSource(c,c.equipped&~item))
                 return "Store relics that need a mark first.";
             if(action==Trade.Equip)
@@ -160,7 +161,7 @@ namespace CyberVeil.Colossus
             tradeNote=action switch
             {
                 Trade.Reserve=>c.shop.reserved!=0?StockName(item)+" reserved for next visit.":"Reservation released.",
-                Trade.Reroll=>"Fresh stock. Your reserved item stays in place.",
+                Trade.Reroll=>c.shop.reserved!=0?"Fresh stock. Your reserved item stays in place.":"Fresh stock.",
                 Trade.Socket=>"Third socket unlocked. One circuit darkened.",
                 Trade.Awaken=>StockName(item)+" awakened. One circuit darkened.",
                 Trade.Equip=>StockName(item)+" equipped.",
@@ -178,6 +179,26 @@ namespace CyberVeil.Colossus
             GUI.color=Color.white;
         }
 
+        static string Recall(CampaignData c) => c.wing==1?"the Lung's piston":"the Orchard's charge";
+
+        static string CircuitRisk(CampaignData c)
+        {
+            int level=c.corruption+1;
+            string gift=level switch {
+                2=>"Surge marks enemies. ", 3=>"Ripostes echo. ", 4=>"Surge repeats a break. ", _=>""
+            };
+            if(level==4)return gift+"The Heart will recall "+Recall(c)+".";
+            if(c.stage==5)return gift+"This circuit adds no danger at the Heart.";
+            int zone=c.NextZone;
+            int first=ExpeditionStore.PackSize(zone,false,1,level);
+            string waves=zone<3?$"{first} then {ExpeditionStore.PackSize(zone,false,2,level)}":
+                $"{(zone==4?3:2)} waves of {first}";
+            string threat=level switch {
+                1=>"Couriers can rally.", 2=>"Three can attack together.", _=>"Waves close in faster."
+            };
+            return gift+"Next    /    "+waves+"    /    "+threat;
+        }
+
         void DrawArmory()
         {
             var c=data.campaign;
@@ -192,6 +213,7 @@ namespace CyberVeil.Colossus
             Text("Armory",new Rect(x+20,98,180,44),28,gold,true,TextAnchor.MiddleLeft);
             Text(s.visit>0?$"Visit   {s.visit}    /    {c.cash} fragments":"First stock after the Nave",
                 new Rect(x+197,102,246,36),19,silver,false,TextAnchor.MiddleLeft);
+            Text("*    "+c.knights[c.selected].Role,new Rect(x+448,102,w-710,36),18,blue);
             Text("Corruption",new Rect(x+w-255,102,112,36),18,lilac);
             for(int i=0;i<4;i++)
             {
@@ -248,13 +270,7 @@ namespace CyberVeil.Colossus
                 Line(socket?"Open the third socket?":"Awaken "+StockName(item)+"?",418,23,gold,true);
                 Line(socket?$"Equip one more relic. Spend 5 and keep {c.cash-5} fragments.":Pilgrimage.SigilGift(item),451,20,silver);
                 Line($"Darken a circuit permanently    /    Corruption {c.corruption+1} of 4",485,19,accent);
-                string risk=c.corruption switch {
-                    0=>"One more defender per wave. Couriers can rally their partners.",
-                    1=>"Surge marks enemies. Repairs and a third attack become possible.",
-                    2=>"Ripostes echo. Guardians gain aftershocks and waves grow.",
-                    _=>"Surge repeats a break. The last circuit goes dark."
-                };
-                Line(c.Complete?"The slice ends here. No more encounters this campaign.":risk,518,19,lilac);
+                Line(CircuitRisk(c),518,19,lilac);
             }
             else if(item==0)
             {
@@ -319,12 +335,15 @@ namespace CyberVeil.Colossus
                 string verb=inventory?(item&c.equipped)!=0?"Store":"Equip":item==0?"Empty":
                     c.cash>=s.prices[rack]?$"Buy    /    {c.cash-s.prices[rack]} left":"Need fragments";
                 Control(0,Shortcut("Enter","A")+"    "+verb,item!=0 && (inventory || c.cash>=s.prices[rack]));
-                if(inventory || !c.Complete)Control(1,"X    "+(inventory?"Awaken":item!=0 && item==s.reserved?"Unreserve":"Reserve"));
-                Control(2,Shortcut("R","Y")+"    "+(s.rolls>=2?"Rerolls spent":!ExpeditionStore.CanReroll(data)?"Unavailable":$"Reroll    /    {s.Fee}"));
+                if(inventory || s.visit<5)Control(1,"X    "+(inventory?"Awaken":item!=0 && item==s.reserved?"Unreserve":"Reserve"));
+                Control(2,Shortcut("R","Y")+"    "+(s.rolls>=2?"Rerolls spent":!ExpeditionStore.CanReroll(data)?"Unavailable":
+                    s.voucher?"Reroll    /    Free":$"Reroll    /    {s.Fee}"));
             }
             Control(3,Shortcut("Esc","B")+"    "+(confirmingTrade?"Cancel":"Back"));
             string guidance=confirmingTrade?"One circuit per visit. Your choice lasts for the entire campaign.":
-                c.Complete?"Last shop of this preview. Start a new campaign from Order to try the other wing.":
+                data.run!=null?"Equipment is locked until this expedition ends.":
+                s.visit>=5?"Final visit. Prepare for the Black Heart. No further reservations.":
+                s.voucher?"Crossing voucher    /    First reroll free. A second reroll costs two fragments.":
                 Shortcut("Arrows","D-pad")+"    Browse stock and relics      /      Reserve one offer for the next visit at no cost.";
             Text(tradeNote.Length>0?tradeNote:guidance,new Rect(x+22,626,w-44,32),18,tradeNote.Length>0?gold:lilac);
         }

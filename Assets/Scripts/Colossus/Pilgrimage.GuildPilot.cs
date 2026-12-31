@@ -27,21 +27,37 @@ namespace CyberVeil.Colossus
 
         // Drive the same PlayerStep and Explore paths as player input. Derive the
         // next goal from live objective state so a resumed slot needs no waypoint.
+        internal string CampaignMoment {
+            get {
+                if(CampaignHeart) return finished?"Altar":arrival>0?"Arrival":ward?"Ward":
+                    guardianOwner==boss?"Recall":awakeBoss?(boss.angry?"Pulse":"Vesper"):"Gate";
+                if(CampaignSpine)return waveLive?"Front":revealed?"Skyline":"Approach";
+                return GuildLesson&&!found[WingZone+1]?"Detour":"";
+            }
+        }
+        internal bool FrontierValid => !CampaignHeart || SpineCleared && !InWave && boss.life==1720 &&
+            !foes.Exists(e=>e!=boss && e.room!=5 && e.hp>0) && (!awakeBoss || pos.z>=91);
+        internal bool FrontSeen => revealed;
+        internal bool AtKeeper => InGarden;
+        internal bool ShrineVisit => GuildLesson && !found[WingZone+1] && Abs(pos.x)>48;
+
         Intent GuildPilot(float dt)
         {
             if (!GuildDriving || !GuildRun || page != Page.Run || run.phase == ExpeditionPhase.Decision)
                 return default;
 
-            if(GuildProbe.Idle) return default;
+            if(GuildProbe.Idle || arrival>0) return default;
             if(GuildProbe.FallAt==run.depth && !GuildLesson){
-                var victimGoal=GuildZone==0?At(0,-8):At(checkpoint.x,9);
+                var victimGoal=GuildZone switch {0=>At(0,-8),3=>At(0,41),4=>At(0,76),5=>At(0,107),_=>At(checkpoint.x,9)};
                 return new Intent { walk=(victimGoal-pos).normalized, run=true };
             }
             bool nave = GuildZone == 0;
             var cmd = new Intent { run = true };
             Vector3 goal = nave ? At(0, 0) : At(checkpoint.x,11);
-            var foe = InWave ? NearestDefender() : Closest(10.5f);
-            if (blinkCD <= 0 && InDanger(.03f))
+            var foe = InWave ? NearestDefender() : Closest(awakeBoss?32:CampaignSpine?23:CampaignCrossing?20:10.5f);
+            if(CampaignHeart && ward && pulse>0 && pulse<.12f && !mercyReady && blinkCD<=0)
+                return new Intent { dodge=true, walk=right };
+            if (blinkCD <= 0 && (InDanger(.03f)||PilotSpineDodge()||PilotGuardianDodge()))
             {
                 // Blink through the attacker so the next swing can riposte.
                 return new Intent { dodge = true, walk = foe == null ? forward : (foe.p - pos).normalized };
@@ -53,7 +69,7 @@ namespace CyberVeil.Colossus
                 float distance = Distance(pos, goal);
                 cmd.power = gauge >= 100;
                 cmd.light = distance < 3.65f;
-                if (InWave && distance < 6)
+                if ((InWave || GuildZone>=3) && distance < 6)
                 {
                     cmd.gravity = Learned(1) && gravityCD <= 0;
                     cmd.phantom = Learned(0) && !cmd.gravity && phantomCD <= 0;
@@ -66,7 +82,19 @@ namespace CyberVeil.Colossus
                 }
             }
             else if (InWave) return default; // Waiting for the next rank to emerge.
-            else if (nave && Initiation && !found[4] && pos.z < -21)
+            else if(CampaignHeart){
+                goal=At(0,120);
+                cmd.use=finished;
+            }
+            else if(CampaignSpine)goal=At(0,80);
+            else if(CampaignCrossing){
+                if(!WaveWon(3)||BonusFight)return default;
+                if(GuildProbe.Treatment!=0 && run.garden==0){
+                    goal=pos.z>33.1f?At(0,32):At(-15,32);
+                    cmd.use=true;
+                }else goal=pos.x< -1?At(0,32):At(0,49.6f);
+            }
+            else if (nave && (Initiation || GuildProbe.Detours) && !found[4] && pos.z < -21)
             {
                 goal = city.shrines[4].position;
                 cmd.use = true;
@@ -74,7 +102,12 @@ namespace CyberVeil.Colossus
             else if (!nave && (GuildLesson || WaveWon(GuildZone) && RoomCleared(GuildZone)))
             {
                 int index = WingZone-1;
-                if (!found[index])
+                if(GuildProbe.Detours && !found[index+2] && GuildLesson){
+                    goal=city.shrines[index+2].position;
+                    cmd.use=true;
+                }else if(Abs(pos.x)>40 && GuildLesson){
+                    goal=At(checkpoint.x,12);
+                }else if (!found[index])
                 {
                     goal = city.shrines[index].position;
                     cmd.use = true;

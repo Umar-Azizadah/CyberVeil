@@ -19,9 +19,22 @@ namespace CyberVeil.Colossus
 
             if(GuildRun){
                 if(GuildZone==0)FlowTo(zero,heartLight);
+                else if(CampaignCrossing){
+                    if(WaveWon(3)&&!BonusFight)
+                        FlowTo(Abs(pos.x)>4.5f?At(0,pos.z<35?32:42):At(0,49.6f),heartLight);
+                }
+                else if(CampaignSpine)FlowTo(At(0,65),heartLight);
                 else {
                     int index=WingZone-1;
                     var glow=index==0?orchardLight:lungLight;
+                    if(CampaignRun&&GuildLesson){
+                        if(!found[index+2]&&Abs(pos.z-12)<3)
+                            FlowTo(At(index==0?-54:54,12),heartLight);
+                        if(Abs(pos.x)>43){
+                            FlowTo(At(camps[WingZone].x,12),glow);
+                            return;
+                        }
+                    }
                     if(!found[index])FlowTo(camps[WingZone],glow);
                     else if(city.Closed(index))FlowTo(Cathedral.Seals[index],glow);
                 }

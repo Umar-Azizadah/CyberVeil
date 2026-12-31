@@ -9,7 +9,8 @@ namespace CyberVeil.Colossus
         void CheckObjective()
         {
             if (!SafeClear || run.pending || run.evolving || hp <= 0 ||
-                GuildZone > 0 && (!found[WingZone-1] || city.Closed(WingZone-1))) return;
+                GuildZone is 1 or 2 && (!found[WingZone-1] || city.Closed(WingZone-1)) ||
+                CampaignCrossing && !BonusFight && (Abs(pos.x)>=5 || pos.z<48.65f)) return;
             SetPage(Page.Decision);
             CreditObjective();
         }
@@ -17,7 +18,7 @@ namespace CyberVeil.Colossus
         bool CreditObjective()
         {
             if (run.phase == ExpeditionPhase.Decision) return true;
-            WriteSnapshot(GuildZone);
+            WriteSnapshot(CampaignRun ? checkpointIndex : GuildZone);
             if (!store.TryClear(ref profile,run.id,run.depth))
             {
                 saveNotice = "Could not record the clear. Confirm to retry.";
@@ -30,7 +31,7 @@ namespace CyberVeil.Colossus
             return true;
         }
 
-        bool CanPress => run.depth == 1 && (!CampaignRun || GuildZone > 0);
+        bool CanPress => run.depth == 1 && (!CampaignRun || GuildZone is 1 or 2 or 3);
 
         void Decide(bool further)
         {
@@ -103,21 +104,27 @@ namespace CyberVeil.Colossus
         }
 
         // The portal, field map and extraction prompt share the spawner's
-        // variant and pressure count. There is one optional rank per wing.
+        // variant and pressure count. There is one optional rank per risk.
         internal static string BonusForecast(int zone, int variant, int corruption)
         {
             int count = ExpeditionStore.PackSize(zone,zone==1,1,corruption);
             if (zone==1)
                 return $"Glass Crown + {count} escorts. " + (variant==0 ? "Leaper flank." : "Ranged cover.");
+            if (zone==3)
+                return $"Two guards + {count}. " + (variant==0 ? "Twin leapers." : "Twin bats.");
             return $"{count} attackers. " + (variant==0 ? "Twin shields and furnace vents." : "Early vent and mobile biters.");
         }
 
         string CampaignForecast()
         {
+            if (CampaignHeart) return "Vesper guards the last beat. No extraction beyond the threshold.";
+            if (CampaignSpine) return $"Blink through the pressure front. Patrol and three waves of {GuildPackSize(1)}.";
             if (BonusFight) return BonusForecast(GuildZone,run.variant,run.corruption);
+            bool second = profile.campaign.stage==2;
             string formation = GuildZone switch {
-                1 => "Two guards and leapers.",
-                2 => "Costal Guard, shields and vents.",
+                1 => second ? "Guards, shields and leapers." : "Two guards and leapers.",
+                2 => second ? "Costal Guard, leapers and vents." : "Costal Guard, shields and vents.",
+                3 => "Two guards, bats and shields.",
                 _ => "Nave sentries."
             };
             return $"{formation} Waves of {GuildPackSize(1)} and {GuildPackSize(2)}.";
@@ -129,8 +136,8 @@ namespace CyberVeil.Colossus
             if (CanPress)
             {
                 int extra = GuildZone==1 ? 4 : 3;
-                Label($"{current} and wing proof at risk",l,435,395,22,WingColor,true);
-                Label($"+{extra} fragments for victory",l+395,435,315,21,gold,false,TextAnchor.MiddleRight);
+                Label(CampaignCrossing ? "Crossing proof at risk" : $"{current} and wing proof at risk",l,435,385,22,WingColor,true);
+                Label(CampaignCrossing ? "+3 fragments and a free reroll" : $"+{extra} fragments for victory",l+385,435,325,20,gold,false,TextAnchor.MiddleRight);
                 Label(BonusForecast(GuildZone,run.variant,run.corruption),l,474,710,21,paper);
                 Label(profile.campaign.Living==1 ? "Death ends the campaign. Returning closes this fight." :
                     "Death costs this knight and the haul. Returning closes this fight.",l,511,710,19,blush);
@@ -138,8 +145,11 @@ namespace CyberVeil.Colossus
             }
             else
             {
-                Center(GuildZone==0 ? "The Armory awaits" : current + " and wing proof recovered",452,25,gold,true);
-                Center(GuildZone==0 ? "Bank the haul to open your first shop." :
+                Center(CampaignSpine ? "The way to the Heart is open" : CampaignCrossing ? "Conduit surge broken" :
+                    GuildZone==0 ? "The Armory awaits" : current + " and wing proof recovered",452,25,gold,true);
+                Center(CampaignSpine ? "Return for your final visit to the Armory." :
+                    CampaignCrossing ? "The first reroll at your next shop is free." :
+                    GuildZone==0 ? "Bank the haul to open your first shop." :
                     "Bring the power home to the whole order.",501,21,paper);
             }
             if (Command(Key("Enter","A"),$"Return with {run.cargo} fragments",CanPress?l:width/2-180,590,360,true,gold))
@@ -155,7 +165,8 @@ namespace CyberVeil.Colossus
             Box(0,0,width,720,Fade(ink,.85f));
             Box(l-38,44,786,627,ink);
             Box(l-38,44,786,2,gold);
-            Center(EliteHunt?"The Crown has fallen":GuildZone>0?"The wing falls silent":"The Nave falls silent",109,37,paper,true);
+            Center(CampaignSpine?"The Spinal Walk falls silent":CampaignCrossing?"Shelter at the crossing":
+                EliteHunt?"The Crown has fallen":GuildZone>0?"The wing falls silent":"The Nave falls silent",109,37,paper,true);
             Center("V E Y M A R     /     "+(cap?"0 2":"0 1")+"     /     R E S P O N S E    B R O K E N",68,16,gold);
             if (run.phase!=ExpeditionPhase.Decision)
             {
@@ -205,10 +216,11 @@ namespace CyberVeil.Colossus
                 if (CanPress)
                 {
                     int extra = GuildZone==1 ? 4 : 3;
-                    Center($"Optional   +{extra}     /     "+BonusForecast(GuildZone,run.variant,run.corruption),266,19,WingColor);
+                    Center((CampaignCrossing?"Optional   +3 and reroll":$"Optional   +{extra}")+"     /     "+
+                        BonusForecast(GuildZone,run.variant,run.corruption),266,19,WingColor);
                 }
                 BuildSummary(l,338,650);
-                Center($"{profile.campaign.cash} secured     /     {run.cargo} at risk",539,20,dim);
+                if (!CampaignHeart) Center($"{profile.campaign.cash} secured     /     {run.cargo} at risk",539,20,dim);
                 if(Command(Key("Tab","View"),"Close",width/2-128,612,256,true,gold))SetPage(Page.Run);
                 return;
             }

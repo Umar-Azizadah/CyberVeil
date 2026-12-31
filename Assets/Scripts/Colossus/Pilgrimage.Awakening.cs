@@ -82,7 +82,7 @@ namespace CyberVeil.Colossus
                 if(pairAwake&&!RoomCleared(0))return Key("Hold right click    Release on the gold flash","Hold RT    Release on the gold flash");
                 return "";
             }
-            if(GuildRun&&GuildZone>0&&!InWave&&!engaged&&(GuildLesson||WaveWon(GuildZone)))return Task();
+            if(GuildRun&&GuildZone is 1 or 2&&!InWave&&!engaged&&(GuildLesson||WaveWon(GuildZone)))return Task();
             if(GuildRun&&InWave&&volley==1&&fighting<5&&ventLife<=0&&guardianOwner==null){
                 if(EliteHunt)return Key("Space    Blink through the Crown’s charge","A    Blink through the Crown’s charge");
                 if(GuildZone==2&&BonusFight&&run.variant==1)return Key("Space    Turn the vent as it erupts","A    Turn the vent as it erupts");

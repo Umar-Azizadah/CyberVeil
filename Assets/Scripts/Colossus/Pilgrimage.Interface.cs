@@ -83,7 +83,7 @@ namespace CyberVeil.Colossus
                     else if(ok)FinishPause(true);
                 }else if(cancel||ok)ResumeGame();
                 else if(GuildRun&&(Input.GetKeyDown(KeyCode.F2)||gp?.rightShoulder.wasPressedThisFrame==true))CycleShake();
-                else if(Input.GetKeyDown(KeyCode.T)||gp!=null&&gp.buttonWest.wasPressedThisFrame)confirmAbandon=true;
+                else if(!AtAltar&&(Input.GetKeyDown(KeyCode.T)||gp!=null&&gp.buttonWest.wasPressedThisFrame))confirmAbandon=true;
                 else if((Input.GetKeyDown(KeyCode.S)||gp!=null&&gp.buttonNorth.wasPressedThisFrame)&&CanSuspend)FinishPause(false);
                 else if(gp!=null){
                     var d=gp.dpad.ReadValue();
@@ -270,6 +270,14 @@ namespace CyberVeil.Colossus
             if(Initiation)return foes[0].hp>0?"Follow the lamps into the Nave":"Defeat the two sentries";
             if(InWave)return EliteHunt?"Slay the Crown and its escort":$"Break wave {volley} of {packCount}";
             if(GuildRun){
+                if(CampaignHeart)return finished?"Touch the heart":!awakeBoss?"Approach the Black Heart":
+                    ward?"Cut the living tethers":"Defeat Vesper";
+                if(CampaignSpine)return spineActive?"Break the Spine patrol":waveLive?"Blink through the pressure front":"Cross the Spine";
+                if(CampaignCrossing){
+                    if(BonusFight)return "Break the conduit surge";
+                    if(!WaveWon(3))return "Break the crossing guard";
+                    return run.garden==0?"Reach shelter north or visit the keeper west":"Reach the northern shelter";
+                }
                 if(GuildZone==0)return "Enter the Nave and break the response";
                 if(!found[WingZone-1])return WingZone==2?"Take Gravity at the Lung shrine":"Take Phantom at the blue shrine";
                 if(city.Closed(WingZone-1))return WingZone==2?Key("R    Break the Lung seal","RB    Break the Lung seal"):
@@ -382,7 +390,7 @@ namespace CyberVeil.Colossus
             }
             if(!Initiation||pos.z>=-19)Heraldry();
             ResponseHud();
-            if(GuildRun&&!Initiation){
+            if(GuildRun&&!Initiation&&!CampaignHeart){
                 Box(23,24,197,38,Fade(ink,.86f));
                 Gem(44,43,10,gold);
                 Label($"{run.cargo}   /   At risk",63,43,142,19,gold);

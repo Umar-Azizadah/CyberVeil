@@ -76,11 +76,13 @@ namespace CyberVeil.Colossus
             Check(!home || home.Loading,"deployment did not start");
             while(home)yield return null;
             var launch=CampaignRead().run;
-            Check(launch.knightId==k.id && launch.checkpoint==zone && launch.relics==c.equipped &&
+            Check(launch.knightId==k.id && launch.zone==zone && launch.relics==c.equipped &&
                   launch.growth==c.Effective(c.selected) && launch.corruption==c.corruption &&
-                  (before.run!=null || launch.hp==(k.winded?75:100)),"launch projection");
+                  (before.run!=null || launch.hp==(k.winded&&zone!=5?75:100)),"launch projection");
             string carry="",state="";
             int photo=0;
+            float report=0;
+            var seen=new System.Collections.Generic.HashSet<string>();
             while(true)
             {
                 yield return null;
@@ -101,6 +103,17 @@ namespace CyberVeil.Colossus
                 }
                 Check(state!="Evolve"&&state!="Draft","field choice");
                 if(state=="Run"){
+                    Check(game.FrontierValid,"Heart isolation");
+                    if(Time.unscaledTime>report){
+                        Debug.Log("CV M7 "+game.FightState+" "+game.CampaignMoment);
+                        report=Time.unscaledTime+6;
+                    }
+                    string moment=game.CampaignMoment;
+                    if(moment!="" && seen.Add(moment))Capture(moment+zone);
+                    if(stopAt=="M7Altar" && moment=="Altar"){
+                        Check(CampaignRead().run.checkpoint==5,"altar not committed");
+                        yield break;
+                    }
                     if(forfeit){yield return Delay(.35f);yield return Press(ButtonId.Start);}
                     else if(game.Dense&&photo!=game.Depth*10+game.RankNumber){
                         photo=game.Depth*10+game.RankNumber;
@@ -132,6 +145,23 @@ namespace CyberVeil.Colossus
                     yield return Press();
                     continue;
                 }
+                if(state=="Triage"){
+                    Capture("Triage");
+                    Check(Treatment!=0,"unexpected keeper");
+                    yield return Press(Treatment==1?Extra:Back);
+                    continue;
+                }
+                if(state=="Choice"){
+                    Capture("Choice");
+                    yield return Press(saveGod?Extra:Back);
+                    continue;
+                }
+                if(state=="End"){
+                    Check(CampaignRead().campaign.Complete,"ending not saved");
+                    if(stopAt=="M7Coda")yield break;
+                    yield return WatchEnding();
+                    continue;
+                }
                 Check(state=="Decision","unknown screen "+state);
                 Check(CampaignRead().run.phase==ExpeditionPhase.Decision,"unsaved decision");
                 Capture("Decide"+zone+game.Depth);
@@ -148,11 +178,17 @@ namespace CyberVeil.Colossus
             var next=after.campaign;
             var r=after.result;
             bool death=lose!=0||forfeit;
+            if(zone==5 && !death){
+                Check(next.cash==c.cash && next.shop.visit==5 && after.clears==before.clears+1 &&
+                    r.runId==launch.id && next.ending==(saveGod?1:2),"final credit");
+                CheckEnding();
+                yield break;
+            }
             int reward=death?0:!risk?5:zone==1?9:8;
             Check(home.Panel=="Result" && after.run==null && !r.acknowledged && r.runId==launch.id &&
                 r.knightId==k.id && next.knights[c.selected].dead==death && next.stage==c.stage+(death?0:1) &&
                 r.banked==reward && r.lost==(lose==2?5:0) && next.cash==c.cash+reward &&
-                next.powers==(zone==0||death?c.powers:zone) && next.owned==c.owned &&
+                next.powers==(zone>=1&&zone<=2&&!death?c.powers|zone:c.powers) && next.owned==c.owned &&
                 (death?JsonUtility.ToJson(c.shop)==JsonUtility.ToJson(next.shop):
                   next.knights[c.selected].service==k.service+1&&next.knights[c.selected].winded&&next.shop.visit==next.stage),
                 "bad settlement "+JsonUtility.ToJson(r));
@@ -162,6 +198,14 @@ namespace CyberVeil.Colossus
             yield return Press();
             Check(CampaignRead().result.acknowledged,"acknowledge");
             yield return Delay(1);
+            if(next.keeperPending){
+                Check(home.Panel=="Keeper","missing keeper");
+                Capture("Keeper");
+                yield return Press(decline?Other:Accept);
+                var resolved=CampaignRead().campaign;
+                Check(!resolved.keeperPending && resolved.garden==(decline?0:2) &&
+                    resolved.corruption==c.corruption+(decline?0:1),"keeper resolution");
+            }
             Capture("Order"+next.Living);
             yield return null;
         }
@@ -171,6 +215,13 @@ namespace CyberVeil.Colossus
             Driving=true;
             pad=InputSystem.AddDevice<Gamepad>();
             if(!Application.isEditor){QualitySettings.vSyncCount=0;Application.targetFrameRate=100;}
+            Treatment=FallAt=0;
+            Detours=Idle=false;
+            if(mode.StartsWith("M7")){
+                yield return CampaignWalk(mode);
+                Debug.Log("CV M7 PASS "+mode);
+                yield break;
+            }
             yield return AtCourt();
             string original=CampaignRead().campaign.id;
             if(mode=="OrderSeries"){
@@ -195,7 +246,7 @@ namespace CyberVeil.Colossus
             }else if(mode=="OrderReview"){
                 var last=CampaignRead();
                 Check(home.Panel=="Result" && !last.result.acknowledged && last.result.banked==9 &&
-                    last.campaign.Complete && last.campaign.cash==10,"pending receipt");
+                    last.campaign.stage==2 && last.campaign.cash==10,"pending receipt");
                 yield return Press();
                 yield return Press(ButtonId.Start);
                 yield return Press(Extra);
@@ -204,12 +255,12 @@ namespace CyberVeil.Colossus
                 yield return Press(Back);
                 yield return Facility(3,"Armory");
                 yield return Press(Other);
-                Check(CampaignRead().campaign.shop.reserved==0,"phantom next shop");
+                Check(CampaignRead().campaign.shop.reserved==-1,"second shop reserve");
                 yield return Press();
                 var order=CampaignRead().campaign;
                 Check(order.cash==7 && order.purchased==1 && order.Effective(0)==3,"rank after review");
                 yield return Press(Back);
-                yield return Facility(0,"Summary");
+                yield return Facility(0,"Portal");
             }else if(mode=="OrderExtinct"){
                 yield return Deploy(0,false,1);
                 Check(CampaignRead().campaign.selected==1,"successor");
@@ -293,8 +344,8 @@ namespace CyberVeil.Colossus
                         yield return Facility(3,"Armory");
                         Capture("SecondShop");
                         yield return Press(Back);
-                        yield return Facility(0,"Summary");
-                        Check(CampaignRead().run==null,"slice guard");
+                        yield return Facility(0,"Portal");
+                        Check(CampaignRead().run==null,"unexpected departure");
                     }
                 }
             }
