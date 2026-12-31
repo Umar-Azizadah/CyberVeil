@@ -88,7 +88,10 @@ namespace CyberVeil.Colossus
             if(data.IsCampaign)return data;
             if(data.revision!=0 || data.run!=null)Block("Unexpected campaign file. Saving disabled.");
             ImportAvailable=!Blocked&&File.Exists(previousPath);
-            return NewOrder(GuildTesting?5122:Guid.NewGuid().GetHashCode()&int.MaxValue);
+            if(!GuildTesting)return NewOrder(Guid.NewGuid().GetHashCode()&int.MaxValue);
+            // Flip the low seed bit to exercise the complementary pressure
+            // variant in all three optional fights on disposable QA profiles.
+            return NewOrder(Array.IndexOf(Environment.GetCommandLineArgs(),"-cvAlternatePressure")>=0?5123:5122);
         }
 
         public bool StartCampaign(ref ExpeditionData data,bool import)

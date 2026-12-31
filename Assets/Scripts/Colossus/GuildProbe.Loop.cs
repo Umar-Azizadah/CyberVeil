@@ -109,7 +109,31 @@ namespace CyberVeil.Colossus
                         report=Time.unscaledTime+6;
                     }
                     string moment=game.CampaignMoment;
-                    if(moment!="" && seen.Add(moment))Capture(moment+zone);
+                    if(moment!="" && seen.Add(moment)){
+                        if(moment=="Front")Check(seen.Contains("Skyline"),"front before skyline");
+                        if(moment=="Recall")Check(game.CorrectRecall,"wrong remembered wing");
+                        Capture(moment+zone);
+                    }
+                    if(stopAt=="M7RiskEast" && zone==1 && game.GuildPage=="Run" && seen.Add("Reference")){
+                        yield return Press(ButtonId.Select);
+                        Check(game.GuildPage=="Map","route input");
+                        yield return Delay(.3f);
+                        Capture("Overview");
+                        yield return Press(ButtonId.Select);
+                        yield return Press(ButtonId.Start);
+                        Check(game.GuildPage=="Pause","pause input");
+                        yield return Delay(.3f);
+                        Capture("Paused");
+                        yield return Press(ButtonId.Select);
+                        Capture("Controls");
+                        yield return Press(ButtonId.Select);
+                        yield return Press();
+                        Check(game.GuildPage=="Run","resume input");
+                    }
+                    if(stopAt=="M7RiskSpine" && zone==4 && game.RankNumber==2){
+                        Check(CampaignRead().run.restRank==1,"missing patrol checkpoint");
+                        yield break;
+                    }
                     if(stopAt=="M7Altar" && moment=="Altar"){
                         Check(CampaignRead().run.checkpoint==5,"altar not committed");
                         yield break;
@@ -166,6 +190,11 @@ namespace CyberVeil.Colossus
                 Check(CampaignRead().run.phase==ExpeditionPhase.Decision,"unsaved decision");
                 Capture("Decide"+zone+game.Depth);
                 if(stopAt=="OrderDecision"&&game.Depth==1 || stopAt=="OrderFinal"&&game.Depth==2)yield break;
+                if(stopAt=="M7RiskCrossing" && zone==3 && game.Depth==1){
+                    var checkpoint=CampaignRead().run;
+                    Check(checkpoint.cargo==5 && checkpoint.garden==Treatment,"crossing save");
+                    yield break;
+                }
                 if(risk&&game.Depth==1){
                     carry=game.Carry;
                     yield return Press(Other);
@@ -201,6 +230,7 @@ namespace CyberVeil.Colossus
             if(next.keeperPending){
                 Check(home.Panel=="Keeper","missing keeper");
                 Capture("Keeper");
+                if(stopAt=="M7RiskGift")yield break;
                 yield return Press(decline?Other:Accept);
                 var resolved=CampaignRead().campaign;
                 Check(!resolved.keeperPending && resolved.garden==(decline?0:2) &&

@@ -11,6 +11,7 @@ namespace CyberVeil.Colossus
         internal string Carry => $"{run.id} hp={hp:R} veil={gauge:R} growth={run.growth} xp={run.experience} relics={run.relics} awake={run.awakened} corruption={run.corruption} cargo={run.cargo} timers={Max(0,blinkCD):R},{Max(0,phantomCD):R},{Max(0,gravityCD):R},{Max(0,surge):R}";
         internal int Depth => run.depth;
         internal bool Confirming => confirmAbandon;
+        internal bool EndingReady => page==Page.End && elapsed>1.45f;
         internal int Hits => hitCount;
         internal void PrimeStress()
         {
@@ -37,9 +38,8 @@ namespace CyberVeil.Colossus
         }
         internal bool FrontierValid => !CampaignHeart || SpineCleared && !InWave && boss.life==1720 &&
             !foes.Exists(e=>e!=boss && e.room!=5 && e.hp>0) && (!awakeBoss || pos.z>=91);
-        internal bool FrontSeen => revealed;
-        internal bool AtKeeper => InGarden;
-        internal bool ShrineVisit => GuildLesson && !found[WingZone+1] && Abs(pos.x)>48;
+        internal bool CorrectRecall => guardianOwner==boss && run.corruption==4 &&
+            run.lastWing==3-profile.campaign.wing && glassAttack==(run.lastWing==1);
 
         Intent GuildPilot(float dt)
         {

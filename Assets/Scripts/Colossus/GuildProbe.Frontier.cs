@@ -13,8 +13,14 @@ namespace CyberVeil.Colossus
 
         IEnumerator WatchEnding()
         {
-            yield return Delay(1.4f);
+            // The coda advances on capped frame deltas. A slow first frame
+            // after a cold launch can consume a wall-clock delay before input opens.
+            Step("await ending input");
+            var game=FindAnyObjectByType<Pilgrimage>();
+            while(game && game.GuildPage=="End" && !game.EndingReady)yield return null;
+            Check(game && game.EndingReady,"lost coda");
             Capture("Coda"+CampaignRead().campaign.ending);
+            yield return null;
             yield return Press();
         }
 
@@ -95,10 +101,23 @@ namespace CyberVeil.Colossus
                 yield break;
             }
             int start=CampaignRead().campaign.stage;
+            if(mode=="M7RiskSpine"){
+                var pending=CampaignRead().campaign;
+                Check(home.Panel=="Keeper" && pending.keeperPending && pending.shop.voucher,"pending gift on reload");
+                yield return Press();
+                yield return Invest(4);
+            }
             while(CampaignRead().campaign.stage<5){
                 var c=CampaignRead().campaign;
                 int zone=c.stage==1 && east?2:c.NextZone;
                 yield return Deploy(zone,risk && zone>=1 && zone<=3);
+                if(zone==3 && (mode=="M7RiskCrossing" || mode=="M7RiskGift") ||
+                   zone==4 && mode=="M7RiskSpine"){
+                    var saved=CampaignRead();
+                    Check(mode=="M7RiskCrossing"?saved.run?.phase==ExpeditionPhase.Decision:
+                        mode=="M7RiskGift"?saved.campaign.keeperPending:saved.run?.restRank==1,"cold boundary");
+                    yield break;
+                }
                 int visit=c.stage+1;
                 if(risk)yield return Invest(visit);
                 if(visit==4)Check(CampaignRead().campaign.garden==(decline?0:Treatment),"keeper");

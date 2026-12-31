@@ -14,7 +14,7 @@ CASES = {
     "east": ["M7SafeEast", "M7Restart"],
     "west_risk": ["M7RiskWest", "M7Restart"],
     "east_risk": ["M7RiskEast", "M7Restart"],
-    "altar": ["M7Altar", "M7Coda", "M7Resume", "M7Restart"],
+    "altar": ["M7RiskCrossing", "M7RiskGift", "M7RiskSpine", "M7Altar", "M7Coda", "M7Resume", "M7Restart"],
     "vesper_loss": ["M7SafeEastFront", "M7Loss"],
     "decline": ["M7RiskWestDecline"],
     "opening": ["FieldNave"],
@@ -46,6 +46,8 @@ def run(name, exe, out):
                 "-logFile", str(log)]
         if step == "Travel":
             args[args.index("-cvGuildLoop"):args.index("-logFile")] = ["-cvGuildTravel"]
+        if name == "decline":
+            args.append("-cvAlternatePressure")
         if name == "lung":
             args.append("-cvThirty")
         try:
