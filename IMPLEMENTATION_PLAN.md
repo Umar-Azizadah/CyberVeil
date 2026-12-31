@@ -1,6 +1,6 @@
 # CyberVeil implementation plan
 
-**M7 is approved and in progress. Stop at the Windows review build. M8 awaits owner approval.**
+**M7 and the artistic UI redesign are ready for [Windows review](#m7-windows-review). M8 awaits owner approval.**
 
 [Campaign design](GAME_DESIGN.md) · [M0–M5 adaptation](#2-approved-campaign-slice) · [Save and combat changes](#3-technical-design) · [M6](#m6--prove-one-campaign-across-multiple-expeditions) · [M7](#m7--finish-the-finite-route-through-vesper) · [M8](#m8--balance-replayability-and-release-validation)
 
@@ -94,6 +94,15 @@ Run [check_campaign.py](Tools/Colossus/check_campaign.py) with the extracted `--
 - Checked camera, listener and input ownership, mouse portal selection, held input, failed load and retry, focus pause and suspend. Three consecutive extinction and restart cycles in one process returned to 103 court objects and 29 audio sources each. After warmup, allocated memory at two-knight returns ranged from 393.5 to 395.1 MB.
 - Recorded 383 impacts including charged hits, ripostes and both spells. Peak kick was 0.246 m. The separate Heart build passed East and West through Vesper, Pad and Soak in `Build/M6-HeartQA`. Vesper and later campaign stages are outside the M6 route.
 - QA uses virtual input and a combat pilot. The Editor supplied HUD captures and cursor checks. Hidden players supplied camera renders. Compilation passed with existing warnings. Concurrent runs cannot establish desktop frame rate. Human review remains open for pacing, physical controls, the first hire versus a linked purchase, and whether to extract or take the extra risk.
+
+### M7 Windows review
+
+Launch `Build/CyberVeil-M7-Review/CyberVeil/CyberVeil.exe`. The controls are in `PLAY.txt` beside it. Unity 6000.7.0f1 produced Mono x64 build `4480cd033a044de59d15abf3f6de2914`. The private archive `Build/CyberVeil-M7-Windows-x64.zip` passed extraction and hash comparison for all 141 files. ZIP SHA-256 is `bce07b313d5f9598e80ecceab96af4837337a4aa1a7eb5f0e25c337efb90eaf2`.
+
+- **Campaign.** `5694ec7` and `34e1a86` connect both wing orders, the keeper, crossing surge, Spine and Black Heart. Schema 9 backs up an M6 order before its first migrated write. A prior M7 test player took a copied M6 QA order through victory. Editor storage, campaign, shop, draft migration and frontier tests passed. The frontier test simulated proofs for 1,000 seeds per wing order with safe, risky and mixed policies.
+- **Windows.** With `4854397`, [check_campaign.py](Tools/Colossus/check_campaign.py) passed 21 scenarios in 39 launches from the unpacked build. See `Build/M7-QA/summary.json`. Safe and full-risk runs in both orders reached both endings. Safe runs kept 25 fragments. Full-risk runs earned 35, spent 13, used the voucher, recovered three memories and reached four corruption. An alternate encounter seed covered declining the gift. Two successive deaths at Vesper left one survivor and then none. A seven-launch test resumed at the crossing decision, gift, Spine checkpoint, altar, coda and victory record with a single ending credit.
+- **Presentation.** `db6d798` keeps the original health bar and uses [Argent](Assets/Scripts/Colossus/Argent.cs) for silver pen strokes, gems, icon engravings and soft contrast. The scaled IMGUI views use installed serif fonts with fallbacks. Inspect the route with Tab or View. Pause to inspect relics, then use Tab or View for controls and evolution effects. Live Editor checks included a narrow-height 944×418 view during iteration and 1920×1080 in the final pass. See `Build/M7-Visuals` for local captures, including the Armory, extraction comparison, keeper, Vesper, recruitment and memorial.
+- **Regression and limits.** The separate Heart player passed West, East, Pad and Soak after the redesign in `Build/M7-ArtHeartQA`. Editor transitions occasionally warned about a missing audio listener during the scene handoff. Arrival checks found one active listener and the Windows logs lacked that warning. Legacy build warnings remain. The pilots used disposable profiles and virtual input. The Editor supplied UI captures and hidden Windows players captured the live camera. Neither verifies physical controls, subjective pacing, clean-machine font availability or frame-perfect equivalence with the original encounter.
 
 ## Recommendation
 
@@ -207,7 +216,7 @@ Put the selected knight in the foreground. The reserve waits or trains, a winded
 
 ## 4. Milestones and evidence required
 
-M0–M6 below are historical acceptance criteria. M7 is the approved milestone. M8 remains proposed.
+M0–M7 below record the milestone acceptance criteria. See the verification record for measured results and remaining checks. M8 remains proposed.
 
 For implementation, record the revision, Editor and player version, content manifest, fixture or seed, observed result, logs and material regressions. Use disposable QA saves. Keep captures, binaries and private assets outside Git. Stop expansion and fix a failed gate before depending on it.
 
@@ -297,4 +306,4 @@ The approved rules include the campaign boundary, two starting knights plus one 
 
 Defer additional regions, classes, weapons, buildings, dispatch missions, passive income, permanent stat purchases, crafting, multiple currencies, a calendar and endless play. Keep the existing identity, scenes, lore, dual axes, settings and Vesper. Follow the revised campaign rules in AGENTS.md.
 
-**Approval boundary.** Finish M7 and stop for owner playtesting before M8.
+**Approval boundary.** Stopped at the M7 Windows review build for owner playtesting before M8.

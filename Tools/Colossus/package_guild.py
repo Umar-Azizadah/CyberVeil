@@ -115,7 +115,7 @@ def guide(files, assembly_hash):
     build = re.search(r"^build-guid=([0-9a-fA-F]{32})$", files[DATA + "boot.config"].read_text("utf-8"), re.M)
     if not version or not build:
         raise ValueError("Missing Unity 6000.7 version or Windows build ID.")
-    return f"""CYBERVEIL    /    HOLLOW NAVE    /    M6
+    return f"""CYBERVEIL    /    HOLLOW NAVE    /    M7
 Windows x64   |   Unity {version[0].decode()}   |   Mono   |   Private playtest
 Build ID  {build[1]}
 Gameplay assembly SHA-256  {assembly_hash}
@@ -129,7 +129,8 @@ Esc or B closes a panel. Open Order to quit or start a new campaign.
 Choose the gold portal to deploy. The founder leads the first lesson.
 Return with 5 fragments. Spend them on shared equipment or a third knight.
 Only one recruit can join. A returning knight starts at 75 HP until another
-knight completes an expedition. Losing a knight is permanent.
+knight completes an expedition. Everyone enters the Heart at 100 HP.
+Losing a knight is permanent.
 
 HOLLOW NAVE                          KEYBOARD / MOUSE      XBOX-STYLE PAD
 Choose wing / browse records         Left and Right        D-pad
@@ -140,6 +141,7 @@ Switch stock / owned relics          Up or Down            D-pad up / down
 Buy / equip / store                  Enter                 A
 Reserve offer / awaken owned relic   X                     X
 Reroll unsold offers                 R                     Y
+Open third socket after both wings   F                     LB
 New campaign from Order              Tab, then Enter       View, then A
 
 IN THE FIELD                         KEYBOARD / MOUSE      XBOX-STYLE PAD
@@ -152,7 +154,8 @@ Target lock                          F or middle mouse     Press right stick
 Recover a memory or use a shrine     E                     Y
 Phantom / Gravity when learned       Q / R                 LB / RB
 Veil Surge when full                 X                     B
-Map / pause                          Tab / Esc             View / Start
+Expedition route / pause             Tab / Esc             View / Start
+Show controls while paused           Tab                   View
 Cycle camera shake while paused      F2                    RB
 Bank the haul at the decision        Enter                 A
 Accept the optional fight            X                     X
@@ -166,12 +169,26 @@ purchases and corruption. Losing the last knight ends the campaign.
 Look for a relic that links to a knight's specialty. Awakening it darkens
 one circuit and increases pressure. Keep an eye on the first roll price.
 Blink through a charge or vent, then slash. Heavy hits break shields.
-This preview ends at the second shop. Try the other wing in a new campaign.
+
+THE ROAD TO THE HEART
+Before each seal, follow the gold path for a memory. Both wings are required.
+Once both powers are yours, the third socket costs 5 and one dark circuit.
+At the crossing, clear the guards. Follow the west passage behind you for
+the keeper before reaching shelter to the north. Give life for protection
+or bring a gift home. Accepting it uses that visit's circuit. Press on at
+shelter to risk the crossing for 3 more fragments and a free reroll.
+Blink through the pressure front on the Spine and break the patrol.
+Spend what remains at home. No more bounties await beyond the last gate.
+If you fall to Vesper, a surviving knight can retry. After victory, walk
+to the altar. E / Y or X / B chooses the fate of the city. Confirm the
+ending to return. Starting again clears the order's build and treasury.
 
 SAVES
 %USERPROFILE%\\AppData\\LocalLow\\DefaultCompany\\CyberVeil\\Heart\\Order\\expedition.json
 You can copy discoveries from a valid M5 save on first launch. The older
 file stays separate. This build does not continue M5 battles or builds.
+An M6 order continues from its last checkpoint. Its first migration
+keeps an expedition.json.pre-v9 backup beside the new save.
 Automatic checkpoints replay interrupted waves. Suspend from pause with
 S or Y when available, then resume at the portal. Confirming a forfeit
 kills the knight. Starting a new campaign retires the entire current order.
