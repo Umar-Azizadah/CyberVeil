@@ -6,7 +6,7 @@ namespace CyberVeil.Colossus
 {
     public sealed partial class Pilgrimage
     {
-        static readonly Color slate=new Color32(23,16,36,248),inset=new Color32(44,31,57,246);
+        static readonly Color slate=new Color32(22,28,37,248),inset=new Color32(39,49,65,246);
         int draftIndex;
         int[] shownOffers;
 
@@ -16,28 +16,28 @@ namespace CyberVeil.Colossus
             32=>"Press Choir",64=>"Borrowed Edge",128=>"Heartwire",_=>""
         };
         internal static Color SigilColor(int id)=>id switch{
-            1=>gold,2=>aqua,4=>purple,8=>seaglass,16=>blush,32=>new Color32(255,169,116,255),
+            1=>Argent.White,2=>aqua,4=>purple,8=>seaglass,16=>blush,32=>Argent.Blue,
             64=>new Color32(185,165,255,255),128=>new Color32(250,130,179,255),_=>paper
         };
         internal static string SigilBase(int id)=>id switch{
-            1=>"Your third slash marks a foe.",
-            2=>"Perfect Blinks leave a blade echo.",
-            4=>"Charged hits pull in small biters.",
-            8=>"Blink through marks to leave a trap.",
-            16=>"Break a mark to resist one stagger.",
-            32=>"Perfect Blinks arm a heavy pulse.",
-            64=>"Phantom primes a back strike.",
-            _=>"Gravity links two foes for one hit."
+            1=>"The third slash in a combo marks a foe.",
+            2=>"A perfect Blink leaves an echo that strikes.",
+            4=>"Charged hits pull small biters toward you.",
+            8=>"Blink through a mark to leave a cutting trail.",
+            16=>"Break a mark to block the next stagger.",
+            32=>"Perfect Blink adds a blast to your next heavy.",
+            64=>"Phantom boosts your second slash from behind.",
+            _=>"Gravity links two foes. Hit one to hurt both."
         };
         internal static string SigilGift(int id)=>id switch{
-            1=>"Broken marks jump to another foe.",
-            2=>"Your echo repeats a charged heavy.",
-            4=>"Heavy releases pull in healers.",
-            8=>"Combo finishers detonate the trap.",
-            16=>"Your spent guard interrupts nearby foes.",
-            32=>"The pulse runs along Glass Wake traps.",
-            64=>"Your return cut passes a fracture on.",
-            _=>"Linked kills cut through foes between."
+            1=>"A heavy hit moves the mark to another foe.",
+            2=>"Charge a heavy hit to make the echo copy it.",
+            4=>"Charged strikes pull in healers and stop repairs.",
+            8=>"Finish a combo to detonate the trail.",
+            16=>"Blocking a stagger also stuns nearby foes.",
+            32=>"The blast spreads along Glass Wake trails.",
+            64=>"The second slash can spread a mark.",
+            _=>"A linked kill hits foes between the pair."
         };
         string SigilLesson(int id)=>id switch{
             1=>Key("Right click to break the mark.","Use RT to break the mark."),
@@ -102,28 +102,6 @@ namespace CyberVeil.Colossus
                 else if(next)Gem(px,y,6,Fade(rose,.5f+.4f*Sin(Time.unscaledTime*5)));
             }
         }
-        void DrawCorruption(){
-            if(run==null)return;
-            // All player resources share the crest. A red pin means awakened.
-            var wash=GUI.matrix;
-            GUI.matrix*=Matrix4x4.Translate(new Vector3(0,641,0));
-            GUI.matrix*=Matrix4x4.Scale(new Vector3(1,.115f,1));
-            GUI.DrawTexture(new Rect(0,0,417,720),curtain);
-            GUI.matrix=wash;
-            Notches(54,701,run.corruption);
-            float x=138;
-            for(int id=1;id<=128;id*=2){
-                if((run.relics&id)==0)continue;
-                bool active=(run.awakened&id)!=0;
-                if(active)Stamp(halo,x,700,45,Fade(rose,.44f));
-                Sigil(x,700,id,.56f,SigilColor(id));
-                if(active)Gem(x,713,4,rose);
-                if(id==16&&run.suture||id==32&&choirLife>0||id==64&&edgeLife>0||id==128&&wireLife>0)
-                    Gem(x+10,692,5,seaglass);
-                x+=31;
-            }
-            if(SaveBlocked)Label("Progress won't save",30,567,210,18,rose);
-        }
         void DraftCard(int i,float x,float w){
             int id=DraftId(i);
             bool selected=i==draftIndex;
@@ -133,6 +111,7 @@ namespace CyberVeil.Colossus
             float cx=x+w*.5f;
             float focus=selected?SmoothStep(0,1,(Time.unscaledTime-focusAt)*7):0;
             float lift=10*focus-SmoothStep(22,0,(elapsed-i*.045f)*3.9f);
+            Argent.Tile(frame,tint,selected,hover);
             if(hover||selected){
                 Stamp(halo,cx,245,370,Fade(tint,.08f+focus*.08f));
                 Box(cx-w*.34f,377,w*.68f,1.5f,Fade(tint,selected?.84f:.35f));
@@ -250,170 +229,221 @@ namespace CyberVeil.Colossus
                 _=>"Blink as the attacker flashes gold. Strike immediately to riposte."
             };
         void DrawReconstruction(){
-            Box(0,0,width,720,Fade(ink,.86f*elapsed));
+            Box(0,0,width,720,Fade(ink,.79f*Clamp01(elapsed*3)));
             if(elapsed<.16f)return;
             string cause=GuildRun?deathCause:profile.lastDeath;
-            string counter=CounterTip(cause);
-            float f=SmoothStep(0,1,(elapsed-.16f)*2.5f);
-            Medal(width*.5f,211-17*f,0,146+18*f,Fade(gold,f),.9f);
-            var fallenKnight=CampaignRun?System.Array.Find(profile.campaign.knights,k=>k.id==run.knightId):null;
-            Center(CampaignRun?fallenKnight.Role+" has fallen":"A beat missed",322,43,Fade(paper,f),true);
-            Center(cause,387,22,Fade(blush,f));
-            Center(counter,426,21,Fade(dim,f));
-            string kept=profile.learned switch{
-                1=>"You keep Phantom.",2=>"You keep Gravity.",3=>"You keep Phantom and Gravity.",
-                _=>profile.memories!=0?"The cradle keeps your memories.":"A memory waits behind the cradle."
-            };
-            string price=run.relics!=0||run.growth!=0?"Relics and wave powers fade.":"Return to the Hollow Nave.";
+            float f=SmoothStep(0,1,(elapsed-.16f)*2.5f),mid=width*.5f;
+            Argent.Panel(new Rect(mid-391,83,782,552),Argent.Red);
+            Argent.Icon("death",new Rect(mid-35,117,70,70),Fade(Argent.Red,f));
+            var knightData=CampaignRun?System.Array.Find(profile.campaign.knights,k=>k.id==run.knightId):null;
+            Center(CampaignRun?knightData.Role+" has fallen":"A beat missed",233,39,Fade(paper,f),true);
+            Center(cause,290,23,Fade(Argent.Red,f),true);
+            Center(CounterTip(cause),334,19,Fade(paper,f));
+            Argent.Rule(mid-314,379,628,Argent.Red);
             if(CampaignRun){
                 string loss=(run.currents&~run.startLearned)!=0?"     /     Shrine power lost":"";
-                Center($"Service   {fallenKnight.service}     /     {run.cargo} fragments lost{loss}",480,21,Fade(gold,f));
+                Center($"Service   {knightData.service}     /     {run.cargo} fragments lost{loss}",420,20,Fade(paper,f));
                 string fate=profile.run!=null?"Confirm to record the loss and return." :
-                    profile.campaign.Extinct?"The last knight has fallen. The campaign ends." :
-                    profile.campaign.Living==1?"One knight remains. The order keeps its purchases and treasury." :
-                    "The knight is gone forever. The order keeps its purchases and treasury.";
-                Center(fate,515,19,Fade(dim,f));
-            }else if(GuildRun){
-                Center($"{run.cargo} lost     /     {profile.secured} secured     /     +{run.cleared} knight XP",480,21,Fade(gold,f));
-                Center("Memories and learned powers stay. The chamber can rebuild you for free.",515,19,Fade(dim,f));
-            }else Center(kept+"   "+price,493,19,Fade(gold,f));
-            if(elapsed>.6f&&Command(Key("Enter","A"),travel?"Return to the Hollow Nave":"Reconstruct",width/2-184,581,368,true,gold))Reconstruct();
-            SaveMessage(645);
+                    profile.campaign.Extinct?"No knights remain. The campaign has ended." :
+                    CampaignHeart?"A surviving knight can retry Vesper at full HP. Purchases and savings stay." :
+                    profile.campaign.Living==1?"One knight remains. Your purchases and treasury are safe." :
+                    "Survivors keep your purchases and treasury.";
+                Center(fate,467,20,Fade(profile.campaign.Extinct?Argent.Red:dim,f));
+            }else{
+                Center(GuildRun?$"{run.cargo} lost     /     {profile.secured} secured     /     +{run.cleared} knight XP":
+                    "Memories and learned abilities stay with you.",420,21,dim);
+                Center(GuildRun?"Return to your order.":"Relics and wave powers fade.",467,20,dim);
+            }
+            if(elapsed>.6f&&Command(Key("Enter","A"),travel?"Return to the Hollow Nave":"Reconstruct",mid-184,547,368,true,aqua))Reconstruct();
+            SaveMessage(596);
         }
-        void DrawRest(){
-            Box(0,0,width,720,new Color32(10,6,21,232));
-            float x=width*.5f-Min(501,width*.434f);
-            if(CampaignRun&&saveFailed&&!confirmAbandon){
-                Center("Checkpoint interrupted",240,38,paper,true);
-                SaveMessage(311);
-                if(Command(Key("Enter","A"),"Retry save",width/2-135,418,270,true,gold)&&CommitProfile())ResumeGame();
-                return;
+
+        // Use Unity's slider for keyboard/mouse capture and draw just its value
+        // and the faceted thumb. D-pad adjustments still go through Menus().
+        GUIStyle dialTrack,dialThumb;
+        float Setting(string name,string value,float x,float y,float w,float current,float low,float high)
+        {
+            dialTrack??=new GUIStyle { fixedHeight=24 };
+            dialThumb??=new GUIStyle { fixedWidth=18,fixedHeight=24 };
+            Label(name,x,y,w-75,19,paper);
+            Label(value,x+w-74,y,74,19,aqua,true,TextAnchor.MiddleRight);
+            var area=new Rect(x,y+11,w,24);
+            current=GUI.HorizontalSlider(area,current,low,high,dialTrack,dialThumb);
+            float t=InverseLerp(low,high,current);
+            Box(x+9,y+22,w-18,3,inset);
+            Box(x+9,y+22,(w-18)*t,3,aqua);
+            Argent.Jewel(x+9+(w-18)*t,y+23,18,area.Contains(Event.current.mousePosition)?paper:aqua);
+            return current;
+        }
+
+        void DrawControls(float x,float left,float r,float col)
+        {
+            Label("Controls",x,86,left,31,paper,true);
+            Argent.Rule(x,121,left,aqua);
+            void ActionKey(string key,string action,int row){
+                float y=156+row*36;
+                Label(key,x,y,left*.37f,18,aqua,true);
+                Label(action,x+left*.38f,y,left*.62f,18,paper);
             }
-            if(confirmAbandon){
-                if(CampaignRun){
-                    Center("Forfeit this knight?",241,38,paper,true);
-                    Center($"Lose this knight permanently and forfeit {run.cargo} unsecured fragments.",308,22,blush);
-                    Center(profile.campaign.Living==1?"This is your last knight. Forfeiting ends the campaign.":
-                        "The order keeps its gear and treasury. All pending progress is lost.",348,20,dim);
-                }else{
-                    Center("Abandon this expedition?",241,38,paper,true);
-                    Center(GuildRun?$"Lose {run.cargo} unsecured fragments, relics and wave powers. Keep memories and abilities.":
-                        "Relics and wave powers fade. Learned abilities and memories stay.",315,22,dim);
-                }
-                SaveMessage(524);
-                if(Button(Key("Esc    Keep playing","B    Keep playing"),width/2-311,425))confirmAbandon=false;
-                if(Button(CampaignRun?Key("Enter    Forfeit knight","A    Forfeit knight"):Key("Enter    Abandon","A    Abandon"),width/2+11,425))FinishPause(true);
-                return;
+            ActionKey(Key("WASD","Left stick"),"Move",0);
+            ActionKey(Key("Shift","LT"),"Sprint",1);
+            ActionKey(Key("Mouse","Right stick"),"Turn camera",2);
+            ActionKey(Key("F","Right stick click"),"Lock on",3);
+            ActionKey(Key("Left click","X"),"Hold to chain cuts",4);
+            ActionKey(Key("Right click","RT"),"Charge a heavy hit",5);
+            ActionKey(Key("Space","A"),"Blink to evade",6);
+            ActionKey(Key("X","B"),"Surge at full Veil",7);
+            ActionKey(Key("E","Y"),"Interact",8);
+            ActionKey(Key("Q","LB"),Learned(0)?"Phantom dash":"Find Phantom in Orchard",9);
+            ActionKey(Key("R","RB"),Learned(1)?"Gravity pull":"Find Gravity in Lung",10);
+            ActionKey(Key("Tab","View"),GuildRun?"Expedition route":"Map",11);
+            if(Command(Key("Tab","View"),"Back",x,613,left,true,aqua))showControls=false;
+
+            Label(CampaignRun?"Wave evolutions":"Wave powers",r,86,col,30,paper,true);
+            Argent.Rule(r,121,col,Argent.Violet);
+            int row=0;
+            for(int i=0;i<links.Length;i++){
+                int rank=Rank(i);
+                if(rank==0)continue;
+                int id=links[i];
+                float y=154+row++*85;
+                Argent.Icon(evolutions[i],new Rect(r,y-6,45,45),Argent.Blue);
+                Label($"{evolutions[i]}   /   Rank {rank}",r+62,y,col-62,20,paper,true);
+                Label(GrowthText(i,rank),r+62,y+24,col-62,18,dim);
+                Label(Linked(i)?SigilName(id)+"   /   "+GrowthLink(i):"Pairs with "+SigilName(id),
+                    r+62,y+47,col-62,17,Linked(i)?Argent.Green:Argent.Violet);
             }
-            float r=x+Min(width*.407f,454);
-            float col=width-r-x;
-            if(showControls){
-                var controls=pad?gamepadTips:keyboardTips;
-                Label("Controls",x,78,r-x-45,32,paper,true);
-                float left=r-x-56;
-                for(int i=0;i<controls.Length;i++){
-                    if(i==3){
-                        string phantom=Learned(0)?Key("Q","LB")+"     Phantom":"";
-                        string gravity=Learned(1)?Key("R","RB")+"     Gravity":"";
-                        Label(!Learned(0)&&!Learned(1)?"Learn powers at the two shrines.":(phantom+"       "+gravity).Trim(),
-                            x,165+i*57,left,19,aqua);
-                    }else Label(controls[i],x,165+i*57,left,19,paper);
-                }
-                Box(r-35,76,1,565,Fade(dim,.23f));
-                Label(CampaignRun?"Evolutions":"Wave powers",r,78,col,29,paper,true);
-                if(GrowthLevel==0){
-                    Label(CampaignRun?"Buy evolutions at the Armory.":"Defeat waves to earn upgrades.",r,158,col,21,gold);
-                    Label(CampaignRun?"Each rank stays with your order.":"They last for this expedition.",r,195,col,19,dim);
-                    Label("Perfect Blink",r,282,col,23,aqua,true);
-                    Label("Dodge just before impact.",r,320,col,19,paper);
-                    Label("Slash as you reappear to strike back.",r,349,col,19,paper);
-                    Label("Veil Surge",r,425,col,23,purple,true);
-                    Label("Hits fill the gauge above your life.",r,463,col,19,paper);
-                    Label("Spend it to heal and strengthen both axes.",r,492,col,19,paper);
-                }else{
-                    int row=0;
-                    for(int i=0;i<links.Length;i++){
-                        int rank=Rank(i);
-                        if(rank==0)continue;
-                        int id=links[i];
-                        float y=147+row++*87;
-                        Sigil(r+18,y+12,id,.86f,SigilColor(id));
-                        Label(evolutions[i]+"   /   "+rank,r+56,y,col-56,19,SigilColor(id),true);
-                        Label(GrowthText(i,rank),r+56,y+23,col-56,18,paper);
-                        if(Linked(i))Label(SigilName(id)+"   /   "+GrowthLink(i),r+56,y+45,col-56,17,seaglass);
-                    }
-                }
-                if(Command(Key("Tab","View"),"Back",x,600,244,false,gold))showControls=false;
-                return;
+            if(row==0){
+                Label(CampaignRun?"Buy permanent ranks at the Armory.":"Win waves to unlock new powers.",r,163,col,20,dim);
+                row++;
             }
-            Label("Paused",x,75,350,38,paper,true);
-            Label(Task(),x,128,r-x-58,18,gold);
-            if(Command(Key("Esc","A"),"Resume",x,192,295,true,gold))ResumeGame();
-            if(CanSuspend){
-                if(Button(Key("S","Y")+(travel?"    Suspend to the Nave":"    Suspend to title"),x,250,295))FinishPause(false);
-            }else Label(SaveBlocked?"Saving unavailable":"Suspend after combat",x,250,290,19,dim);
-            if(Command(Key("Tab","View"),GrowthLevel>0?CampaignRun?"Controls & evolutions":"Controls & wave powers":"Controls & combat tips",x,308,295,false,gold))showControls=true;
-            if(!AtAltar&&Button(Key("T","X")+(CampaignRun?"    Forfeit knight":"    Abandon expedition"),x,366,295))confirmAbandon=true;
-            if(Button("Quit",x,424,295)){RememberSettings();Quit();}
-            Label("Quitting restores the last save.",x,470,296,17,dim);
-            Label(Key("Volume","Volume    ·    D-pad left / right"),x,516,296,18,gold);
-            volume=GUI.HorizontalSlider(new Rect(x,536,295,22),volume,0,1);
-            Label(Key("Look sensitivity","Sensitivity    ·    D-pad up / down"),x,585,296,18,gold);
-            sensitivity=GUI.HorizontalSlider(new Rect(x,605,295,22),sensitivity,.35f,5);
-            if(GuildRun){
-                string level=impactScale>.5f?"Full":impactScale>0?"Reduced":"Off";
-                if(Button(Key("F2","RB")+"    Camera shake    /    "+level,x,661,295))CycleShake();
+            if(row<=4){
+                float y=Max(343,158+row*85);
+                Argent.Rule(r,y-35,col,Argent.Blue);
+                Label("Fighting tips",r,y,col,23,paper,true);
+                Label("Blink just before impact. Slash to counterattack.",r,y+36,col,18,dim);
+                Label("Release a heavy hit on the gold flash to break shields.",r,y+65,col,18,dim);
+                Label("Use a heavy hit on a marked foe for 45% extra damage.",r,y+94,col,18,dim);
+                Label("Surge restores 12 HP and boosts damage for 7 seconds.",r,y+123,col,18,dim);
             }
-            Box(r-41,76,1,560,Fade(dim,.23f));
-            Label("Relics",r,78,184,29,paper,true);
-            if(run.vow>0)Label(VowName(run.vow),r+191,79,col-191,18,blush,false,TextAnchor.MiddleRight);
+        }
+
+        void DrawLoadout(float r,float col)
+        {
+            Label("Equipped relics",r,86,col-105,29,paper,true);
+            if(run.vow>0)Label(VowName(run.vow),r+col-180,86,180,18,blush,false,TextAnchor.MiddleRight);
+            Argent.Rule(r,121,col,Argent.Violet);
             int slot=0;
             for(int id=1;id<=128;id*=2){
                 if((run.relics&id)==0)continue;
                 bool awake=(run.awakened&id)!=0;
-                float y=146+slot++*92;
-                Medal(r+30,y+18,id,66,SigilColor(id),.56f);
-                Label(SigilName(id),r+83,y,col-83,20,SigilColor(id),true);
-                Label(SigilBase(id),r+83,y+24,col-83,18,paper);
-                if(awake)Label(SigilGift(id),r+83,y+45,col-83,18,blush);
+                float y=161+slot++*105;
+                Argent.Setting(r+32,y+20,67,true);
+                Sigil(r+32,y+20,id,1.04f,awake?Argent.Violet:paper);
+                if(awake)Argent.Jewel(r+32,y+53,12,Argent.Pink);
+                Label(SigilName(id),r+81,y,col-81,21,paper,true);
+                Label(SigilBase(id),r+81,y+27,col-81,18,paper);
+                Label(awake?SigilGift(id):SigilLesson(id),r+81,y+51,col-81,18,awake?Argent.Pink:dim);
             }
-            if(slot==0&&CampaignRun){
-                Label("No relics equipped",r,146,col,20,gold);
-                Label("Buy and equip relics at the Hollow Nave.",r,180,col,18,paper);
-                Label("Order",r,284,col,24,paper,true);
-                Label(profile.campaign.Living==1?"Last knight. Death ends the campaign.":
-                    "The next knight inherits your purchases.",r,325,col,19,dim);
-                Label(CampaignHeart?"The Heart holds the final choice.":"Return alive to secure fragments and new powers.",r,358,col,19,dim);
-            }else if(slot==0){
-                Label("Win your first fight to earn a relic.",r,146,col,20,gold);
-                Label("Take it freely or risk corruption for extra power.",r,180,col,18,paper);
-                Label("Memories",r,284,col,24,paper,true);
-                Label(GuildRun?"Recover the gold memory on your way in.":"Follow the side paths to unlock more relics.",r,325,col,19,dim);
-                Label("The cradle keeps your discoveries after death.",r,358,col,19,dim);
+            if(slot==0){
+                Argent.Icon("armory",new Rect(r,155,55,55),aqua);
+                Label("No relics equipped",r+71,172,col-71,21,paper,true);
+                Label(CampaignRun?"Equip relics at the Armory between trips.":"Win fights to unlock relics.",r+71,202,col-71,18,dim);
             }
-            Box(r,505,col,1,Fade(dim,.25f));
-            Label("Corruption",r,544,153,20,gold,true);
-            Notches(r+174,544,run.corruption);
-            string risk=run.corruption switch{
-                0=>"The city still has all its light.",
-                1=>"Waves grow. Red couriers enrage foes.",
-                2=>"Gold threads heal foes. Surge marks them.",
-                3=>"Ripostes echo. Guardians send aftershocks.",
-                _=>GuildRun&&!CampaignHeart?"Surge repeats a broken mark. All lamps are dark.":"Surge repeats a broken mark. Vesper recalls a wing."
-            };
-            Label(risk,r,582,col,19,run.corruption==0?dim:blush);
-            if((run.outworks&4)!=0)Label("Perfect Blinks fracture nearby foes.",r,618,col,19,aqua);
-            if(GrowthLevel>0){
-                float xx=r;
-                for(int i=0;i<links.Length;i++){
-                    if(Rank(i)==0)continue;
-                    Sigil(xx+11,661,links[i],.65f,SigilColor(links[i]));
-                    Label(Rank(i).ToString(),xx+29,661,20,17,Linked(i)?seaglass:paper);
-                    xx+=52;
+            if(CampaignRun)Label($"{slot} / {profile.campaign.slots}",r+col-98,86,98,23,aqua,true,TextAnchor.MiddleRight);
+            if(slot<=2){
+                float y=slot==2?393:303;
+                Label("Perfect Blink",r,y,col,21,aqua,true);
+                Label("Dodge just before impact. Slash as you reappear.",r,y+31,col,19,dim);
+                if(slot<2){
+                    Label("Veil Surge",r,y+83,col,21,Argent.Violet,true);
+                    Label("At full Veil, heal 12 HP and boost damage for 7 seconds.",r,y+114,col,19,dim);
                 }
-                Label(run.hiveKills+" slain",xx+4,661,106,18,gold);
             }
-            SaveMessage(699);
+            Argent.Rule(r,466,col,Argent.Violet);
+            Label($"Corruption   {run.corruption} / 4",r,502,col,21,paper,true);
+            for(int i=0;i<4;i++)
+                Argent.Jewel(r+col-107+i*30,502,22,i<run.corruption?Argent.Pink:paper);
+            string risk=run.corruption switch{
+                0=>"Standard waves. Awakening a relic adds corruption.",
+                1=>"Larger waves. Couriers can rally other enemies.",
+                2=>"Surge marks enemies. Healers can repair allies.",
+                3=>"Counters echo. Guardians can trigger aftershocks.",
+                _=>GuildRun&&!CampaignHeart?"Surge repeats one mark break. All circuits are dark.":
+                    "Surge repeats one mark break. Vesper recalls a wing."
+            };
+            Label(risk,r,539,col,18,run.corruption==0?dim:Argent.Pink);
+            if(CampaignRun){
+                var c=profile.campaign;
+                bool last=c.Living==1;
+                string state=AtAltar?"Vesper has fallen. Return to the altar.":
+                    last?"Last knight. Death ends this campaign.":
+                    CampaignHeart?"A survivor can retry Vesper at full HP." :
+                    $"{c.Living} alive. Survivors inherit all purchases.";
+                Argent.Icon(AtAltar?"check":last?"death":"knight",new Rect(r,588,37,37),last&&!AtAltar?Argent.Red:aqua);
+                Label(state,r+49,607,col-50,18,last&&!AtAltar?Argent.Red:paper,true);
+            }else if((run.outworks&4)!=0)Label("Perfect Blinks fracture nearby foes.",r,606,col,18,aqua);
+        }
+
+        void DrawRest(){
+            Box(0,0,width,720,Fade(ink,.78f));
+            float mid=width*.5f;
+            if(CampaignRun&&saveFailed&&!confirmAbandon){
+                Argent.Panel(new Rect(mid-333,180,666,360),Argent.Red);
+                Argent.Icon("lock",new Rect(mid-24,219,48,48),Argent.Red);
+                Center("Checkpoint interrupted",310,32,paper,true);
+                SaveMessage(361);
+                if(Command(Key("Enter","A"),"Retry save",mid-135,451,270,true,aqua)&&CommitProfile())ResumeGame();
+                return;
+            }
+            if(confirmAbandon){
+                Argent.Panel(new Rect(mid-371,143,742,434),Argent.Red);
+                Argent.Icon("death",new Rect(mid-32,185,64,64),Argent.Red);
+                if(CampaignRun){
+                    bool last=profile.campaign.Living==1;
+                    Center(last?"End your campaign?":"Forfeit this knight?",291,35,paper,true);
+                    Center(last?"Your last knight will die. This order will fall.":"This knight will die and lose all service.",352,22,Argent.Red,true);
+                    Center(last?"You will need to start over with a new order.":
+                        CampaignHeart?"A survivor can retry Vesper at full HP with your gear and treasury.":
+                        run.cargo>0?$"Lose {run.cargo} fragments and this stage. Keep purchases and savings.":
+                        "Lose this stage's progress. Keep purchases and savings.",396,20,dim);
+                }else{
+                    Center("Abandon this expedition?",292,34,paper,true);
+                    Center(GuildRun?$"Lose {run.cargo} unsecured fragments, relics and wave powers.":
+                        "Relics and wave powers fade. Learned abilities and memories stay.",356,21,dim);
+                }
+                if(Command(Key("Esc","B"),"Keep playing",mid-319,478,307,true,aqua))confirmAbandon=false;
+                if(Command(Key("Enter","A"),CampaignRun?"Forfeit knight":"Abandon",mid+12,478,307,false,Argent.Red))FinishPause(true);
+                SaveMessage(535);
+                return;
+            }
+            float span=Min(1060,width-40),x=(width-span)*.5f+50;
+            float left=(span-100)*.385f,r=x+left+66,col=width-r-x;
+            Argent.Panel(new Rect(x-50,26,span,648),Argent.Blue);
+            if(showControls){ DrawControls(x,left,r,col);return; }
+            Label("Paused",x,86,left,33,paper,true);
+            Label(Task(),x,131,left,19,Argent.Blue);
+            if(Command(Key("Esc","A"),"Resume",x,193,left,true,aqua))ResumeGame();
+            if(Command(Key("Tab","View"),"Controls & evolutions",x,255,left,false,Argent.Blue))showControls=true;
+            if(CanSuspend){
+                if(Command(Key("S","Y"),travel?"Save & leave for Nave":"Save & return to title",x,317,left,false,Argent.Blue))FinishPause(false);
+            }else{
+                Argent.Icon("lock",new Rect(x+15,303,26,26),dim);
+                Label(SaveBlocked?"Saving unavailable":"Leave after combat",x+52,317,left-65,19,dim);
+            }
+            Argent.Rule(x,365,left,Argent.Blue);
+            volume=Setting(Key("Volume","Volume   /   D-pad left or right"),$"{RoundToInt(volume*100)}%",x,395,left,volume,0,1);
+            sensitivity=Setting(Key("Look sensitivity","Look   /   D-pad up or down"),$"{sensitivity:F1}",x,454,left,sensitivity,.35f,5);
+            if(GuildRun){
+                string level=impactScale>.5f?"Full":impactScale>0?"Reduced":"Off";
+                if(Command(Key("F2","RB"),"Camera shake    "+level,x,529,left,false,aqua))CycleShake();
+            }
+            float quit=AtAltar?left:left*.39f;
+            if(Command("","Quit",x,593,quit,false,dim)){RememberSettings();Quit();}
+            if(!AtAltar&&Command(Key("T","X"),CampaignRun?"Forfeit knight":"Abandon",x+quit+12,593,left-quit-12,false,Argent.Red))confirmAbandon=true;
+            Label("Quit reloads the last checkpoint.",x,640,left,17,dim);
+            DrawLoadout(r,col);
+            SaveMessage(697);
         }
     }
 }

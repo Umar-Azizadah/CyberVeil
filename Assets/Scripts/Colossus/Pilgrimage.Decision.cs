@@ -61,22 +61,10 @@ namespace CyberVeil.Colossus
         {
             Label($"Life   {CeilToInt(hp)} / {MaxHealth}       Veil   {RoundToInt(gauge)}%       Corruption   {run.corruption} / 4",
                 left,y,w,21,paper);
-            if (CampaignRun)
-            {
-                var knightData = profile.campaign.knights[profile.campaign.selected];
-                string warning = profile.campaign.Living == 1 ? "       Last knight" : "";
-                Label($"{knightData.Role}       Service   {knightData.service}       Wave kills   {run.hiveKills}{warning}",
-                    left,y+33,w,18,warning.Length>0 ? blush : dim);
-                if (run.relics == 0)
-                    Label("No relics equipped",left,y+93,w,19,dim);
-            }
-            else
-            {
-                string progress = run.depth==2 && (EliteHunt || volley==GuildRanks || WaveWon(GuildZone)) ?
+            string progress = run.depth==2 && (EliteHunt || volley==GuildRanks || WaveWon(GuildZone)) ?
                     "Final build" : $"XP   {Min(run.experience,NextLevel)} / {NextLevel}";
-                Label($"Evolution   {GrowthLevel}       {progress}       Wave kills   {run.hiveKills}",left,y+33,w,18,dim);
-            }
-            float slotWidth = w / (CampaignRun ? profile.campaign.slots : 2);
+            Label($"Evolution   {GrowthLevel}       {progress}       Wave kills   {run.hiveKills}",left,y+33,w,18,dim);
+            float slotWidth = w / 2;
             int n = 0;
             for (int id=1; id<=128; id*=2)
             {
@@ -112,12 +100,14 @@ namespace CyberVeil.Colossus
                 return $"Glass Crown + {count} escorts. " + (variant==0 ? "Leaper flank." : "Ranged cover.");
             if (zone==3)
                 return $"Two guards + {count}. " + (variant==0 ? "Twin leapers." : "Twin bats.");
-            return $"{count} attackers. " + (variant==0 ? "Twin shields and furnace vents." : "Early vent and mobile biters.");
+            return $"{count} attackers. " + (variant==0 ? "Two shields and vents." : "Early vent. Fast biters.");
         }
 
         string CampaignForecast()
         {
-            if (CampaignHeart) return "Vesper guards the last beat. No extraction beyond the threshold.";
+            if (CampaignHeart) return profile.campaign.Living==1 ?
+                "No extraction. If Vesper wins, the campaign ends." :
+                "No extraction. A surviving knight can retry Vesper at full HP.";
             if (CampaignSpine) return $"Blink through the pressure front. Patrol and three waves of {GuildPackSize(1)}.";
             if (BonusFight) return BonusForecast(GuildZone,run.variant,run.corruption);
             bool second = profile.campaign.stage==2;
@@ -130,41 +120,102 @@ namespace CyberVeil.Colossus
             return $"{formation} Waves of {GuildPackSize(1)} and {GuildPackSize(2)}.";
         }
 
-        void DrawCampaignOffer(float l)
+        // Keep loss, payout and health visible together when choosing whether
+        // to risk a proof. The optional payout includes the unbanked reward.
+        string Prize => GuildZone switch {
+            0 => "Unlock the Armory and choose your first wing.",
+            1 => "Keep Phantom for every knight.",
+            2 => "Keep Gravity for every knight.",
+            3 when run.garden==1 => "Guard the first Heart pulse.",
+            3 when run.garden==2 => "Decide the keeper's gift at home.",
+            3 => "Open the way to the Spine.",
+            _ => "Visit the Armory once more before Vesper."
+        };
+
+        void FieldStat(string icon,string value,float x,float y,float w,Color tint)
         {
-            string current = GuildZone==1 ? "Phantom" : "Gravity";
-            if (CanPress)
-            {
-                int extra = GuildZone==1 ? 4 : 3;
-                Label(CampaignCrossing ? "Crossing proof at risk" : $"{current} and wing proof at risk",l,435,385,22,WingColor,true);
-                Label(CampaignCrossing ? "+3 fragments and a free reroll" : $"+{extra} fragments for victory",l+385,435,325,20,gold,false,TextAnchor.MiddleRight);
-                Label(BonusForecast(GuildZone,run.variant,run.corruption),l,474,710,21,paper);
-                Label(profile.campaign.Living==1 ? "Death ends the campaign. Returning closes this fight." :
-                    "Death costs this knight and the haul. Returning closes this fight.",l,511,710,19,blush);
-                if (Command("X","Press on",l+379,590,331,false,WingColor)) { Decide(true); return; }
+            Argent.Icon(icon,new Rect(x,y-14,28,28),tint);
+            Label(value,x+35,y,w-37,19,paper,true);
+        }
+
+        void FieldCondition(float x,float y,float w)
+        {
+            var c=profile.campaign;
+            FieldStat("knight",c.knights[c.selected].Role,x,y,w*.23f,paper);
+            FieldStat("heart",$"{CeilToInt(hp)} / {MaxHealth} HP",x+w*.23f,y,w*.25f,Argent.Red);
+            FieldStat("bolt",$"Veil {RoundToInt(gauge)}%",x+w*.48f,y,w*.23f,Argent.Blue);
+            FieldStat("shard",$"Corruption {run.corruption} / 4",x+w*.71f,y,w*.29f,Argent.Pink);
+        }
+
+        void DrawCampaignOffer()
+        {
+            var c=profile.campaign;
+            string place=GuildZone==0?"Nave assault":WingName;
+            float mid=width*.5f;
+            if(run.phase!=ExpeditionPhase.Decision){
+                Argent.Panel(new Rect(mid-323,208,646,304),Argent.Red);
+                Center("Save interrupted",274,33,paper,true);
+                Center(saveNotice,344,21,Argent.Red);
+                if(Command(Key("Enter","A"),"Retry save",mid-135,432,270,true,aqua))CreditObjective();
+                return;
             }
-            else
-            {
-                Center(CampaignSpine ? "The way to the Heart is open" : CampaignCrossing ? "Conduit surge broken" :
-                    GuildZone==0 ? "The Armory awaits" : current + " and wing proof recovered",452,25,gold,true);
-                Center(CampaignSpine ? "Return for your final visit to the Armory." :
-                    CampaignCrossing ? "The first reroll at your next shop is free." :
-                    GuildZone==0 ? "Bank the haul to open your first shop." :
-                    "Bring the power home to the whole order.",501,21,paper);
+            if(!CanPress){
+                Argent.Panel(new Rect(mid-353,119,706,482),Argent.Blue);
+                Argent.Icon("shard",new Rect(mid-27,148,54,54),Argent.Blue);
+                Center(place+" cleared",232,34,paper,true);
+                Center($"+{run.cargo} fragments",301,43,Argent.Blue,true);
+                Center($"Treasury after return    {c.cash+run.cargo}",346,20,dim);
+                Argent.Rule(mid-252,382,504,Argent.Blue);
+                Center(Prize,420,22,paper);
+                string next=CampaignCrossing?"First reroll free at your next Armory visit.":
+                    GuildZone is 1 or 2 ? c.stage==2?"You can now buy a third relic slot.":"The other wing opens next." :
+                    CampaignSpine?"Each knight enters the Black Heart at full HP." :
+                    c.Living>1?"A different knight can deploy at full HP.":"Use five fragments to hire a reserve.";
+                if(next.Length>0) Center(next,454,19,Argent.Violet);
+                if(Command(Key("Enter","A"),"Return to the Hollow Nave",mid-180,526,360,true,aqua))Decide(false);
+            }else{
+                float span=Min(960,width-42),l=mid-span*.5f+36,w=span-72;
+                Argent.Panel(new Rect(l-36,65,span,590),Argent.Blue);
+                Center(place+" cleared",119,23,Argent.Blue,true);
+                Center("Return or press on?",170,40,paper,true);
+                FieldCondition(l+15,236,w-30);
+                float side=(w-20)/2,other=mid+10;
+                int extra=GuildZone==1?4:3;
+                Argent.Tile(new Rect(l,279,side,259),Argent.Blue,false);
+                Argent.Tile(new Rect(other,279,side,259),Argent.Pink,false);
+                void Option(float x,bool safe)
+                {
+                    var tint=safe?Argent.Blue:Argent.Pink;
+                    x+=22;
+                    float wide=side-44;
+                    Argent.Icon(safe?"shield":"axe",new Rect(x,304,31,31),tint);
+                    Label(safe?"Secure now":$"Win one fight    +{extra} bonus",x+43,319,wide-43,21,tint,true);
+                    Label(safe?$"{run.cargo} fragments":$"{run.cargo+extra} fragments total",x,366,wide,31,paper,true);
+                    Label(safe?Prize:BonusForecast(GuildZone,run.variant,run.corruption),x,407,wide,19,paper);
+                    Label(safe?"Skip the bonus. Restock the Armory.":
+                        CampaignCrossing?"Also earn a free Armory reroll.":"Keep current HP and cooldowns.",x,439,wide,18,dim);
+                    if(Command(safe?Key("Enter","A"):"X",safe?"Return to the Nave":"Press on",x,490,wide,safe,tint))
+                        Decide(!safe);
+                }
+                Option(l,true);
+                Option(other,false);
+                string risk=CampaignCrossing?"crossing progress":(GuildZone==1?"Phantom":"Gravity");
+                Center(c.Living==1?"Last knight. Death ends the campaign.":
+                    $"Death costs this knight, {run.cargo} fragments and {risk}.",580,21,Argent.Red,true);
+                Center(CampaignCrossing?(run.garden==0?"Pressing on keeps your HP and cooldowns.":
+                    "Press on with your current HP and cooldowns. Death also loses the keeper's gift."):
+                    c.Living==1?"Returning saves the knight and makes this power permanent.":"Survivors keep all purchases and banked fragments.",614,18,dim);
             }
-            if (Command(Key("Enter","A"),$"Return with {run.cargo} fragments",CanPress?l:width/2-180,590,360,true,gold))
-                Decide(false);
-            if (saveNotice.Length>0) Center(saveNotice,642,18,rose);
-            else if (CanPress) Center("Pressing on keeps your wounds and cooldowns.",642,18,dim);
+            if(saveNotice.Length>0)Center(saveNotice,683,19,Argent.Red);
         }
 
         void DrawDecision()
         {
+            Box(0,0,width,720,Fade(ink,.76f));
+            if (CampaignRun) { DrawCampaignOffer(); return; }
             float l = width/2-355;
             bool cap = run.depth==2;
-            Box(0,0,width,720,Fade(ink,.85f));
-            Box(l-38,44,786,627,ink);
-            Box(l-38,44,786,2,gold);
+            Argent.Panel(new Rect(l-38,44,786,627),aqua);
             Center(CampaignSpine?"The Spinal Walk falls silent":CampaignCrossing?"Shelter at the crossing":
                 EliteHunt?"The Crown has fallen":GuildZone>0?"The wing falls silent":"The Nave falls silent",109,37,paper,true);
             Center("V E Y M A R     /     "+(cap?"0 2":"0 1")+"     /     R E S P O N S E    B R O K E N",68,16,gold);
@@ -174,12 +225,11 @@ namespace CyberVeil.Colossus
                 if(Command(Key("Enter","A"),"Retry save",width/2-135,438,270,true,gold))CreditObjective();
                 return;
             }
-            int bank = CampaignRun ? profile.campaign.cash : profile.secured;
+            int bank = profile.secured;
             Center($"{run.cargo} fragments at risk       /       {bank} secured at home",165,23,gold);
             Box(l,199,710,1,Fade(dim,.32f));
             BuildSummary(l,230,710);
             Box(l,407,710,1,Fade(dim,.32f));
-            if (CampaignRun) { DrawCampaignOffer(l); return; }
             if (!cap)
             {
                 Label(WingName,l,439,385,23,WingColor,true);
@@ -206,24 +256,53 @@ namespace CyberVeil.Colossus
 
         void DrawRoute()
         {
-            Box(0,0,width,720,Fade(ink,.96f));
-            float l = width/2-325;
+            Box(0,0,width,720,Fade(ink,.82f));
             if (CampaignRun)
             {
-                Center(GuildZone==0?"Nave assault":WingName,106,38,paper,true);
-                Center(Task(),180,23,gold);
-                Center(CampaignForecast(),223,20,paper);
-                if (CanPress)
-                {
-                    int extra = GuildZone==1 ? 4 : 3;
-                    Center((CampaignCrossing?"Optional   +3 and reroll":$"Optional   +{extra}")+"     /     "+
-                        BonusForecast(GuildZone,run.variant,run.corruption),266,19,WingColor);
+                var c=profile.campaign;
+                float span=Min(980,width-40),left=(width-span)*.5f+42,w=span-84,cell=w/6;
+                Argent.Panel(new Rect(left-42,38,span,644),Argent.Blue);
+                bool orchardFirst=c.wing!=2;
+                for(int i=0;i<6;i++){
+                    string name=i switch{
+                        0=>"Nave",1 or 2=>(i==1)==orchardFirst?"Orchard":"Lung",
+                        3=>"Crossing",4=>"Spine",_=>"Heart"
+                    };
+                    bool current=i==c.stage;
+                    float x=left+(i+.5f)*cell;
+                    var tint=current?Argent.Blue:i<c.stage?paper:dim;
+                    if(i<5)Argent.Rule(x+21,97,cell-42,i<c.stage?Argent.Blue:Fade(dim,.46f));
+                    if(current)Argent.Jewel(x,97,28,tint);
+                    else Argent.Icon(i<c.stage?"check":"lock",new Rect(x-12,85,24,24),tint);
+                    Label(name,x-cell*.49f,133,cell*.98f,18,tint,current,TextAnchor.MiddleCenter);
                 }
-                BuildSummary(l,338,650);
-                if (!CampaignHeart) Center($"{profile.campaign.cash} secured     /     {run.cargo} at risk",539,20,dim);
-                if(Command(Key("Tab","View"),"Close",width/2-128,612,256,true,gold))SetPage(Page.Run);
+                Center(GuildZone==0?"Nave assault":WingName,193,35,paper,true);
+                Center(Task(),240,23,Argent.Blue,true);
+                string forecast=CampaignHeart&&finished?"Vesper has fallen. Choose the city's fate." :
+                    CampaignCrossing&&WaveWon(3)&&!BonusFight?(run.garden==0?"Visit the keeper before reaching the northern shelter.":"Return safely to secure the keeper's gift."):
+                    CampaignForecast();
+                Center(forecast,279,20,paper);
+                if(CanPress){
+                    string reward=CampaignCrossing?"+3 fragments and a free reroll":GuildZone==1?"+4 fragments":"+3 fragments";
+                    Center($"Optional    {reward}    /    "+BonusForecast(GuildZone,run.variant,run.corruption),318,18,Argent.Pink);
+                }
+                Argent.Rule(left,359,w,Argent.Blue);
+                FieldCondition(left,406,w);
+                float col=w/2;
+                FieldStat("shield",$"{c.Living} knight"+(c.Living==1?" left":"s alive"),left,473,col,Argent.Blue);
+                Label(c.Living==1?"Death ends the campaign.":"Death permanently costs this knight.",left,515,col-22,19,c.Living==1?Argent.Red:dim);
+                if(CampaignHeart){
+                    FieldStat("heart","Final deployment",left+col,473,col,Argent.Pink);
+                    Label(gardenChoice!=0?Oath():"No fragment reward at the Heart.",left+col,515,col,19,dim);
+                }else{
+                    FieldStat("shard",$"{run.cargo} fragments at risk",left+col,473,col,Argent.Violet);
+                    Label($"Already secured in the Nave    {c.cash}",left+col,515,col,19,dim);
+                }
+                if(Command(Key("Tab","View"),"Back to the field",width/2-157,605,314,true,aqua))SetPage(Page.Run);
                 return;
             }
+            float l = width/2-325;
+            Argent.Panel(new Rect(l-48,53,746,624),aqua);
             Center("Expedition",106,38,paper,true);
             Label("Nave assault",l,196,260,26,run.depth==1?gold:dim,true);
             Box(l+220,196,90,1,WingColor);

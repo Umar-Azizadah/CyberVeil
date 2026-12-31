@@ -57,10 +57,12 @@ namespace CyberVeil.Colossus
             Box(0,0,width,720,Fade(ink,.96f));
             float l=width*.5f-Min(475,width*.438f),r=width*.5f+62;
             float col=width*.5f-l-58;
-            Label("Archive",l,81,395,42,paper,true);
+            Argent.Panel(new Rect(l-32,29,width-2*l+64,664),Argent.Blue);
+            Argent.Icon("eye",new Rect(l,63,39,39),aqua);
+            Label("Archive",l+53,81,343,38,paper,true);
             Label("Memories",l,149,col,24,gold,true);
             Label("Recover them to unlock new relics.",l,181,col,18,dim);
-            Box(width*.5f,132,1,387,Fade(dim,.2f));
+            Argent.Rule(l,115,width-2*l,Argent.Blue);
             for(int j=0;j<3;j++){
                 int id=j==0?64:j==1?128:32;
                 int flag=1<<j;
@@ -104,13 +106,20 @@ namespace CyberVeil.Colossus
         void DrawLastChoice(float x)
         {
             Shade();
-            Label("One beat left",x,159,463,45,paper,true);
-            Label("The city still needs a heart.",x,221,480,23,gold);
-            if(Command(Key("E","Y"),"Save Veymar",x,332,331,false,seaglass)&&elapsed>.35f)End(true);
-            Label("Give your last spark to wake him.",x,385,462,20,paper);
-            if(Command(Key("X","B"),"Carry the City",x,476,331,false,purple)&&elapsed>.35f)End(false);
-            Label("Let him rest. Bear the city in his place.",x,529,462,20,paper);
-            if(CampaignHeart)SaveMessage(649);
+            float w=Min(420,width*.413f);
+            Argent.Panel(new Rect(x-32,90,w+64,540),Argent.Violet);
+            Argent.Icon("heart",new Rect(x,140,52,52),Argent.Pink);
+            Label("One beat left",x+67,165,w-67,38,paper,true);
+            Label("The city still needs a heart.",x,223,w,22,paper);
+            Argent.Rule(x,265,w,Argent.Violet);
+            if(Command(Key("E","Y"),"Save Veymar",x,324,w,false,aqua)&&elapsed>.35f)End(true);
+            Label("Give your last spark to wake him.",x,385,w,20,paper);
+            if(Command(Key("X","B"),"Carry the City",x,460,w,false,Argent.Pink)&&elapsed>.35f)End(false);
+            Label("Let him rest. Bear the city in his place.",x,519,w,20,paper);
+            if(CampaignHeart){
+                Label("This choice concludes the campaign.",x,582,w,18,dim);
+                SaveMessage(660);
+            }
         }
         void DrawCoda()
         {
@@ -119,19 +128,25 @@ namespace CyberVeil.Colossus
             GUI.matrix=old*Matrix4x4.TRS(new Vector3(width*.5f,720),Quaternion.Euler(0,0,-90),Vector3.one);
             GUI.DrawTexture(new Rect(0,-width*.5f,474,width),curtain);
             GUI.matrix=old;
-            Center(spare?"The gift":"The bearer",461+12*(1-f),42,Fade(gold,f),true);
+            float mid=width*.5f;
+            Argent.Rule(mid-144,417,288,Fade(Argent.Violet,f));
+            Argent.Jewel(mid,417,26,Fade(spare?Argent.Blue:Argent.Pink,f));
+            Center(spare?"The gift":"The bearer",466+12*(1-f),42,Fade(paper,f),true);
             string closing=spare?"Your axes fall silent. Beneath the city, a great heart beats again.":
                 "Veymar sleeps. You feel every window light beneath your skin.";
             Center(closing,521,22,Fade(paper,f));
+            // Expeditions reset life and local shrine flags. The coda reads
+            // discoveries from the order's archive without granting extra HP.
+            bool remembersAll=CampaignHeart?profile.memories==7:Names==3;
             string echo=gardenChoice switch{
                 1=>"A red hand waves from the Garden.",
                 2=>"In the Garden, a pair of hands keeps searching.",
                 3=>"Above the Garden, one lamp shines again.",
                 _=>run.corruption==4?"In the last dark house, someone strikes a match.":
-                    Names==3?"A forest. A shield. A hand on iron. The city remembers.":"Somewhere above, a child takes a breath."
+                    remembersAll?"A forest. A shield. A hand on iron. The city remembers.":"Somewhere above, a child takes a breath."
             };
             Center(echo,556,20,Fade(dim,SmoothStep(0,1,elapsed-.35f)));
-            if(elapsed>=1&&Command(Key("Enter","A"),travel?"Return to the Nave":"Return to title",width*.5f-133,641,266,false,gold))Restart();
+            if(elapsed>=1&&Command(Key("Enter","A"),travel?"Return to the Nave":"Return to title",mid-155,638,310,true,aqua))Restart();
             SaveMessage(694);
         }
     }

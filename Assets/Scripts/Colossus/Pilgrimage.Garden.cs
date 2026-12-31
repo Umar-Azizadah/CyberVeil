@@ -116,18 +116,29 @@ namespace CyberVeil.Colossus
         }
         void DrawTreatment(){
             Shade();
-            float x=width*.083f;
-            Label("The last mender",x,158,520,38,paper,true);
-            Label("It was trying to close the wound.",x,209,520,21,dim);
-            if(Command(Key("E","Y"),"Give "+CeilToInt(Min(20,hp-1))+" life",x,304,340,false,seaglass))Decide(1);
-            Label(CampaignCrossing?"Bank a shield against the first heart pulse on return.":
-                "A shield against the first heart pulse.",x,355,560,20,paper);
-            if(run.corruption>=4)Label("Corruption full",x,437,340,23,blush,true);
-            else if(Command(Key("X","B"),CampaignCrossing?"Carry the gift home":"Absorb   +1 corruption",x,437,340,false,purple))Decide(2);
-            Label(run.corruption>=4?"The wound is beyond your reach.":
-                CampaignCrossing?"At home, accept +1 corruption for faster Veil or decline.":
-                "Full Veil. Faster gain. Faster enemies.",x,488,560,20,paper);
-            if(Command(Key("Esc","A"),"Walk away",x,595,340,false,dim))Decide(0);
+            float x=width*.063f, w=Min(452,width*.445f);
+            Argent.Panel(new Rect(x-32,56,w+64,610),Argent.Violet);
+            Argent.Icon("heart",new Rect(x,95,49,49),Argent.Pink);
+            Label("The last mender",x+66,119,w-66,33,paper,true);
+            Label("It was trying to close the wound.",x,176,w,21,dim);
+            Argent.Rule(x,213,w,Argent.Violet);
+
+            int cost=CeilToInt(Clamp(hp-1,0,20));
+            Label($"Your life    {CeilToInt(hp)} HP now    /    {CeilToInt(Max(1,hp-20))} HP left",x,255,w,19,Argent.Blue,true);
+            if(Command(Key("E","Y"),"Give "+cost+" HP",x,305,w,false,aqua))Decide(1);
+            Label(CampaignCrossing?"Return alive to block the first Heart pulse.":
+                "Block the first Heart pulse.",x,360,w,20,paper);
+
+            bool full=run.corruption>=4;
+            if(full){
+                Argent.Icon("lock",new Rect(x,404,30,30),dim);
+                Label("Corruption full",x+41,419,w-41,22,dim,true);
+            }else if(Command(Key("X","B"),CampaignCrossing?"Carry the gift home":"Absorb   +1 corruption",x,420,w,false,Argent.Pink))Decide(2);
+            Label(full?"You cannot accept another gift.":
+                CampaignCrossing?"At home, choose whether to gain Veil 50% faster.":
+                "Fill your Veil. Gain it 50% faster.",x,471,w,19,paper);
+            if(!full)Label(CampaignCrossing?"Accepting costs 1 corruption and this visit's circuit.":"Enemies and the Heart quicken.",x,502,w,18,Argent.Pink);
+            if(Command(Key("Esc","A"),"Walk away",x,586,w,false,dim))Decide(0);
         }
     }
 }

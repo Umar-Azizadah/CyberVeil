@@ -153,10 +153,12 @@ namespace CyberVeil.Colossus
 
         void DrawEntry()
         {
-            Box(0,0,width,61,ink);
-            Box(0,659,width,61,ink);
-            Center(GuildZone == 0 ? "Nave assault" : WingName,31,27,gold,true);
-            Center(Key("Enter    Skip","A    Skip"),690,18,paper);
+            float mid=width*.5f;
+            Argent.Mist(new Rect(mid-530,-130,1060,343));
+            Argent.Crown(mid,49,324,WingColor);
+            Center(GuildZone == 0 ? "Nave assault" : WingName,103,39,paper,true);
+            Argent.Mist(new Rect(mid-173,617,346,154));
+            Center(Key("Enter     Skip","A     Skip"),682,18,dim);
         }
 
         void ReturnHome()

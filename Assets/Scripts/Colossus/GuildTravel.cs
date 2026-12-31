@@ -63,7 +63,7 @@ namespace CyberVeil.Colossus
             if (fade <= 0) return;
             int depth = GUI.depth;
             GUI.depth = -100;
-            GUI.color = new Color(.035f,.012f,.065f,fade);
+            GUI.color = new Color(.023f,.029f,.056f,fade);
             GUI.DrawTexture(new Rect(0,0,Screen.width,Screen.height),Texture2D.whiteTexture);
             GUI.color = Color.white;
             GUI.depth = depth;

@@ -7,7 +7,7 @@ namespace CyberVeil.Colossus
     {
         // Tiny, hand-drawn woodcuts. Scan convert the facets once, in top-down
         // design space, then share the mipmapped silhouettes across the UI.
-        sealed class Engraving
+        internal sealed class Engraving
         {
             const int Side=256;
             readonly Color32[] pixels=new Color32[Side*Side];

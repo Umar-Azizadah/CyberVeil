@@ -9,11 +9,10 @@ namespace CyberVeil.Colossus
         GUIStyle small,display;
         Font serif,sans;
         float width,scale;
-        static readonly Color paper=new Color32(255,249,255,255),gold=new Color32(244,211,158,255),
-            ink=new Color32(11,4,20,225),aqua=new Color32(145,207,255,255),purple=new Color32(221,154,255,255),
-            rose=new Color32(245,97,121,255),dim=new Color32(195,187,213,255);
+        static readonly Color paper=Argent.White,gold=Argent.Blue,ink=Argent.Black,aqua=Argent.Blue,
+            purple=Argent.Violet,rose=Argent.Red,dim=Argent.Muted;
         static Color Fade(Color color,float a){color.a*=Mathf.Clamp01(a);return color;}
-        void InitType(){serif=Resources.Load<Font>("Cinzel");sans=Resources.Load<Font>("Rajdhani");InitIllustrations();PrepareCurtain();}
+        void InitType(){serif=Argent.Heading;sans=Argent.Body;InitIllustrations();PrepareCurtain();}
         string Key(string keyboard,string gamepad)=>pad?gamepad:keyboard;
         string Interact(string s)=>Key("E","Y")+"     "+s;
         void SelectPrompts(Gamepad gp){
@@ -134,14 +133,11 @@ namespace CyberVeil.Colossus
         void Box(float x,float y,float w,float h,Color color){
             GUI.color=color;GUI.DrawTexture(new Rect(x,y,w,h),Texture2D.whiteTexture);GUI.color=Color.white;
         }
-        void Gem(float x,float y,float s,Color color){
-            var a=GUI.matrix;
-            GUI.matrix=a*Matrix4x4.TRS(new Vector3(x,y,0),Quaternion.Euler(0,0,45),Vector3.one);
-            Box(-s/2,-s/2,s,s,color);GUI.matrix=a;
-        }
+        void Gem(float x,float y,float s,Color color)=>Argent.Jewel(x,y,s,color);
         void Label(string s,float x,float y,float w,int size,Color c,bool title=false,TextAnchor align=TextAnchor.MiddleLeft){
             var style=title?display:small;
             style.alignment=align;style.fontSize=size;
+            style.fontStyle=title&&size>=26?FontStyle.Italic:FontStyle.Normal;
             captionText.text=s;
             if(w>0){
                 float fit=style.CalcSize(captionText).x;
@@ -156,18 +152,16 @@ namespace CyberVeil.Colossus
         bool Command(string key,string caption,float x,float y,float w,bool primary,Color accent){
             var rect=new Rect(x,y-24,w,48);
             bool hot=!testing&&!pad&&rect.Contains(Event.current.mousePosition);
-            Color bg=primary?Color.Lerp(accent,paper,hot?.55f:.12f):hot?Color.Lerp(inset,accent,.15f):Fade(slate,.91f);
-            Color text=primary?ink:hot?accent:paper;
-            Box(x,y-24,w,48,bg);
-            if(!primary)Box(x,y+23,w,1,Fade(accent,hot?.9f:.26f));
-            if(primary||hot)Box(x,y-24,3,48,primary?paper:accent);
+            Argent.Button(rect,accent,primary,hot);
+            var text=hot?accent:primary?paper:dim;
             if(key.Length>0){
-                float kw=key.Length>3?47:33;
-                Box(x+w-kw-13,y-13,kw,26,primary?Fade(ink,.12f):Fade(accent,.1f));
-                Label(key,x+w-kw-11,y,kw-4,16,primary?ink:accent,false,TextAnchor.MiddleCenter);
-                w-=kw+14;
+                float kw=Max(32,Min(w*.34f,14+key.Length*10));
+                Label(key,x+12,y,kw,17,accent,true,TextAnchor.MiddleCenter);
+                Box(x+kw+16,y-10,1,20,Fade(text,.36f));
+                x+=kw+17;
+                w-=kw+17;
             }
-            Label(caption,x+20,y,w-27,21,text);
+            Label(caption,x+10,y,w-20,21,text,true,TextAnchor.MiddleCenter);
             if(!testing&&GUI.Button(rect,GUIContent.none,GUIStyle.none)){music.Cue("ui");return true;}
             return false;
         }
@@ -177,70 +171,73 @@ namespace CyberVeil.Colossus
                 Command("",caption,x,y,w,false,gold);
         }
         void Bar(float x,float y,float w,float h,float amount,Color c){
-            Box(x-2,y-2,w+4,h+4,ink);Box(x,y,w,h,new Color(.28f,.22f,.34f,.74f));
+            Box(x-2,y-2,w+4,h+4,ink);Box(x,y,w,h,new Color(.18f,.23f,.3f,.88f));
             Box(x,y,w*Clamp01(amount),h,c);Box(x,y,w*Clamp01(amount),1,Fade(paper,.72f));
         }
-        // Source-pixel positions of the uneven facets in corruptionMeter.png.
-        static readonly int[] facets={288,394,485,624,692,806,945,1086,1217,1337,1438,1571,1606,1737,1836,1949,2080};
-        static readonly string[] secondsLeft={"","1","2","3","4","5"};
         float lifeGhost=-1;
-        void VeilMeter(float x,float y,float w){
-            float unit=w/2171;
-            GUI.DrawTexture(new Rect(x,y-371*unit,w,724*unit),archive.meter);
-            float fill=Clamp01(surge>0?surge/7:gauge/100);
-            // A shear follows the slanted metal separators. Respect partial fill so
-            // the final gap closes only when Surge can actually be used.
-            var saved=GUI.matrix;
-            var shear=Matrix4x4.identity;
-            shear.m01=-.26f;shear.m03=y*.26f;
-            GUI.matrix=saved*shear;
-            for(int i=0;i<facets.Length-1;i++){
-                float t=Clamp01(fill*16-i);
-                if(t<=0)break;
-                float start=x+facets[i]*unit;
-                float span=(facets[i+1]-facets[i]-12)*unit*t;
-                Color tint=Color.Lerp(aqua,purple,i/15f);
-                if(surge>0)tint=Color.Lerp(tint,paper,.36f+.2f*Sin(clock*7-i*.38f));
-                Box(start,y-32*unit,span,64*unit,tint);
-                Box(start,y-32*unit,span,14*unit,Fade(paper,.48f));
-            }
-            GUI.matrix=saved;
-        }
         void Socket(float x,float y,float remaining,float duration,Color color,string key){
-            if(remaining<=0&&!engaged&&notice<=0)return;
-            Label(remaining>0?secondsLeft[Clamp(CeilToInt(remaining),1,5)]:key,x-21,y,42,17,paper,false,TextAnchor.MiddleCenter);
-            if(remaining>0)Bar(x-14,y-16,28,2,1-remaining/duration,color);
+            string state=remaining>0?CeilToInt(remaining).ToString():key;
+            Argent.Mist(new Rect(x-22,y-21,44,42),.8f);
+            Label(state,x-14,y,28,19,remaining>0?dim:paper,true,TextAnchor.MiddleCenter);
+            if(remaining>0)Bar(x-13,y+12,26,2,1-remaining/duration,color);
         }
+
         void Heraldry(){
-            if(!Initiation)DrawCorruption();
-            var r=new Rect(8,635,284,53.25f);
+            var r=new Rect(9,604,348,65.25f);
             GUI.DrawTexture(r,archive.healthBack);
-            // The red mask spans pixels 224–1028 of the 1600px texture.
+            // Keep the original artwork intact. Only clip the red fill mask.
             float fraction=Clamp01(hp/MaxHealth);
-            if(lifeGhost<0||lifeGhost<fraction)lifeGhost=fraction;
-            else lifeGhost=MoveTowards(lifeGhost,fraction,Time.unscaledDeltaTime*.5f);
+            lifeGhost=lifeGhost<fraction?fraction:MoveTowards(lifeGhost,fraction,Time.unscaledDeltaTime*.5f);
             void Life(float f,Color color){
                 float end=(224+804*f)/1600;
                 GUI.color=color;
                 GUI.DrawTextureWithTexCoords(new Rect(r.x,r.y,r.width*end,r.height),archive.healthFill,new Rect(0,0,end,1));
                 GUI.color=Color.white;
             }
-            if(lifeGhost>fraction)Life(lifeGhost,new Color(1,.62f,.77f,.44f));
+            if(lifeGhost>fraction)Life(lifeGhost,new Color(1,.62f,.77f,.58f));
             Life(fraction,Color.white);
             GUI.DrawTexture(r,archive.healthRim);
-            if(Learned(0))Socket(207,661,phantomCD,3.4f,aqua,Key("Q","LB"));
-            if(Learned(1))Socket(241,661,gravityCD,5,purple,Key("R","RB"));
-            VeilMeter(14,617,251);
-            if(gauge>=100||surge>0){
-                string s=surge>0?"Surge":Key("X    Surge","B    Surge");
-                Label(s,40,590,209,17,paper,false,TextAnchor.MiddleCenter);
+            if(Learned(0))Socket(253,637,phantomCD,3.4f,aqua,Key("Q","LB"));
+            if(Learned(1))Socket(294,637,gravityCD,5,purple,Key("R","RB"));
+
+            bool ready=gauge>=100, active=surge>0;
+            Color tint=active||ready?Argent.Pink:purple;
+            var plate=new Rect(36,660,294,43);
+            Argent.Mist(new Rect(plate.x-76,plate.y-16,plate.width+130,87));
+            Argent.Icon("heart",new Rect(47,667,22,24),Argent.Red);
+            Label($"{CeilToInt(hp)} / {RoundToInt(MaxHealth)}",74,680,84,17,paper,true);
+            Argent.Icon("bolt",new Rect(155,667,22,24),tint);
+            string power=active?$"Surge  {CeilToInt(surge)}s":ready?Key("X   Surge","B   Surge"):$"Veil   {FloorToInt(gauge)}%";
+            Label(power,179,678,135,16,ready||active?tint:paper,true);
+            Bar(179,690,127,3,active?surge/7:gauge/100,tint);
+            if(!Initiation&&CampaignRun && (run.relics!=0||run.corruption>0)){
+                float x=width-36;
+                int slots=ExpeditionStore.UsedSlots(run.relics);
+                float span=94+slots*39+(run.corruption>0?72:0);
+                x-=span;
+                Argent.Mist(new Rect(x-43,615,span+145,155));
+                Label(Key("Tab  Route","View  Route"),x+2,680,78,16,dim,true);
+                x+=99;
+                for(int id=1;id<=128;id*=2){
+                    if((run.relics&id)==0)continue;
+                    bool lit=(run.awakened&id)!=0;
+                    if(lit)Stamp(halo,x,680,52,Fade(Argent.Pink,.52f));
+                    Sigil(x,679,id,.69f,SigilColor(id));
+                    if(lit)Gem(x+12,693,9,Argent.Pink);
+                    if(id==16&&run.suture||id==32&&choirLife>0||id==64&&edgeLife>0||id==128&&wireLife>0)
+                        Gem(x+10,666,8,seaglass);
+                    x+=39;
+                }
+                if(run.corruption>0)
+                    for(int i=0;i<4;i++)Gem(x+15*i,680,13,i<run.corruption?Argent.Pink:Fade(dim,.4f));
             }
+            if(SaveBlocked)Label("Progress won't save",30,594,210,18,rose);
         }
         Texture2D curtain;
         void PrepareCurtain(){
             if(!curtain){
                 curtain=new Texture2D(128,1,TextureFormat.RGBA32,false){wrapMode=TextureWrapMode.Clamp};
-                for(int i=0;i<128;i++)curtain.SetPixel(i,0,new Color(.028f,.019f,.063f,.94f*(1-SmoothStep(0,1,i/101f))));
+                for(int i=0;i<128;i++)curtain.SetPixel(i,0,new Color(.029f,.042f,.065f,.98f*(1-SmoothStep(0,1,i/101f))));
                 curtain.Apply();
             }
         }
@@ -260,11 +257,11 @@ namespace CyberVeil.Colossus
             GUI.DrawTextureWithTexCoords(new Rect(center-half,y-23,half*2,46),curtain,new Rect(0,0,.004f,1));
             GUI.DrawTexture(new Rect(center+half,y-23,52,46),curtain);
             GUI.color=Color.white;
-            GUI.color=Color.white;
         }
         void PhaseTitle(float center,string text){
-            PhaseBacking(center,text,39,1);
-            Center(text,39,21,paper,true);
+            Argent.Mist(new Rect(center-293,-15,586,116));
+            Argent.Rule(center-174,16,348,Argent.Violet);
+            Center(text,39,22,paper,true);
         }
         string Task(){
             if(Initiation)return foes[0].hp>0?"Follow the lamps into the Nave":"Defeat the two sentries";
@@ -311,10 +308,10 @@ namespace CyberVeil.Colossus
             float span=Min(width-46,style.CalcSize(captionText).x+54);
             float x=(width-span)*.5f;
             y+=5*(1-alpha);
-            Box(x,y-21,span,42,Fade(ink,.92f*alpha));
-            if(prompt){
-                Gem(x+10,y,4,Fade(gold,alpha));Gem(x+span-10,y,4,Fade(gold,alpha));
-            }
+            GUI.color=Fade(Color.white,alpha);
+            Argent.Mist(new Rect(x-66,y-38,span+132,76));
+            if(prompt)Argent.Rule(x+4,y+19,span-8,aqua);
+            GUI.color=Color.white;
             Label(text,x+18,y,span-36,size,Fade(paper,alpha),false,TextAnchor.MiddleCenter);
         }
         void Guidance(){
@@ -334,7 +331,7 @@ namespace CyberVeil.Colossus
                 else if(!InWave&&notice<=0&&run.fork==2&&!run.conduitWon)message="Defeat the ambush to earn a reroll";
                 else if(!InWave&&notice<=0&&spineActive&&!SpineCleared)message="Clear the Spine patrol";
                 else if(notice<=0&&!engaged&&run.fork==0&&pos.z>32&&pos.z<49)message="Follow the upper crossing to the junction";
-                else if(!engaged&&age>7&&age<14&&notice<=0)message=Key("Tab    ·    Map","View    ·    Map");
+                else if(!engaged&&age>7&&age<14&&notice<=0)message=GuildRun?"":Key("Tab    ·    Map","View    ·    Map");
             }
             if(message!=lastHint){lastHint=message;hintAt=clock;}
             if(story!=lastStory){lastStory=story;storyAt=clock;}
@@ -346,7 +343,7 @@ namespace CyberVeil.Colossus
             if(arrival>0){
                 float a=SmoothStep(0,1,Min(arrival,1.62f-arrival)*5);
                 Box(0,0,width,56*a,Fade(ink,a));Box(0,720-56*a,width,56*a,Fade(ink,a));
-                Center("Vesper",519+(1-a)*8,48,Fade(paper,a),true);
+                Center("VESPER",519+(1-a)*8,48,Fade(paper,a),true);
                 Center("K E E P E R    O F    T H E    L A S T    B E A T",569,18,Fade(gold,a));
                 return;
             }
@@ -366,13 +363,13 @@ namespace CyberVeil.Colossus
                 float height=e.kind switch{1 or 6=>1.75f,4=>e.fauna.frame.localPosition.y+1.75f,5=>e.fauna.frame.localPosition.y+1.45f,_=>3.28f};
                 var p=eye.WorldToScreenPoint(city.Surface(e.p)+Vector3.up*height);
                 if(p.z<=0)continue;
-                float x=p.x/scale,y=720-p.y/scale;
+                float x=p.x/scale,y=(Screen.height-p.y)/scale;
                 if(y<97||y>590)continue;
                 Bar(x-27,y,54,4,e.hp/e.life,rose);
                 if(e.fracture>0)Bar(x-27,y+7,54,2,e.fracture/2.45f,aqua);
                 if(locked==e)Gem(x,y-12,7,gold);
                 if(markedFoe){
-                    Box(x-44,y-44,88,23,ink);
+                    Argent.Mist(new Rect(x-64,y-55,128,44));
                     Label(e==stitcher?"Repair":"Courier",x-44,y-33,88,16,e==stitcher?gold:rose,false,TextAnchor.MiddleCenter);
                 }
             }
@@ -380,26 +377,26 @@ namespace CyberVeil.Colossus
                 // A pair of ticks converge on the same frame as the weapon flash.
                 float cx=width*.5f, gap=Max(0,1-charge/.79f)*42;
                 bool ready=InGoldWindow;
-                if(ready)Stamp(halo,cx,468,61,Fade(gold,.53f));
+                if(ready)Stamp(halo,cx,468,61,Fade(amber,.53f));
                 Box(cx-48,467,96,2,Fade(ink,.82f));
-                Box(cx-48,467,48-gap,2,ready?gold:paper);
-                Box(cx+gap,467,48-gap,2,ready?gold:paper);
+                Box(cx-48,467,48-gap,2,ready?amber:paper);
+                Box(cx+gap,467,48-gap,2,ready?amber:paper);
                 Gem(cx,468,ready?13:9,ink);
-                Gem(cx,468,ready?10:6,ready?gold:dim);
+                Gem(cx,468,ready?10:6,ready?amber:dim);
                 if(!ready)Gem(cx,468,4,ink);
             }
             if(!Initiation||pos.z>=-19)Heraldry();
             ResponseHud();
-            if(GuildRun&&!Initiation&&!CampaignHeart){
-                Box(23,24,197,38,Fade(ink,.86f));
-                Gem(44,43,10,gold);
-                Label($"{run.cargo}   /   At risk",63,43,142,19,gold);
+            if(GuildRun&&!Initiation&&!CampaignHeart&&run.cargo>0){
+                Argent.Tile(new Rect(24,22,231,46),Argent.Pink,false);
+                Argent.Icon("shard",new Rect(37,32,24,26),Argent.Pink);
+                Label($"{run.cargo} fragments at risk",69,45,172,18,paper,true);
             }
             if(awakeBoss){
                 float x=width*.5f;
                 PhaseTitle(x,ward?"Cut the two living tethers":boss.angry?"Vesper  ·  Second Pulse":"Vesper");
                 Bar(x-213,63,426,6,boss.hp/boss.life,ward?purple:rose);
-                Gem(x-220,66,6,gold);Gem(x+220,66,6,gold);
+                Gem(x-218,66,12,Argent.Pink);Gem(x+218,66,12,Argent.Pink);
                 if(boss.fracture>0&&!ward)Bar(x-213,74,426,3,boss.fracture/2.45f,aqua);
             }else if(guardian!=null){
                 float center=width*.5f;
@@ -413,7 +410,9 @@ namespace CyberVeil.Colossus
                 float y=74+7*(1-a);
                 PhaseBacking(width*.5f,areas[district],y,a);
                 Center(areas[district],y,29,Fade(paper,a),true);
-                Box(width/2-69,y+26,138,1,Fade(gold,a));Gem(width/2,y+26,5,Fade(gold,a));
+                GUI.color=Fade(Color.white,a);
+                Argent.Rule(width/2-108,y+26,216,Argent.Blue);
+                GUI.color=Color.white;
             }
             Guidance();
         }
@@ -498,29 +497,14 @@ namespace CyberVeil.Colossus
             if(CanReturn)Label("Return power at the crossing",x,554,col,18,seaglass);
             if(Command(Key("Tab","View"),"Return",x,616,Min(col,240),false,gold))SetPage(Page.Run);
         }
-        static readonly string[] gamepadTips={
-            "LS     Move       LT     Sprint       RS     Camera",
-            "X     Chain cuts       RT     Release on gold",
-            "A     Blink       RS click     Lock on",
-            "LB     Phantom       RB     Gravity",
-            "B     Veil Surge       Y     Interact",
-            "View     Map       Start     Pause"
-        };
-        static readonly string[] keyboardTips={
-            "WASD     Move       Shift     Sprint       Mouse     Look",
-            "LMB     Chain cuts       RMB     Release on gold",
-            "Space     Blink       F     Lock on",
-            "Q     Phantom       R     Gravity",
-            "X     Veil Surge       E     Interact",
-            "Tab     Map       Esc     Pause"
-        };
         void OnGUI(){
             if(eye==null||serif==null||sans==null||Transferring)return;
             if(small==null){
                 small=new GUIStyle(GUI.skin.label){font=sans,clipping=TextClipping.Overflow,wordWrap=false,padding=new RectOffset()};
                 small.normal.textColor=Color.white;display=new GUIStyle(small){font=serif};
             }
-            scale=Screen.height/720f;width=Screen.width/scale;
+            scale=Min(Max(1,Screen.height)/720f,Max(1,Screen.width)/960f);
+            width=Screen.width/scale;
             var saved=GUI.matrix;
             GUI.matrix=Matrix4x4.Scale(new Vector3(scale,scale,1));
             float x=width*.083f;

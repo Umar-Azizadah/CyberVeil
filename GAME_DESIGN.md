@@ -175,7 +175,9 @@ Show a short closing record with stage reached, knights lost, surviving build, e
 
 ## Presentation and scope
 
-Maintain CyberVeil's stylized cyber-medieval identity: silver/white metallic frames, purple corruption, gold portals, crimson enemies and the existing blue-to-purple energy accents. Avoid a generic futuristic dashboard aesthetic.
+Keep the world's gold portals, crimson enemies and violet corruption. Take the interface from the original CyberVeil health bar. Carry its engraved silver points and paired blue and violet stones into slender, symmetrical flourishes, open corners and fine dividers. Give headings a flowing serif hand. Leave space around each decision, with a soft shadow wherever the landscape competes with the words. Keep the knight and the scenery visible.
+
+Use the same engraving for each relic or evolution wherever it appears. Place paired gemstones around the main action and use a hollow silver setting for an empty corruption slot. Explain an upgrade through its trigger, effect and equipped partner. Show the actual cost, remaining treasury and consequences before a commitment. Compare taking a bounty home with risking it side by side, including what death would take.
 
 Headquarters uses an elevated diorama camera, visible autonomous knights, clickable facilities, a compact resource display and contextual management panels. Expedition gameplay uses the existing third-person camera and HUD, with clear objective tracking, health, Veil Surge, active build indicators and unsecured rewards. Keep the center of the screen unobstructed.
 

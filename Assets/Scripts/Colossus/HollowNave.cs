@@ -16,16 +16,18 @@ namespace CyberVeil.Colossus
         GuildTravel travel;
         VeilAudio sound;
         Font serif, sans;
-        Texture2D mark;
         GUIStyle face;
         readonly GUIContent caption = new();
         int focus, viewed, wing, arriving = -1;
         Vector2 lastMouse, pointer;
         bool pad, waitRelease = true, hasFocus = true;
-        float volume, age, scale, width, clock;
+        float volume, age, scale, width, clock, opened;
         string message;
-        static readonly Color gold = new Color32(255,215,148,255), silver = new Color32(237,237,255,255),
-            lilac = new Color32(202,184,237,255), night = new Color32(12,7,26,235), blue = new Color32(141,214,255,255);
+        static Color gold => Argent.White;
+        static Color silver => Argent.White;
+        static Color lilac => Argent.Muted;
+        static Color night => Argent.Black;
+        static Color blue => Argent.Blue;
 
         internal string Panel => panel.ToString();
         internal int FocusedFacility => focus;
@@ -42,24 +44,31 @@ namespace CyberVeil.Colossus
         bool Vacancy => Campaign.stage > 0 && Campaign.knights.Length == 2 && !Finished && data.run == null;
         View CourtPanel => Finished ? View.Summary : Campaign.keeperPending ? View.Keeper : View.None;
         bool Roster => panel == View.Knight || panel == View.Muster;
+        bool HasReview => panel == View.Order && HasResult || panel == View.Summary ||
+            panel == View.Muster && Vacancy ||
+            panel == View.Portal && data.run == null && !FounderLeads && Campaign.Living > 1;
         string Mark(int i) => Campaign.knights[i].Role;
         static string Specialty(int i) => Pilgrimage.evolutions[i];
         float Mid => width * .5f;
-        Rect Order => new(width-166,24,140,43);
-        Rect Main => new(Mid+182,608,238,48);
-        Rect Back => new(Mid+182,661,238,38);
-        Rect Review => new(Mid+182,557,238,40);
-        Rect Option => new(Mid-421,654,285,42);
-        Rect Second => new(Mid-120,654,275,42);
-        Rect Tag
+        Rect Order => new(width-192,23,168,48);
+        Rect Main => new(Mid+177,616,238,52);
+        Rect Back => new(Mid-415,616,139,52);
+        Rect Review => panel==View.Order ? new Rect(Mid-415,616,212,52) : new Rect(Mid-70,616,232,52);
+        Rect Option => Roster ? new Rect(Mid+74,355,170,43) :
+            panel==View.Portal && CanChooseWing ? new Rect(Mid-414,358,406,74) :
+            panel==View.Summary ? new Rect(Mid-415,616,164,52) :
+            panel==View.Order ? new Rect(Mid+16,616,146,52) :
+            new Rect(Mid-253,616,270,52);
+        Rect Second => Roster ? new Rect(Mid+254,355,161,43) :
+            panel==View.Portal && CanChooseWing ? new Rect(Mid+8,358,406,74) :
+            new Rect(Mid-193,616,197,52);
+        Rect CourtOpen => new(Mid-116,666,232,42);
+        Rect CourtTag(int id)
         {
-            get
-            {
-                Vector3 p = eye.WorldToScreenPoint(Anchor(focus));
-                const float w=184;
-                return new Rect(Clamp(p.x/scale-w/2,16,width-w-16),
-                    Clamp((Screen.height-p.y)/scale-53,86,535),w,39);
-            }
+            var p=eye.WorldToScreenPoint(Anchor(id));
+            float w=id==1?170:164;
+            float y=Clamp((Screen.height-p.y)/scale-42,88,488);
+            return new Rect(Clamp(p.x/scale-w/2,18,width-w-18),y,w,42);
         }
 
         void Start()
@@ -92,9 +101,8 @@ namespace CyberVeil.Colossus
             volume = PlayerPrefs.GetFloat("CyberVeil.Heart.v1.volume",.74f);
             sound = gameObject.AddComponent<VeilAudio>();
             sound.Init();
-            sans = Resources.Load<Font>("Rajdhani");
-            serif = Resources.Load<Font>("Cinzel");
-            mark = Archive.Load().title;
+            sans = Argent.Body;
+            serif = Argent.Heading;
             lastMouse = Mouse.current?.position.ReadValue() ?? Vector2.zero;
             Measure();
             GuildProbe.Attach();
@@ -125,6 +133,7 @@ namespace CyberVeil.Colossus
         void Open(View value)
         {
             panel = value;
+            opened = clock;
             waitRelease = true;
             sound.Cue("ui");
             if (!store.Blocked) message = "";
@@ -308,8 +317,8 @@ namespace CyberVeil.Colossus
             if (panel != View.None)
             {
                 if (ok || Hit(Main)) Confirm();
-                else if (cancel || Hit(Back)) BackOut();
-                else if (review || Hit(Review)) Additional();
+                else if (cancel || panel!=View.Order && panel!=View.Summary && Hit(Back)) BackOut();
+                else if (HasReview && (review || Hit(Review))) Additional();
                 else if (panel == View.Order && data.run == null && (tab || Hit(Second))) Open(View.Restart);
                 else if (panel == View.Import && (other || Hit(Option))) Begin(false);
                 else if (panel == View.Keeper && (other || Hit(Option))) ResolveKeeper(0);
@@ -334,8 +343,17 @@ namespace CyberVeil.Colossus
                 sound.Cue("ui");
                 return;
             }
-            if (ok || Hit(Tag)) { Inspect(); return; }
-            if ((!moved && !click) || Order.Contains(pointer) || Tag.Contains(pointer)) return;
+            if (ok || Hit(CourtOpen)) { Inspect(); return; }
+            if ((!moved && !click) || Order.Contains(pointer) || CourtOpen.Contains(pointer)) return;
+            // The plaques are as clickable as the buildings. Keep the same
+            // focus order for players switching back to the D-pad.
+            for(int i=0;i<4;i++){
+                if(i==1 && focus!=1 || !CourtTag(i).Contains(pointer))continue;
+                focus=i;
+                if(click) Inspect();
+                return;
+            }
+            if(pointer.y>560)return;
             int target = court.Pick(point);
             if (target < 0) return;
             focus = target > 3 ? 1 : target;
@@ -353,6 +371,7 @@ namespace CyberVeil.Colossus
             face ??= new GUIStyle { wordWrap = false, clipping = TextClipping.Clip };
             face.font = title ? serif : sans;
             face.fontSize = size;
+            face.fontStyle = title && size>=26?FontStyle.Italic:FontStyle.Normal;
             face.alignment = align;
             face.normal.textColor = color;
             caption.text = value;
@@ -362,10 +381,7 @@ namespace CyberVeil.Colossus
         }
         void Diamond(float x,float y,float radius,Color color)
         {
-            var m = GUI.matrix;
-            GUI.matrix = m * Matrix4x4.TRS(new Vector3(x,y,0),Quaternion.Euler(0,0,45),Vector3.one);
-            Fill(new Rect(-radius,-radius,radius*2,radius*2),color);
-            GUI.matrix = m;
+            Argent.Jewel(x,y,2*radius,color);
         }
 
         void OnGUI()
@@ -373,66 +389,29 @@ namespace CyberVeil.Colossus
             if (court == null || Event.current.type != EventType.Repaint) return;
             var saved = GUI.matrix;
             GUI.matrix = Matrix4x4.Scale(new Vector3(scale,scale,1));
-            var c = Campaign;
-            string objective = c.Complete ? "Campaign complete" : c.Extinct ? "Order fallen" :
-                Altar ? "Return to the altar" : data.run != null ? "Resume expedition" :
-                c.keeperPending ? "The wounded keeper" : CanChooseWing ? "Choose a wing" : ZoneName(c.NextZone);
-            Fill(new Rect(26,24,471,43),night);
-            Diamond(50,45,9,gold);
-            Diamond(50,45,6,night);
-            Diamond(50,45,3,gold);
-            Text(c.cash+" FRAGMENTS",new Rect(70,24,123,43),18,gold,false,TextAnchor.MiddleLeft);
-            Text(c.Living+" LIVING",new Rect(195,24,88,43),18,silver);
-            for (int i=0; i<4; i++)
-            {
-                Diamond(313+15*i,45,5,lilac);
-                if (i<c.corruption) Diamond(313+15*i,45,4,night);
-            }
-            Text(c.corruption+" / 4 DARK",new Rect(375,24,103,43),18,lilac);
-            Fill(new Rect(width-437,24,267,43),night);
-            Text(objective,new Rect(width-427,24,247,43),19,gold,true);
-            if (panel == View.None)
-            {
-                Fill(Order,night);
-                Text(pad ? "ORDER    /    Start" : "ORDER    /    Esc",Order,18,Order.Contains(pointer) ? gold : silver);
-                var tag = Tag;
-                Color accent = focus == 0 ? gold : blue;
-                Fill(tag,night);
-                Fill(new Rect(tag.x,tag.yMax-1,tag.width,1),accent);
-                Diamond(tag.center.x,tag.yMax+2,5,accent);
-                Text(focus switch { 0=>"Expedition Portal", 1=>Mark(viewed), 2=>"Muster", _=>"Armory" },tag,17,accent,true);
-                Fill(new Rect(Mid-343,603,686,97),night);
-                Fill(new Rect(Mid-60,603,120,1),gold);
-                Text("The Hollow Nave",new Rect(Mid-330,608,660,38),25,silver,true);
-                string line = Altar ? "The guardian has fallen. Select the portal to return to the altar." :
-                    data.run != null ? "An expedition awaits. Select the portal to resume." :
-                    c.Living == 1 ? "Last knight. If the "+Mark(c.selected)+" falls, the order dies." :
-                    focus == 3 ? "Inspect your shared equipment and the next Armory offers." :
-                    focus == 2 ? "Recruit a knight, choose a leader or read the memorial." :
-                    focus == 1 ? Mark(viewed)+"    /    "+Specialty(c.knights[viewed].specialty)+"    /    "+Condition(c.knights[viewed]) :
-                    FounderLeads ? "The city is going dark. Lead the Founder through the portal. The Warden stands watch." :
-                    c.stage == 0 ? "The order stands ready. Choose a knight or inspect the portal." :
-                    c.stage == 5 ? "Make your final purchases. Every knight enters the Black Heart at full life." :
-                    c.shop.voucher ? "A crossing voucher awaits. Your first reroll at the Armory is free." :
-                    "Prepare at the Armory, visit the Muster or select the portal to deploy.";
-                Text(line,new Rect(Mid-330,645,660,27),19,lilac);
-                Text(pad ? "D-pad     Select       /       A     Inspect" : "Click to inspect      /      Tab    Select      /      Enter    Inspect",
-                    new Rect(Mid-330,671,660,23),16,gold);
-            }
+            if (panel == View.None) CourtHome();
             else if (panel == View.Armory) DrawArmory();
-            else DrawPanel();
+            else
+            {
+                float t=SmoothStep(0,1,Clamp01((clock-opened)/.16f));
+                Fill(new Rect(0,0,width,720),new Color(.015f,.021f,.035f,.59f*t));
+                GUI.matrix *= Matrix4x4.Translate(new Vector3(0,12*(1-t),0));
+                if (panel == View.Portal) CourtPortal();
+                else if (Roster) CourtRoster();
+                else if (panel == View.Order || panel == View.Summary) CourtRecord();
+                else if (panel == View.Result) CourtResult();
+                else CourtDecision();
+            }
             string notice = travel.Error.Length > 0 && (panel == View.Portal || panel == View.Coda) ? travel.Error : message;
             if (!string.IsNullOrEmpty(notice))
             {
-                Fill(new Rect(Mid-355,80,710,35),night);
-                Text(notice,new Rect(Mid-340,80,680,35),19,gold);
+                float y=panel==View.None?156:panel==View.Armory?5:78;
+                Argent.Tile(new Rect(Mid-373,y,746,48),Argent.Red,true);
+                Text(notice,new Rect(Mid-344,y,688,48),19,silver);
             }
-            if (age < .45f) Fill(new Rect(0,0,width,720),new Color(.04f,.02f,.08f,1-age/.45f));
+            if (age < .4f) Fill(new Rect(0,0,width,720),new Color(.012f,.018f,.026f,1-age/.4f));
             GUI.matrix = saved;
         }
-
-        string Condition(KnightData k) => k.dead ? "Fallen" : Campaign.stage==5 ? "Full life    /    100 HP" :
-            k.winded ? "Winded    /    75 HP" : "Ready    /    100 HP";
 
         static string ZoneName(int zone) => zone switch
         {
@@ -441,277 +420,370 @@ namespace CyberVeil.Colossus
         };
 
         string Ending => Campaign.ending == 1 ? "Save Veymar" : "Carry the City";
-        string Archives => "Memories    /    "+((data.memories&1)!=0?"Roots":"-")+"    "+
-            ((data.memories&2)!=0?"Iron":"-")+"    "+((data.memories&4)!=0?"Touch":"-")+
-            "        Endings    /    "+ExpeditionStore.UsedSlots(data.endings&3)+" of 2";
+        string CourtOK => pad?"A":"Enter";
+        string CourtExtra => pad?"Y":"R";
+        string CourtCancel => pad?"B":"Esc";
+        string Condition(KnightData k) => k.dead ? "Fallen" : Campaign.stage==5 ? "100 HP" :
+            k.winded ? "Winded  /  75 HP" : "100 HP";
+        void CourtLine(string value,float x,float y,float w,int size,Color color,bool bold=false)
+            => Text(value,new Rect(x,y-19,w,38),size,color,bold,TextAnchor.MiddleLeft);
 
-        void DrawRecord()
+        void CourtAction(Rect r,string key,string label,Color tint,bool primary=false)
         {
-            // This strip leaves the court visible and works with no survivor.
-            var c=Campaign;
-            string ranks="", relics="";
-            for(int i=0;i<Pilgrimage.evolutions.Length;i++)
-            {
-                int rank=(c.purchased>>(i*2))&3;
-                if(rank>0)ranks+=Pilgrimage.evolutions[i]+" "+rank+"     ";
-            }
-            for(int bit=1;bit<=128;bit<<=1)
-                if((c.equipped&bit)!=0)relics+=Pilgrimage.SigilName(bit)+((c.awakened&bit)!=0?" +":"")+"     ";
-            Fill(new Rect(Mid-445,119,890,115),night);
-            Text("Order ranks     /     "+(ranks.Length==0?"None":ranks),new Rect(Mid-420,128,840,30),19,silver,false,TextAnchor.MiddleLeft);
-            Text("Equipped     /     "+(relics.Length==0?"None":relics),new Rect(Mid-420,160,840,30),19,gold,false,TextAnchor.MiddleLeft);
-            Text(Archives,new Rect(Mid-420,192,840,30),18,lilac,false,TextAnchor.MiddleLeft);
+            bool hover=!pad && r.Contains(pointer);
+            bool pressed=hover && Mouse.current?.leftButton.isPressed==true;
+            if(pressed){r.y+=2;r.height-=2;}
+            Argent.Button(r,tint,primary,hover);
+            float k=key.Length==1?31:key.Length<=3?43:54;
+            var left=new Rect(r.x+12,r.center.y-15,k,30);
+            Text(key,left,16,primary?blue:lilac,true);
+            Fill(new Rect(left.xMax+3,left.y+5,1,20),new Color(.46f,.55f,.68f,.56f));
+            Text(label,new Rect(left.xMax+8,r.y,r.width-k-35,r.height),primary?20:18,
+                primary?silver:lilac,true);
         }
 
-        static string Talent(int i) => i switch
+        void CourtHome()
         {
-            0 => "Heavy blows erupt on impact.",
-            2 => "An orbiting blade cuts nearby enemies.",
-            3 => "Blink leaves a delayed blast.",
-            _ => "A riposte shatters the nearby ranks."
-        };
+            var c=Campaign;
+            // Spendable fragments, lives and pressure share one strip.
+            Argent.Mist(new Rect(-170,-36,780,166));
+            Argent.Mist(new Rect(width-265,-42,368,168));
+            Argent.Rule(34,74,438,blue);
+            Argent.Icon("shard",new Rect(41,32,29,30),blue);
+            CourtLine(c.cash+(c.cash==1?" fragment":" fragments"),78,47,120,18,silver,true);
+            Argent.Icon("knight",new Rect(207,32,29,30),silver);
+            CourtLine(c.Living+" alive",244,47,76,18,c.Living==1?Argent.Red:silver,true);
+            CourtLine("Corruption",318,47,96,18,lilac);
+            for(int i=0;i<4;i++)
+                Argent.Jewel(426+i*19,47,17,i<c.corruption?Argent.Pink:Argent.Muted);
+            CourtAction(Order,pad?"Start":"Esc","Order",blue);
+            // The only floating labels belong to the three facilities.
+            // A knight's name appears on inspection so the floor stays clear.
+            for(int i=0;i<4;i++){
+                if(i==1 && focus!=1) continue;
+                bool lit=i==focus;
+                var r=CourtTag(i);
+                var accent=i==3?Argent.Violet:blue;
+                Argent.Mist(new Rect(r.x-49,r.y-22,r.width+98,89));
+                Argent.Mist(new Rect(r.x-44,r.y-13,r.width+88,68),.78f);
+                if(lit)Argent.Button(r,accent,true,!pad&&r.Contains(pointer));
+                Argent.Icon(CourtSymbol(i),new Rect(r.x+17,r.y+8,26,26),lit?silver:accent);
+                Text(i switch{0=>"Portal",1=>Mark(viewed),2=>"Muster",_=>"Armory"},
+                    new Rect(r.x+47,r.y,r.width-61,r.height),18,lit?silver:lilac,true);
+                if(!lit)Argent.Rule(r.x+17,r.yMax-3,r.width-34,accent);
+            }
+            var knight=c.knights[viewed];
+            string destination=Altar?"Return to the altar":data.run!=null?"Resume "+ZoneName(data.run.zone):
+                CanChooseWing?"Choose your first wing":ZoneName(c.NextZone);
+            string label=focus switch{
+                0=>destination, 1=>knight.Role+"   /   "+Condition(knight),
+                2=>"Muster the order", _=>c.stage==0?"Armory  /  Locked":c.stage==5?"Armory  /  Last visit":"Armory"
+            };
+            string hint=focus switch{
+                1=>c.stage==5?"Only relics and powers carry into the duel. Every knight begins at 100 HP.":
+                    Specialty(knight.specialty)+"   "+Pilgrimage.GrowthText(knight.specialty,(c.Effective(viewed)>>(2*knight.specialty))&3),
+                2=>Vacancy?"Choose who fights or spend 5 fragments for one new knight.":"Choose a leader and remember fallen knights.",
+                3=>data.run!=null?"Finish the expedition to change your build.":
+                    c.stage==0?"Win the Nave assault to unlock your first four offers.":
+                    c.shop.voucher?"Your first reroll is free. The voucher expires after this visit.":
+                    "Buy shared upgrades, equip relics or trade safety for power.",
+                _=>Altar?"The guardian has fallen. Decide the city's fate.":
+                    data.run!=null?"Your knight and equipment are waiting at the last checkpoint.":
+                    c.Living==1?$"Last knight. If the {Mark(c.selected)} falls, the campaign ends.":
+                    FounderLeads?"The city is going dark. Lead the Founder through the portal.":
+                    c.stage==5?"Spend your fragments now. All knights enter at full life.":
+                    c.stage==1&&CanChooseWing?"Both wings are required. Choose which power to bring home first.":
+                    $"Lead the {Mark(c.selected)} into battle. Win to refresh the Armory."
+            };
+            var tint=focus==3?Argent.Violet:blue;
+            Argent.Mist(new Rect(-width*.27f,498,width*1.54f,431));
+            Argent.Mist(new Rect(Mid-680,496,1360,421),.87f);
+            Argent.Crown(Mid,556,354,tint);
+            Text(label,new Rect(Mid-360,584,720,48),33,silver,true);
+            Text(hint,new Rect(Mid-435,633,870,33),19,c.Living==1&&focus==0?Argent.Red:lilac);
+            CourtAction(CourtOpen,CourtOK,focus switch{
+                0=>"Open portal",1=>"Knight details",2=>"See roster",_=>"Inspect"
+            },tint,true);
+            if(pad)Text("D-pad to browse",new Rect(Mid+140,679,191,21),15,lilac);
+        }
 
-        void DrawPanel()
+        static string CourtSymbol(int id) => id switch{0=>"gate",1=>"knight",2=>"muster",_=>"armory"};
+
+        // Keep the court and actors visible above the active sheet. Group
+        // irreversible choices away from the main action at bottom right.
+        void CourtSheet(float top,string icon,string kicker,string title,Color accent,float titleWidth=735)
         {
-            var c = Campaign;
-            var run = data.run;
-            var k = c.knights[c.selected];
-            string title, body, detail, note="", action="Close", extra="", second="", review="";
-            string warning = c.Living == 1 ? "Last knight. Death ends the campaign." : "Death permanently takes this knight.";
-            string selected = k.Role+"    /    "+Specialty(k.specialty)+"    /    "+Condition(k);
-            const string previous = "Left", next = "Right";
-            string back = "Back";
-            switch (panel)
-            {
+            Argent.Panel(new Rect(Mid-448,top,896,700-top),accent);
+            Argent.Icon(icon,new Rect(Mid-411,top+26,52,52),accent);
+            CourtLine(kicker,Mid-342,top+34,titleWidth,15,accent,true);
+            CourtLine(title,Mid-342,top+64,titleWidth,30,silver,true);
+            Argent.Rule(Mid-408,top+94,816,accent);
+        }
+
+        void CourtFact(float y,string icon,string value,Color tint,bool emphasis=false)
+        {
+            if(string.IsNullOrEmpty(value))return;
+            Argent.Icon(icon,new Rect(Mid-406,y-12,24,24),tint);
+            CourtLine(value,Mid-368,y,775,emphasis?21:19,tint,emphasis);
+        }
+
+        void CourtPortal()
+        {
+            var c=Campaign;
+            var r=data.run;
+            var knight=c.knights[c.selected];
+            string role=r==null?knight.Role+"   /   "+Condition(knight):knight.Role+"   /   "+CeilToInt(r.hp)+" HP";
+            var accent=wing==2?Argent.Violet:blue;
+            string subtitle="EXPEDITION    "+(c.stage+1)+" OF 6";
+            string warning=c.Living==1?"Last knight. Death ends this campaign.":"If this knight dies, their specialty and service are lost.";
+            string mission, bonus;
+            if(Altar){
+                mission="Vesper has fallen. Touch the Heart to decide the city's fate.";
+                bonus="Your victory is secure. This choice ends the campaign.";
+            }else if(r!=null){
+                mission=r.phase==ExpeditionPhase.Decision?"Choose whether to return with your rewards.":
+                    r.depth==2?"Finish the optional fight with your saved health and equipment.":
+                    "Continue from your last checkpoint. Your equipment is locked.";
+                bonus=$"{r.cargo} fragments at risk. Forfeiting kills the knight.";
+            }else{
+                mission=wing switch {
+                    0=>"Defeat the sentries and two waves to unlock the Armory.",
+                    1=>"Learn Phantom at the shrine. Dash through the seal and defeat the leapers.",
+                    2=>"Learn Gravity at the shrine. Break the seal and defeat the Costal Guard.",
+                    3=>"Clear the crossing. Find the keeper west of the road or go north to shelter.",
+                    4=>$"Blink through the red wave. Defeat the patrol and 3 waves of {ExpeditionStore.PackSize(4,false,1,c.corruption)}.",
+                    _=>"Defeat Vesper and reach the altar. No extraction or rewards inside."
+                };
+                if(wing>=1 && wing<=3)
+                    bonus=(wing==1?"Hunt   +4":wing==2?"Counterattack   +3":"Surge   +3 and a free reroll")+
+                        " optional    /    "+Pilgrimage.BonusForecast(wing,ExpeditionStore.Variant(c,wing),c.corruption);
+                else if(wing==5){
+                    bonus=c.corruption==4?"Vesper recalls "+Recall(c)+". ":"";
+                    bonus+=c.garden==1?"The keeper shields the first pulse.":c.garden==2?"Heart pulses come faster.":"All knights start at full life.";
+                }else bonus=wing==0?"Spend your first bounty on shared upgrades or one more knight.":
+                    "Return to the Armory for the last shop before Vesper.";
+            }
+            if(CanChooseWing){
+                CourtSheet(245,"gate",subtitle,"Which power comes first?",accent);
+                void Wing(Rect tile,int zone,string gift,Color hue){
+                    bool chosen=wing==zone;
+                    Argent.Tile(tile,hue,chosen,!pad&&tile.Contains(pointer));
+                    Argent.Icon(zone==1?"bolt":"wave",new Rect(tile.x+18,tile.y+18,38,38),hue);
+                    CourtLine(ZoneName(zone),tile.x+68,tile.y+24,261,21,silver,true);
+                    CourtLine(gift,tile.x+68,tile.y+51,316,17,chosen?hue:lilac);
+                    if(chosen)Argent.Icon("check",new Rect(tile.xMax-47,tile.y+14,23,23),hue);
+                }
+                Wing(Option,1,"Phantom   /   Dash through foes",blue);
+                Wing(Second,2,"Gravity   /   Pull enemies together",Argent.Violet);
+                CourtLine((pad?"D-pad":"Left or right")+" to choose. Deploying locks the first wing until you win.",
+                    Mid-404,454,812,17,lilac);
+            }else{
+                string stage=r!=null?"EXPEDITION SUSPENDED":wing==c.wing && wing!=0 && c.stage==1?"LOCKED ROUTE":subtitle;
+                CourtSheet(358,"gate",stage,Altar?"Return to the altar":ZoneName(wing),accent);
+            }
+            CourtFact(482,"knight",role+(wing<5 && r==null?"       +5 fragments on return":""),silver,true);
+            CourtFact(519,"axe",mission,silver);
+            CourtFact(551,wing==5?"heart":"shard",bonus,accent);
+            if(!Altar)CourtFact(585,"death",warning,Argent.Red);
+            if(r!=null&&!Altar)CourtAction(Option,"X","Forfeit knight",Argent.Red);
+            if(HasReview)CourtAction(Review,CourtExtra,"Switch knight",blue);
+            CourtAction(Back,CourtCancel,"Back",lilac);
+            CourtAction(Main,CourtOK,travel.Error.Length>0?"Retry portal":r!=null?"Resume":"Deploy",accent,true);
+        }
+        void CourtRoster()
+        {
+            var c=Campaign;
+            var k=c.knights[viewed];
+            var accent=k.dead?Argent.Red:blue;
+            string status=k.dead?"MEMORIAL":viewed==c.selected?"LEADING":"IN RESERVE";
+            CourtSheet(330,k.dead?"death":"knight",$"{status}    /    {viewed+1} OF {c.knights.Length}",k.Role,accent,386);
+            CourtAction(Option,"Left","Previous",lilac);
+            CourtAction(Second,"Right","Next",lilac);
+            if(k.dead){
+                CourtFact(457,"death","Fallen to "+k.cause+"     /     Bounties won   "+k.service,Argent.Red,true);
+                CourtFact(501,"shield",Pilgrimage.CounterTip(k.cause),silver);
+                CourtFact(549,"lock","Their personal ranks are gone. Purchased ranks stay with the order.",lilac);
+            }else{
+                int personal=k.service>=2?2:1;
+                int shared=(c.purchased>>(k.specialty*2))&3;
+                int rank=(c.Effective(viewed)>>(k.specialty*2))&3;
+                CourtFact(457,"heart",Condition(k)+"     /     Bounties won   "+k.service,silver,true);
+                CourtFact(495,"axe",$"{Specialty(k.specialty)}   {rank}/3   /   Waves only     "+Pilgrimage.GrowthText(k.specialty,rank),blue,true);
+                string info=$"Personal rank {personal}  +  Order rank {shared}";
+                string progress=personal==2?"Veteran. Personal ranks stay with this knight.":
+                    k.service==0?"Win 2 bounties to gain a personal rank.":"One more bounty grants a personal rank.";
+                CourtFact(531,"star",info+"      "+progress,lilac);
+                CourtFact(569,"shield",Finished?"This campaign has ended.":data.run!=null?"Your leader is locked until the expedition ends.":
+                    c.stage==5?"Everyone starts at 100 HP. Wave ranks have no effect against Vesper.":FounderLeads?"The Founder leads your first assault.":
+                    k.winded?"Win a bounty with another knight to restore this one to 100 HP.":
+                    "This knight is ready. Winning a bounty leaves them winded at 75 HP.",silver);
+            }
+            if(!Finished)CourtAction(Back,CourtCancel,"Back",lilac);
+            if(HasReview)CourtAction(Review,CourtExtra,"Recruit for 5",Argent.Violet);
+            bool choose=CanLead(viewed)&&c.selected!=viewed;
+            CourtAction(Main,CourtOK,choose?"Make leader":Finished?"Final record":"Return",accent,true);
+        }
+
+        void CourtRecord()
+        {
+            var c=Campaign;
+            bool summary=panel==View.Summary;
+            var accent=c.Extinct?Argent.Red:blue;
+            string title=summary?c.Complete?Ending:"The order has fallen":"The order";
+            string status=summary?c.Complete?"VICTORY":"CAMPAIGN ENDED":"CAMPAIGN RECORD";
+            CourtSheet(177,c.Extinct?"death":summary?"star":"muster",status,title,accent);
+            float x=Mid-405;
+            CourtLine($"{c.stage} of 6 stages secured",x,309,300,23,silver,true);
+            CourtLine($"{c.knights.Length-c.Living} fallen",x+305,309,197,20,silver,true);
+            CourtLine($"{c.cash} fragments",x+492,309,201,20,silver,true);
+            for(int i=0;i<4;i++)Argent.Jewel(x+725+22*i,309,19,i<c.corruption?Argent.Pink:Argent.Muted);
+            string powers=c.powers switch{3=>"Phantom and Gravity",2=>"Gravity",1=>"Phantom",_=>"No powers secured"};
+            string ranks="",relics="";
+            for(int i=0;i<Pilgrimage.evolutions.Length;i++){
+                int rank=(c.purchased>>(i*2))&3;
+                if(rank>0)ranks+=Pilgrimage.evolutions[i]+" "+rank+"    ";
+            }
+            for(int bit=1;bit<=128;bit<<=1)
+                if((c.equipped&bit)!=0)relics+=Pilgrimage.SigilName(bit)+((c.awakened&bit)!=0?" +":"")+"    ";
+            string memories=((data.memories&1)!=0?"Roots   ":"")+((data.memories&2)!=0?"Iron   ":"")+((data.memories&4)!=0?"Touch   ":"");
+            void Row(string icon,string key,string value,float y){
+                Argent.Icon(icon,new Rect(x,y-12,24,24),blue);
+                CourtLine(key,x+38,y,171,17,lilac,true);
+                CourtLine(value,x+211,y,597,19,silver);
+            }
+            Row("bolt","Powers",powers,354);
+            Row("axe","Shared ranks",ranks.Length==0?"None purchased":ranks,391);
+            Row("star","Equipped relics",relics.Length==0?"None equipped":relics,428);
+            Row("eye","Archive",(memories==""?"No memories yet":memories)+
+                "      Endings   "+ExpeditionStore.UsedSlots(data.endings&3)+" of 2",465);
+            Argent.Rule(Mid-407,497,814,accent);
+            CourtFact(532,"gate",c.Extinct?ZoneName(c.NextZone)+"    /    Last knight lost to "+data.lastDeath:
+                c.Complete?"The Black Heart    /    "+Mark(c.selected):
+                Altar?"Return to the altar to decide Veymar's fate.":
+                "Next    /    "+(CanChooseWing?"Choose your first wing":ZoneName(c.NextZone)),accent,true);
+            CourtLine(summary?"Start again with a fresh order. Your archive stays with you.":
+                data.run!=null?"Quit to suspend. Finish or forfeit this expedition before starting a new order.":
+                "Quit to save your campaign. A new campaign replaces this order.",x,575,812,18,lilac);
+            if(summary)CourtAction(Review,CourtExtra,"Memorial",blue);
+            else{
+                if(HasResult)CourtAction(Review,CourtExtra,"Last expedition",blue);
+                if(data.run==null)CourtAction(Second,pad?"View":"Tab","New campaign",Argent.Violet);
+            }
+            CourtAction(Option,"X","Quit",lilac);
+            CourtAction(Main,CourtOK,summary?"New campaign":"Return",blue,true);
+        }
+
+        void CourtResult()
+        {
+            var c=Campaign;
+            var r=data.result;
+            var member=System.Array.Find(c.knights,knight=>knight.id==r.knightId);
+            bool win=r.outcome==ExpeditionOutcome.Extract;
+            var accent=win?blue:Argent.Red;
+            CourtSheet(338,win?"check":"death",win?"EXPEDITION COMPLETE":"KNIGHT LOST",
+                member.Role+(win?" returns":" has fallen"),accent);
+            if(win){
+                CourtFact(465,"shard",$"+{r.banked} fragments      /      {c.cash} in treasury      /      Bounties won   {member.service}",silver,true);
+                string power=(r.learned&1)!=0?"Phantom":"Gravity";
+                CourtFact(506,"star",c.stage switch{
+                    1=>"Your Armory is open. Buy upgrades or hire a third knight at the Muster.",
+                    2=>power+" secured for every knight. Next stop, "+ZoneName(c.NextZone)+".",
+                    3=>power+" secured. A third relic socket now costs 5 fragments and 1 circuit.",
+                    4=>r.banked==8?"The first reroll at the Armory is free. Use it before the Spine.":"The Spine is open. Your new Armory stock awaits.",
+                    _=>"Spine secured. Make your final purchases before facing Vesper."
+                },blue);
+                CourtFact(543,"heart",c.stage==5?"Every knight enters the Black Heart at 100 HP.":
+                    "Winded at 75 HP. Send another knight to win a bounty and restore this one.",silver);
+                CourtFact(580,"bolt",c.keeperPending?"Decide whether to accept the keeper's gift.":
+                    c.stage==4 && c.garden==1?"The keeper will block the first heart pulse.":
+                    member.service==2?Specialty(member.specialty)+" gained a second personal rank.":"",Argent.Violet);
+            }else{
+                CourtFact(465,"death",$"{r.cause}      /      {r.lost} fragments lost      /      {c.cash} secured",Argent.Red,true);
+                CourtFact(509,"shield",r.outcome==ExpeditionOutcome.Abandon?
+                    "Forfeiting ends a knight's service permanently.":Pilgrimage.CounterTip(r.cause),silver);
+                CourtFact(552,"knight",c.Extinct?"No knights remain. The campaign ends here.":
+                    (c.Living==1?"Last knight. ":"")+Mark(c.selected)+" takes the lead with the order's equipment and shared ranks.",blue);
+            }
+            if(Receipt && store.Blocked)CourtAction(Back,CourtCancel,"Quit",lilac);
+            CourtAction(Main,CourtOK,!Receipt?"Back to order":c.Extinct?"Final record":c.keeperPending?"Review gift":"Return",accent,true);
+        }
+
+        void CourtDecision()
+        {
+            var c=Campaign;
+            string title,subtitle,body,detail,note="",action,icon;
+            string extra="";
+            bool danger=panel==View.Release || panel==View.Restart || panel==View.SaveError;
+            var accent=danger?Argent.Red:panel==View.Keeper?Argent.Violet:blue;
+            bool quit=panel==View.Import || panel==View.Keeper || panel==View.Coda;
+            switch(panel){
                 case View.Import:
-                    title = "An older order";
-                    body = "Import discoveries, tutorial progress and ending history?";
-                    detail = "Knights, powers, fragments and unfinished battles stay in the older save.";
-                    note = "Both choices leave the original file untouched.";
-                    extra = "X     Start without import";
-                    action = "Import archive";
-                    back = "Quit";
+                    title="Recover your discoveries?";
+                    subtitle="EARLIER SAVE FOUND"; icon="eye";
+                    body="Keep memories, ending history and tutorials.";
+                    detail="Your knights, upgrades and unfinished battles stay in the original save.";
+                    note="The original save stays intact either way.";
+                    extra="Start fresh";
+                    action="Import archive";
                     break;
                 case View.SaveError:
-                    title = "Campaign unavailable";
-                    body = "The order could not be opened safely.";
-                    detail = "Check your save folder and available space before reopening.";
-                    action = "Quit";
-                    back = "";
+                    title="Campaign unavailable";
+                    subtitle="SAVE ERROR"; icon="lock";
+                    body="The order could not be opened safely.";
+                    detail="Check your save folder and available space before reopening.";
+                    action="Quit";
                     break;
                 case View.Coda:
-                    title = Ending;
-                    body = "Your victory is recorded.";
-                    detail = "Return to Veymar for the final scene.";
-                    action = "Continue";
-                    back = "Quit";
+                    title=Ending;
+                    subtitle="VICTORY RECORDED"; icon="star";
+                    body="Vesper has fallen.";
+                    detail="Return to Veymar for the closing scene.";
+                    action="Continue";
                     break;
                 case View.Keeper:
-                    title = "The last mender";
-                    if (CanAbsorb)
-                    {
-                        body = $"Absorb the gift?    /    Corruption {c.corruption} to {c.corruption+1}    /    One circuit this visit";
-                        detail = "Gain Veil 50% faster. Enemies quicken and the Heart pulses faster.";
-                        note = CircuitRisk(c);
-                        extra = "X     Leave the gift";
-                        action = "Absorb";
-                    }
-                    else
-                    {
-                        body = "No circuit can accept the gift.";
-                        detail = "The mender takes up its work again.";
-                        action = "Leave the gift";
-                    }
-                    back = "Quit";
-                    break;
-                case View.Portal:
-                    title = ZoneName(wing);
-                    if (Altar)
-                    {
-                        body = "Vesper has fallen.";
-                        detail = "Your knight awaits the final choice at the altar.";
-                    }
-                    else if (run != null)
-                    {
-                        body = $"{k.Role}    /    {CeilToInt(run.hp)} HP    /    {run.cargo} fragments at risk";
-                        detail = run.depth == 2 ? "Optional fight in progress. Your wounds and build are unchanged." :
-                            "Resume from the last safe point. The order and equipment are locked.";
-                        note = warning;
-                        extra = "X     Forfeit knight";
-                    }
-                    else
-                    {
-                        body = selected+(wing==5 ? "" : "    /    5 fragments");
-                        if (wing == 0)
-                        {
-                            detail = "Survive the sentries and two waves. Return to open the Armory.";
-                            note = warning;
-                        }
-                        else if (wing==5)
-                        {
-                            detail = "Cross the threshold at full life. No extraction, bounty or shop inside.";
-                            note = c.corruption==4 ? "The Heart recalls "+Recall(c)+". " : "";
-                            note += c.garden==1 ? "The mender blocks the first pulse." :
-                                c.garden==2 ? "The mark quickens the pulses." : "";
-                            if (note.Length==0) note = "Defeat the guardian and reach the altar.";
-                        }
-                        else if (wing==4)
-                        {
-                            detail = $"Blink through the pressure front. Patrol and three waves of {ExpeditionStore.PackSize(4,false,1,c.corruption)}.";
-                            note = "Secure the Spine to open the final shop.";
-                        }
-                        else
-                        {
-                            detail = wing switch {
-                                1 => c.stage==2 ? "Learn Phantom. Break the seal. Shields cover the leapers." :
-                                    "Learn Phantom. Break the seal and face the leapers.",
-                                2 => c.stage==2 ? "Learn Gravity. Break the seal. Leapers flank the Costal Guard." :
-                                    "Learn Gravity. Break the seal and face the Costal Guard.",
-                                _ => "Reach shelter through shield lines and bat fire. Look west for the keeper."
-                            };
-                            note = (wing==3 ? "Optional +3 and a free reroll" : wing==1 ? "Optional +4" : "Optional +3")+
-                                "     /     "+Pilgrimage.BonusForecast(wing,ExpeditionStore.Variant(c,wing),c.corruption);
-                            if (CanChooseWing)
-                            {
-                                extra = previous+"     Orchard";
-                                second = next+"     Red Lung";
-                            }
-                            else if (wing<3) extra = c.stage==2 ? "Second wing" : "Wing locked until victory";
-                        }
-                        if (c.Living>1 && !FounderLeads) review = "Next knight";
-                    }
-                    action = travel.Error.Length > 0 ? "Retry portal" : run != null ? "Resume" : "Deploy";
+                    title=CanAbsorb?"Accept the keeper's gift?":"The last mender";
+                    subtitle="THE CROSSING"; icon="heart";
+                    body=CanAbsorb?$"Corruption rises from {c.corruption} to {c.corruption+1}. This uses your circuit for this visit.":"All circuits are dark.";
+                    detail=CanAbsorb?"Gain Veil 50% faster. Enemies move faster and the Heart pulses more often.":"The mender takes up its work again.";
+                    note=CanAbsorb?CircuitRisk(c):"";
+                    if(CanAbsorb)extra="Leave the gift";
+                    action=CanAbsorb?"Accept gift":"Leave gift";
                     break;
                 case View.Release:
-                    title = "Forfeit the "+k.Role+"?";
-                    body = $"This kills the knight and loses {run.cargo} unsecured fragments.";
-                    detail = warning;
-                    note = "To keep your expedition, go back and quit from the Order menu.";
-                    action = "Forfeit";
-                    break;
-                case View.Muster:
-                case View.Knight:
-                    k = c.knights[viewed];
-                    title = k.dead ? "In memory    /    "+k.Role : k.Role+(viewed == c.selected ? "    /    Leading" : "    /    Reserve");
-                    body = $"{Condition(k)}    /    Service {k.service}    /    {Specialty(k.specialty)}";
-                    if (k.dead)
-                    {
-                        detail = "Fallen to "+k.cause+(data.result.knightId==k.id ? $"    /    {data.result.lost} fragments lost" : "");
-                        note = Pilgrimage.CounterTip(k.cause);
-                    }
-                    else
-                    {
-                        int shared = (c.purchased>>(2*k.specialty))&3;
-                        int rank = (c.Effective(viewed)>>(2*k.specialty))&3;
-                        detail = $"Guild {shared}  +  Personal {(k.service>=2 ? 2 : 1)}     /     Rank {rank} of 3.   "+Talent(k.specialty);
-                        note = Finished ? "This record is sealed." :
-                            run != null ? "The expedition has begun. Your leader is locked." :
-                            c.stage==5 ? "Every knight enters the Black Heart at full life." :
-                            FounderLeads ? "The Founder leads the first lesson." :
-                            k.winded ? "Winded until another knight returns with a bounty." :
-                            k.service<2 ? "Bank two stages with one knight for a second personal rank." :
-                            "Veteran. Only the guild ranks pass to another knight.";
-                        if (CanLead(viewed) && viewed != c.selected) action = "Select knight";
-                    }
-                    if (panel == View.Muster && Vacancy) review = Specialty(c.candidate)+"   /   Hire for 5";
-                    extra = previous+"     Previous record";
-                    second = next+"     Next record";
+                    title="Forfeit the "+Mark(c.selected)+"?";
+                    subtitle="PERMANENT LOSS"; icon="death";
+                    body=$"The knight dies. You lose {data.run.cargo} unsecured fragments.";
+                    detail=c.Living==1?"This is your last knight. Forfeiting ends the campaign.":
+                        "Your surviving knight keeps the order's equipment and secured fragments.";
+                    note="Go back and quit from Order to keep your expedition.";
+                    action="Forfeit knight";
                     break;
                 case View.Recruit:
-                    title = "Take the oath?";
-                    body = $"Spend 5 fragments    /    {c.cash-5} remain    /    Fresh knight at 100 HP";
-                    detail = Specialty(c.candidate)+"    /    "+Talent(c.candidate);
-                    note = "The third oath is the last. Fallen knights cannot be replaced.";
-                    action = "Recruit";
-                    break;
-                case View.Result:
-                    var r = data.result;
-                    var member = System.Array.Find(c.knights, knight=>knight.id==r.knightId);
-                    if (r.outcome == ExpeditionOutcome.Extract)
-                    {
-                        title = member.Role+" returns";
-                        body = $"+{r.banked} fragments    /    Service {member.service}    /    "+Condition(member);
-                        string power = (r.learned&1)!=0 ? "Phantom" : "Gravity";
-                        detail = c.stage switch {
-                            1 => "Spend at the Armory or hire a third knight at the Muster.",
-                            2 => power+" joins the order. Prepare for the "+ZoneName(c.NextZone)+".",
-                            3 => power+" secured. Both proofs unlock a third socket for 5 and one circuit.",
-                            4 => "Crossing secured. "+(r.banked==8?"Your first reroll at the Armory is free.":"The Spine awaits."),
-                            _ => "Spine secured. Prepare at the final shop before entering the Black Heart."
-                        };
-                        note = c.keeperPending ? "The keeper's gift awaits your decision here in the Nave." :
-                            c.stage==4 && c.garden==1 ? "The mender will shield your knight against the first heart pulse." :
-                            c.stage==5 ? "The Heart restores every knight to full life on entry." :
-                            member.service==2 ? Specialty(member.specialty)+" has gained a second personal rank." :
-                            "This knight recovers when another brings home a bounty.";
-                    }
-                    else
-                    {
-                        title = member.Role+" fallen";
-                        body = $"{r.cause}    /    Service {member.service}    /    {r.lost} lost    /    {c.cash} secured";
-                        detail = Pilgrimage.CounterTip(r.cause);
-                        note = c.Extinct ? "The last knight has fallen. The order ends here." :
-                            (c.Living == 1 ? "Last knight. " : "")+k.Role+" inherits the guild equipment. "+Specialty(member.specialty)+" loses its personal ranks.";
-                    }
-                    action = !Receipt ? "Close" : c.Extinct ? "Final record" : c.keeperPending ? "Review gift" : "Return to court";
-                    back = Receipt ? store.Blocked ? "Quit" : "" : "Back";
-                    break;
-                case View.Summary:
-                    DrawRecord();
-                    title = c.Complete ? Ending : "The order has fallen";
-                    body = $"{c.stage} of 6 stages secured    /    {data.deaths} fallen    /    {c.cash} fragments";
-                    detail = c.Complete ? "The Black Heart    /    Victory    /    "+k.Role :
-                        ZoneName(c.NextZone)+"    /    Last knight lost to "+data.lastDeath;
-                    note = "Start again with a fresh order. Your discoveries stay in the archive.";
-                    action = "New campaign";
-                    extra = "X     Quit game";
-                    review = "Read memorial";
-                    back = "";
-                    break;
-                case View.Restart:
-                    title = Finished ? "Light a new order?" : "Retire this campaign?";
-                    body = "All knights, fragments, powers and equipment will be reset.";
-                    detail = "Discoveries, tutorial progress and ending history remain.";
-                    note = "This cannot be undone.";
-                    action = "Start anew";
+                    title="Recruit the "+(c.candidate==2?"Sentinel":"Vanguard")+"?";
+                    subtitle="FINAL RECRUIT"; icon="muster";
+                    body=$"Spend 5 fragments. You will have {c.cash-5} left.";
+                    int rank=Min(3,1+((c.purchased>>(2*c.candidate))&3));
+                    detail=c.stage==5?"One more attempt at Vesper. Wave specialties have no effect in the duel.":
+                        Specialty(c.candidate)+"   /   Waves only     "+Pilgrimage.GrowthText(c.candidate,rank);
+                    note="The recruit joins at 100 HP. Choose your leader next. You can hire only once.";
+                    action="Recruit";
                     break;
                 default:
-                    GUI.DrawTexture(new Rect(Mid-152,68,304,195),mark,ScaleMode.ScaleToFit);
-                    title = "Order archive";
-                    body = $"{c.stage} stages secured    /    {data.deaths} fallen    /    Seed {c.seed}";
-                    detail = Archives;
-                    note = Altar ? "Resume at the altar to decide Veymar's fate." :
-                        run != null ? "Quit to suspend. Finish or forfeit this expedition to start a new order." :
-                        "Quit to keep your current campaign.";
-                    if (run == null) second = (pad?"View":"Tab")+"     New campaign";
-                    if (HasResult) review = "Last expedition";
-                    extra = "X     Quit game";
+                    title=Finished?"Start a new campaign?":"Retire this order?";
+                    subtitle="NEW CAMPAIGN"; icon="reroll";
+                    body="All knights, fragments, powers and equipment will reset.";
+                    detail="Memories, tutorials and ending history stay in your archive.";
+                    note="This cannot be undone.";
+                    action="Start anew";
                     break;
             }
-
-            Fill(new Rect(Mid-445,516,890,197),night);
-            Fill(new Rect(Mid-445,516,890,1),gold);
-            void Line(string value,float y,int size,Color tint,bool heading=false) =>
-                Text(value,new Rect(Mid-420,y,579,32),size,tint,heading,TextAnchor.MiddleLeft);
-            Line(title,528,26,gold,true);
-            Line(body,560,20,silver);
-            Line(detail,590,18,lilac);
-            Line(note,620,18,gold);
-            if (panel == View.Portal && wing != 0 && run == null)
-                Text(c.Living == 1 ? "LAST KNIGHT  /  Death ends the order" :
-                    CanChooseWing ? "Deploy to lock this wing" : "Death is permanent",new Rect(Mid+182,524,238,33),17,gold);
-            void Link(string label,Rect r,bool chosen=false)
-            {
-                if (label.Length == 0) return;
-                if (chosen) Fill(r,new Color32(63,47,79,255));
-                Text(label,r,18,r.Contains(pointer) ? silver : chosen ? blue : gold);
-            }
-            Link(extra,Option,panel==View.Portal && CanChooseWing && wing==1);
-            Link(second,Second,panel==View.Portal && CanChooseWing && wing==2);
-            if (review.Length>0) Link((pad?"Y":"R")+"     "+review,Review);
-            Fill(Main,Main.Contains(pointer) ? silver : gold);
-            Text(action+(pad?"    /    A":"    /    Enter"),new Rect(Main.x+10,Main.y,Main.width-20,Main.height),20,night);
-            if (back.Length>0) Text((pad?"B":"Esc")+"     "+back,Back,17,Back.Contains(pointer)?gold:silver);
+            CourtSheet(349,icon,subtitle,title,accent);
+            CourtFact(481,icon,body,silver,true);
+            CourtFact(524,danger?"shield":"star",detail,silver);
+            CourtFact(567,"bolt",note,accent);
+            if(panel!=View.SaveError)CourtAction(Back,CourtCancel,quit?"Quit":"Back",lilac);
+            if(extra.Length>0)CourtAction(Option,"X",extra,blue);
+            CourtAction(Main,CourtOK,action,accent,true);
         }
     }
 }

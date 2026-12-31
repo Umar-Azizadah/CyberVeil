@@ -251,7 +251,8 @@ namespace CyberVeil.Colossus
         {
             if(!InWave&&aftermath<=0)return;
             float x=width-232;
-            Box(x-14,24,216,59,Fade(ink,.86f));
+            Argent.Mist(new Rect(x-77,-28,360,161));
+            Argent.Rule(x-6,18,204,Argent.Violet);
             Label(InWave?EliteHunt?"Elite hunt":$"Wave   {volley} / {packCount}":"Cleared",x,46,120,20,paper,true);
             bool countFoes=InWave&&(CampaignRun||volley==packCount&&(response==4||GuildRun&&run.depth==2));
             int remaining=survivors;
@@ -263,7 +264,7 @@ namespace CyberVeil.Colossus
             int total=openingCount+(CampaignRun?namedCount:GuildRun?1:0);
             float progress=countFoes?1-remaining/(float)Max(1,total):run.experience/(float)NextLevel;
             Bar(x,68,188,4,InWave?progress:1,seaglass);
-            if(chainClock>0&&streak>=3)Label(streak+"  chain",x,104,188,20,gold,false,TextAnchor.MiddleRight);
+            if(chainClock>0&&streak>=3)Label(streak+"  chain",x,96,188,19,paper,false,TextAnchor.MiddleRight);
         }
     }
 }
