@@ -1,0 +1,3 @@
+interface:
+  display_name: "CyberVeil Playtest"
+  short_description: "Run CyberVeil campaign checks on disposable saves"

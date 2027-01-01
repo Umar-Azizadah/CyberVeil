@@ -1,0 +1,3 @@
+interface:
+  display_name: "CyberVeil Diagnostics"
+  short_description: "Debug CyberVeil and profile Windows frame times"

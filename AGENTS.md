@@ -72,33 +72,20 @@ The user's current authorized objective takes precedence over historical design 
 
 ## Tools and Integrations
 
-Discover, verify, and leverage available development tools:
+Start with the matching local skill below. If discovery misses it, open its SKILL.md directly. Load another only when the task crosses that boundary.
 
-- Unity 6.7 LTS, subject to compatibility validation.
-- Unity CLI, Unity Pipeline, and official Unity skills.
-- Blender 5.2, Blender Python, and Blender MCP
-- Unity MCP where beneficial.
-- Codex CLI, specialized subagents, and agent skills.
-- Online 3D asset libraries and asset recovery tools.
-- Visual and video analysis, automated testing, and profiling.
-- Git and Git LFS.
-- Unity Asset Library CLI for discovering and importing supported Unity assets.
-- Sketchfab through Blender MCP, Poly Haven, and other available asset libraries.
-- Treat Computer Use as a last resort when necessary functionality is unavailable through more efficient tools.
+- [Gameplay](.agents/skills/cyberveil-gameplay/SKILL.md) covers C#, combat, progression and persistence.
+- [Presentation](.agents/skills/cyberveil-presentation/SKILL.md) covers UI/UX, 3D and audio. Follow only the relevant section.
+- [Diagnostics](.agents/skills/cyberveil-diagnostics/SKILL.md) covers failures, profiling and optimization.
+- [Playtest](.agents/skills/cyberveil-playtest/SKILL.md) covers Windows packaging and automated campaign checks.
 
-Independently source, download, modify, optimize, and integrate appropriately licensed free assets when they improve visual quality or development efficiency. Maintain licensing and attribution records.
+For Unity work use the Unity Agent plugin's using-unity index and the closest applicable guide once. Prefer Unity CLI with the project's Pipeline. Match `unity status --format json` to the absolute workspace, ProjectVersion.txt and ready main Editor before control. In Windows sandboxes check the user-shell alias before diagnosing a missing CLI. Use Unity MCP only as a verified fallback. Reserve desktop control for gaps in supported automation.
 
-Prefer Unity CLI and supported Editor automation for scene construction, inspection, configuration, testing, and builds.
-
-Use Blender Python for reproducible asset generation and Blender MCP for interactive modeling, visual refinement, and asset sourcing.
-
-Choose tools based on effectiveness rather than requiring their use unnecessarily. Verify functionality before depending on an integration.
-
-Create additional skills, scripts, Editor utilities, and workflows when they provide meaningful benefits.
+Use targeted searches, filtered logs and representative captures. Load the [tool audit](docs/Tooling.md) only for setup, fallback or drift. Never buy credits or subscriptions or initiate paid jobs without explicit approval. Use licensed free assets and record provenance.
 
 ## Multi-Agent Development
 
-Delegate independent tasks to specialized subagents where beneficial, including gameplay engineering, environment art, level design, testing, and optimization.
+Parallelize only substantial independent work with disjoint outputs. Pass narrow context and request findings, paths and evidence. Keep coupled work and small fixes local.
 
 Maintain one lead agent responsible for creative direction, architecture, integration, and quality.
 
