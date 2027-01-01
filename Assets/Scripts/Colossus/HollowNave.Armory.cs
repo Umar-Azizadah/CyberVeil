@@ -1,4 +1,5 @@
 using System;
+using Cut = CyberVeil.Colossus.ArmoryMounts.Cut;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using static UnityEngine.Mathf;
@@ -7,43 +8,59 @@ namespace CyberVeil.Colossus
 {
     public sealed partial class HollowNave
     {
-        readonly Texture2D[] insignia=new Texture2D[129];
+        readonly Texture2D[] insignia=new Texture2D[135];
         int rack, kept, tradeAt;
-        bool inventory, confirmingTrade;
+        bool inventory, confirmingTrade, tradeKeys;
         string tradeNote;
         Trade pendingTrade;
-        // All hit targets use the same reference coordinates as their silverwork.
-        float BenchWidth => Min(1120,width-32);
+        readonly ArmoryMounts mounts=new();
+        GUIStyle script;
+        static readonly Color charcoal=new Color32(34,27,51,255), plum=new Color32(102,47,140,255),
+            sapphire=new Color32(37,73,144,255), berry=new Color32(144,30,89,255);
+
+        float BenchWidth => Min(1216,width-40);
         float BenchLeft => Mid-BenchWidth/2;
-        float RackWidth => (BenchWidth-100)/4;
-        Rect RackRect(int i) => new(BenchLeft+32+i*(RackWidth+12),108,RackWidth,186);
+        float PageWidth => Max(306,BenchWidth*.29f);
+        float PageLeft => BenchLeft+BenchWidth-PageWidth;
+        float Shelf => PageLeft-BenchLeft-28;
+        float RackWidth => (Shelf-42)/4;
+        Rect RackRect(int i) => new(BenchLeft+i*(RackWidth+14),!inventory && rack==i?136:150,RackWidth,350);
+        float BeltSpace => Shelf*.425f;
+        int Places => Max(3,ExpeditionStore.UsedSlots(Campaign.owned));
         Rect KeptRect(int i)
         {
-            float slot=Min(66,(BenchWidth-454)/8);
-            return new Rect(BenchLeft+201+i*slot,317,slot-5,60);
+            float step=Min(67,(BeltSpace-12)/Places);
+            return new Rect(BenchLeft+20+(BeltSpace-step*Places)*.5f+i*step,550,step,56);
         }
-        Rect SocketRect => new(BenchLeft+BenchWidth-246,319,214,54);
+        Rect SocketRect => new(BenchLeft+24,607,BeltSpace-7,34);
         Rect TradeButton(int i)
         {
             if(confirmingTrade)return new Rect(Mid+(i==0?-296:8),514,288,52);
             if(data.campaign.shop.visit==0)return new Rect(Mid-121,502,242,50);
-            return new Rect(BenchLeft+32+i*(RackWidth+12),573,RackWidth,52);
+            return i switch{
+                0=>new Rect(PageLeft+27,551,PageWidth-54,60),
+                1=>new Rect(PageLeft+30,613,PageWidth-60,40),
+                2=>new Rect(BenchLeft+Shelf*.72f,561,Shelf*.245f,55),
+                _=>new Rect(BenchLeft,663,130,45)
+            };
         }
-        string Shortcut(string key,string button) => pad?button:key;
+        string TradeKey(string key,string button) => pad?button+"   ":tradeKeys?key+"   ":"";
+        string TradeBack => pad||tradeKeys?CourtCancel:"";
         static int LinkId(int item) => item>0?item:Pilgrimage.links[-item-1];
         static string StockName(int item) => item>0?Pilgrimage.SigilName(item):Pilgrimage.evolutions[-item-1];
 
         void EnterArmory()
         {
             rack=kept=0;
+            tradeKeys=Keyboard.current?.enterKey.wasPressedThisFrame==true;
             confirmingTrade=inventory=false;
             tradeNote="";
             tradeAt=data.revision;
-            for(int id=1;id<=128;id*=2)if(!insignia[id])insignia[id]=Pilgrimage.Etch(id);
         }
 
         void DisposeArmory()
         {
+            mounts.Release();
             foreach(var plate in insignia)if(plate)Destroy(plate);
         }
 
@@ -61,6 +78,8 @@ namespace CyberVeil.Colossus
             var keys=Keyboard.current;
             var gp=Gamepad.current;
             bool click=Mouse.current?.leftButton.wasPressedThisFrame==true;
+            if(click || Mouse.current?.delta.ReadValue().sqrMagnitude>.5f)tradeKeys=false;
+            else if(keys?.anyKey.wasPressedThisFrame==true)tradeKeys=true;
             bool ok=keys?.enterKey.wasPressedThisFrame==true || gp?.buttonSouth.wasPressedThisFrame==true;
             bool back=keys?.escapeKey.wasPressedThisFrame==true || gp?.buttonEast.wasPressedThisFrame==true ||
                 gp?.startButton.wasPressedThisFrame==true || Mouse.current?.rightButton.wasPressedThisFrame==true;
@@ -101,11 +120,16 @@ namespace CyberVeil.Colossus
                 if(Hit(RackRect(i))){rack=i;inventory=false;tradeNote="";sound.Cue("ui");return;}
             for(int i=0;i<count;i++)
                 if(Hit(KeptRect(i))){kept=i;inventory=true;tradeNote="";sound.Cue("ui");return;}
+            if(c.slots==2 && Hit(KeptRect(2)) && count<=2){
+                MakeTrade(Trade.Socket);
+                return;
+            }
             bool equipped=(Inspected&c.equipped)!=0;
-            if(ok || Hit(TradeButton(0)))MakeTrade(!inventory?Trade.Buy:equipped?Trade.Store:Trade.Equip);
-            else if(extra || Hit(TradeButton(1)))MakeTrade(inventory?Trade.Awaken:Trade.Reserve);
+            if(Inspected!=0 && (ok || Hit(TradeButton(0))))MakeTrade(!inventory?Trade.Buy:equipped?Trade.Store:Trade.Equip);
+            else if(Inspected!=0 && (inventory?(c.awakened&Inspected)==0:c.shop.visit<5) && (extra || Hit(TradeButton(1))))
+                MakeTrade(inventory?Trade.Awaken:Trade.Reserve);
             else if(reroll || Hit(TradeButton(2)))MakeTrade(Trade.Reroll);
-            else if(socket || Hit(SocketRect))MakeTrade(Trade.Socket);
+            else if(socket || c.slots==2 && c.powers==3 && Hit(SocketRect))MakeTrade(Trade.Socket);
         }
 
         string TradeLock(Trade action)
@@ -171,23 +195,24 @@ namespace CyberVeil.Colossus
             if(action==Trade.Buy && item>0)kept=ExpeditionStore.UsedSlots(c.owned&(item-1));
             tradeNote=action switch
             {
-                Trade.Reserve=>c.shop.reserved!=0?StockName(item)+" reserved for next visit.":"Reservation released.",
-                Trade.Reroll=>c.shop.reserved!=0?$"New offers. {StockName(c.shop.reserved)} stays reserved.":"New offers. Purchased items stay yours.",
+                Trade.Reserve=>c.shop.reserved!=0?"Kept through rerolls and the next visit.":"Reservation released.",
+                Trade.Reroll=>c.shop.reserved!=0?$"{StockName(c.shop.reserved)} stays reserved.":"",
                 Trade.Socket=>"Third socket unlocked. One circuit darkened.",
                 Trade.Awaken=>StockName(item)+" awakened. One circuit darkened.",
                 Trade.Equip=>StockName(item)+" equipped.",
-                Trade.Store=>StockName(item)+" stored. Equip again for free.",
+                Trade.Store=>StockName(item)+" stored.",
                 _=>StockName(item)+(item<0?" improved for the order.":(c.equipped&item)!=0?" equipped.":" stored.")
             };
             sound.Cue(action==Trade.Awaken?"surge":action==Trade.Buy?"secret":"ui");
             waitRelease=true;
         }
 
-        void Engraved(int item,Rect rect,Color tint)
+        void Illustration(int item,float x,float y,float size)
         {
-            GUI.color=tint;
-            GUI.DrawTexture(rect,insignia[LinkId(item)]);
-            GUI.color=Color.white;
+            // Positive IDs are relic bit masks. Store the six negative rank IDs above them.
+            int index=item>0?item:128-item;
+            if(!insignia[index])insignia[index]=ArmoryIcons.Draw(item);
+            GUI.DrawTexture(new Rect(x-size*.5f,y-size*.5f,size,size),insignia[index]);
         }
 
         static string Recall(CampaignData c) => c.wing==1?"the Lung's piston":"the Orchard's charge";
@@ -198,7 +223,7 @@ namespace CyberVeil.Colossus
             string gift=level switch {
                 2=>"Surge marks enemies. ", 3=>"Ripostes echo. ", 4=>"Surge repeats a break. ", _=>""
             };
-            if(level==4)return gift+(c.stage==4?$"Spine   /   3 waves of {ExpeditionStore.PackSize(4,false,1,level)}. ":"")+"The Heart recalls "+Recall(c)+".";
+            if(level==4)return gift+(c.stage==4?$"Spine brings 3 waves of {ExpeditionStore.PackSize(4,false,1,level)}. ":"")+"The Heart recalls "+Recall(c)+".";
             if(c.stage==5)return gift+"This circuit adds no danger at the Heart.";
             int zone=c.NextZone;
             int first=ExpeditionStore.PackSize(zone,false,1,level);
@@ -218,87 +243,114 @@ namespace CyberVeil.Colossus
             64=>"Phantom follow-up", _=>"Gravity link"
         };
 
-        // Ranks change the wave response. Their effects and relic links are
-        // dormant during the last duel. Keep the actual offers selectable.
+        void Type(string value,Rect r,int size,Color tint,bool strong=false,bool wrap=false,
+                  TextAnchor align=TextAnchor.MiddleCenter)
+        {
+            script??=new GUIStyle{clipping=TextClipping.Clip};
+            script.font=strong?serif:sans;
+            script.fontStyle=strong?FontStyle.Bold:FontStyle.Normal;
+            script.alignment=align;
+            script.fontSize=size;
+            script.wordWrap=wrap;
+            script.normal.textColor=tint;
+            caption.text=value;
+            if(wrap){
+                while(script.fontSize>13 && script.CalcHeight(caption,r.width)>r.height)script.fontSize--;
+            }else{
+                float w=script.CalcSize(caption).x;
+                if(w>r.width)script.fontSize=Max(11,FloorToInt(size*r.width/w));
+            }
+            GUI.Label(r,caption,script);
+        }
+
+        void Price(float x,float y,int amount,Color tint)
+        {
+            Argent.Icon("shard",new Rect(x-22,y-14,22,28),Argent.Blue);
+            Type(amount.ToString(),new Rect(x+1,y-18,22,36),24,tint,true);
+        }
+
         void DrawOffers(CampaignData c)
         {
-            for(int i=0;i<4;i++)
-            {
+            for(int i=0;i<4;i++){
                 int item=c.shop.stock[i];
-                bool selected=!inventory && i==rack;
                 var r=RackRect(i);
+                bool selected=!inventory && rack==i;
                 bool hot=!pad && r.Contains(pointer);
-                bool saved=item!=0 && c.shop.reserved==item;
-                bool waveOnly=c.stage==5 && item<0;
-                Color tint=waveOnly?Argent.Muted:item>0?Argent.Violet:Argent.Blue;
-                float mid=r.center.x;
-                Argent.Tile(r,tint,selected,hot);
-                if(selected)Argent.Crown(mid,r.y+2,152,tint);
-                void Row(string label,float y,int size,Color color,bool bold=false) =>
-                    Text(label,new Rect(r.x+9,r.y+y,r.width-18,30),size,color,bold);
-                if(item==0)
-                {
-                    Argent.Icon("check",new Rect(mid-18,r.y+50,36,36),Argent.Muted);
-                    Row("Sold",98,21,Argent.Muted,true);
+                float x=r.center.x,y=r.y,w=r.width;
+                Color color=item>0?Argent.Violet:Argent.Blue;
+                Color main=selected?charcoal:Argent.White;
+                Color tint=selected?(item>0?plum:sapphire):color;
+                if(hot||selected)Argent.Shine(x,y+163,w*1.65f,548,new Color(color.r,color.g,1,.28f));
+                mounts.Draw(r,selected?Cut.Ivory:Cut.Night);
+                Argent.Jewel(x,y+r.height-2,36,hot?color:Argent.White);
+                if(item==0){
+                    Argent.Icon("check",new Rect(x-29,y+105,58,58),tint);
+                    Type("Sold",new Rect(r.x+12,y+179,w-24,46),25,main,true);
                     continue;
                 }
-                int price=c.shop.prices[i];
-                string kind=saved?"Reserved":waveOnly?"Waves only":item>0?"Relic":"Evolution";
-                Text(kind,new Rect(r.x+17,r.y+12,r.width-82,26),17,saved?Argent.Pink:tint,true,TextAnchor.MiddleLeft);
-                var priceColor=c.cash>=price?Argent.White:Argent.Red;
-                Argent.Icon("shard",new Rect(r.xMax-57,r.y+14,21,21),priceColor);
-                Text(price.ToString(),new Rect(r.xMax-36,r.y+10,22,28),21,priceColor,true);
-                float size=selected?72:60;
-                Argent.Shine(mid,r.y+77,155,122,new Color(tint.r,tint.g,tint.b,selected?.22f:.09f));
-                Argent.Setting(mid,r.y+77,88,selected||hot);
-                var emblem=new Rect(mid-size/2,r.y+77-size/2,size,size);
-                if(item>0)Engraved(item,emblem,selected?Argent.White:tint);
-                else Argent.Icon(Pilgrimage.evolutions[-item-1],emblem,selected?Argent.White:tint);
-                Row(StockName(item),115,25,waveOnly?Argent.Muted:Argent.White,true);
-                Row(EffectHint(item),144,18,selected?tint:Argent.Muted);
+                mounts.Jewel(x,y+4,selected?54:45,item>0);
+                bool reserved=c.shop.reserved==item;
+                string tag=reserved?"Reserved":item>0?"Relic":c.stage==5?"Waves only":"Evolution";
+                Type(tag,new Rect(r.x+12,y+27,w-24,29),16,tint,true);
+                float size=Min(w-22,selected?139:127);
+                if(!selected)Argent.Shine(x,y+119,w*1.3f,193,new Color(color.r,color.g,1,hot?.31f:.16f));
+                Illustration(item,x,y+122,size);
+                Type(StockName(item),new Rect(r.x+13,y+192,w-26,43),26,main,true);
+                Type(EffectHint(item),new Rect(r.x+19,y+235,w-38,48),18,selected?charcoal:Argent.Muted,false,true);
+                Price(x,y+306,c.shop.prices[i],c.cash>=c.shop.prices[i]?main:selected?berry:Argent.Red);
             }
         }
 
         void DrawLoadout(CampaignData c)
         {
-            float x=BenchLeft+38;
-            int used=ExpeditionStore.UsedSlots(c.equipped);
-            Text("Relics",new Rect(x,317,146,30),23,Argent.White,true,TextAnchor.MiddleLeft);
-            Text($"{used} of {c.slots} equipped",new Rect(x,347,155,26),17,Argent.Muted,false,TextAnchor.MiddleLeft);
-            if(c.owned==0)
-                Text("Your knights share all equipped relics.",new Rect(x+161,318,BenchWidth-457,58),19,Argent.Muted);
-            for(int i=0;i<8;i++)
-            {
-                int relic=InventoryItem(c.owned,i);
-                if(relic==0)break;
-                Rect r=KeptRect(i);
-                bool active=(relic&c.equipped)!=0;
+            mounts.Draw(new Rect(BenchLeft,540,Shelf,108),Cut.Belt);
+            int count=ExpeditionStore.UsedSlots(c.owned);
+            int free=c.slots-ExpeditionStore.UsedSlots(c.equipped);
+            for(int i=0;i<Places;i++){
+                int item=InventoryItem(c.owned,i);
+                var r=KeptRect(i);
+                float x=r.center.x,y=r.center.y,side=Min(57,r.width-2);
                 bool selected=inventory && kept==i;
-                Argent.Tile(r,active?Argent.Blue:Argent.Violet,selected,!pad && r.Contains(pointer));
-                Argent.Setting(r.center.x,r.center.y,46,active||selected);
-                Engraved(relic,new Rect(r.center.x-20,r.center.y-20,40,40),active?Argent.White:Argent.Muted);
-                if(active)Argent.Icon("check",new Rect(r.xMax-21,r.yMax-20,19,19),Argent.Blue);
-                if((c.awakened&relic)!=0)Argent.Jewel(r.xMax-10,r.y+9,14,Argent.Pink);
+                bool lit=selected||(!pad && r.Contains(pointer) && item!=0);
+                bool active=(item&c.equipped)!=0;
+                if(lit)Argent.Shine(x,y,side*2,90,new Color(.76f,.57f,1,.6f));
+                Argent.Icon("socket",new Rect(x-side/2,y-side/2,side,side),
+                    lit?Argent.White:active?Argent.Blue:new Color(.66f,.65f,.79f,.72f));
+                if(item==0){
+                    if(i>=c.slots)Argent.Icon("lock",new Rect(x-12,y-12,24,24),Argent.Muted);
+                    continue;
+                }
+                GUI.color=active||lit?Color.white:new Color(.72f,.72f,.83f,.65f);
+                Illustration(item,x,y,side*.72f);
+                GUI.color=Color.white;
+                if(active)Argent.Icon("check",new Rect(x-9,y+12,18,18),Argent.Blue);
+                if((c.awakened&item)!=0)mounts.Jewel(x,y-19,15,true);
+                if(selected)Argent.Jewel(x,y-29,13,Argent.Violet);
             }
-            var socket=SocketRect;
-            bool unlocked=c.slots==3, locked=TradeLock(Trade.Socket)!="";
-            string label=unlocked?"All slots open":c.powers!=3?"Slot 3 after both wings":
-                Shortcut("F","LB")+"   Slot 3   /   5 fragments";
-            Argent.Button(socket,Argent.Violet,false,!pad && socket.Contains(pointer),locked);
-            Text(label,new Rect(socket.x+12,socket.y,socket.width-24,socket.height),18,
-                unlocked?Argent.Green:locked?Argent.Muted:Argent.White,true);
-        }
-
-        void ShopAction(int index,string key,string label,bool enabled=true)
-        {
-            var r=TradeButton(index);
-            bool primary=index==0 && enabled;
-            Argent.Button(r,index==1?Argent.Violet:Argent.Blue,primary,!pad && r.Contains(pointer),!enabled);
-            float keyWidth=key.Length>2?48:27;
-            var tint=primary?Argent.White:enabled?Argent.Muted:Color.Lerp(Argent.Muted,Argent.Black,.23f);
-            if(enabled)Text(key,new Rect(r.x+12,r.y,keyWidth,r.height),16,primary?Argent.Blue:Argent.Violet,true);
-            float start=enabled?keyWidth+21:13;
-            Text(label,new Rect(r.x+start,r.y,r.width-start-13,r.height),20,tint,true);
+            bool unlock=c.slots==2 && c.powers==3;
+            string slots=unlock?TradeKey("F","LB")+"Open slot · "+ExpeditionStore.SocketPrice+" fragments":count==0?"Shared relics":
+                $"{c.slots-free} of {c.slots} equipped";
+            Type(slots,SocketRect,16,unlock?Argent.Blue:Argent.Muted,unlock);
+            float mid=BenchLeft+Shelf*.578f;
+            var title=new Rect(mid-Shelf*.13f,572,Shelf*.26f,40);
+            string context=c.shop.visit==5?"Final visit":$"Visit {c.shop.visit} of 5";
+            if(!pad && !tradeKeys){
+                for(int i=0;i<count;i++)
+                    if(KeptRect(i).Contains(pointer))context=StockName(InventoryItem(c.owned,i));
+                if(unlock && SocketRect.Contains(pointer))context="+1 corruption";
+            }
+            Type(context,title,18,Argent.White,true);
+            Rect reroll=TradeButton(2);
+            bool enabled=TradeLock(Trade.Reroll)=="";
+            var s=c.shop;
+            bool hover=!pad && reroll.Contains(pointer);
+            mounts.Draw(reroll,hover&&enabled?Cut.Button:Cut.Reroll);
+            string label=s.rolls>=2?"Rerolls spent":s.voucher?"Reroll free":"Reroll";
+            bool paid=!s.voucher && s.rolls<2;
+            var area=reroll;
+            area.x+=13;area.width-=paid?65:26;
+            Type((enabled?TradeKey("R","Y"):"")+label,area,19,enabled?Argent.White:Argent.Muted,true);
+            if(paid)Price(reroll.xMax-39,reroll.center.y,s.Fee,enabled?Argent.White:Argent.Muted);
         }
 
         void DrawCircuit(CampaignData c)
@@ -310,138 +362,129 @@ namespace CyberVeil.Colossus
             var badge=new Rect(Mid-36,143,72,72);
             Argent.Setting(Mid,179,86,true);
             if(socket)Argent.Icon("shard",badge,Argent.Violet);
-            else Engraved(item,badge,Argent.White);
+            else Illustration(item,Mid,179,72);
             void Row(string label,int y,int size,Color tint,bool bold=false)=>
-                Text(label,new Rect(x+35,y,670,35),size,tint,bold);
+                Type(label,new Rect(x+35,y,670,35),size,tint,bold);
             Row(socket?"Open the third relic slot?":"Awaken "+StockName(item)+"?",218,31,Argent.White,true);
             Row(socket?"Equip one more relic.":Pilgrimage.SigilGift(item),260,22,Argent.Blue);
-            string cost=socket?$"Spend 5 fragments, keep {c.cash-5}":"No fragments needed";
-            Row(cost+$"     /     Corruption rises to {c.corruption+1} of 4",305,21,Argent.Pink,true);
+            string cost=socket?$"Spend {ExpeditionStore.SocketPrice} fragments, keep {c.cash-ExpeditionStore.SocketPrice}.  ":"";
+            Row(cost+$"Corruption rises to {c.corruption+1} of 4",305,21,Argent.Pink,true);
             Argent.Rule(x+79,356,582,Argent.Violet);
             Row("Next expedition",367,21,Argent.White,true);
             Row(CircuitRisk(c),402,20,Argent.White);
-            Row("Only one circuit per visit. Corruption lasts until the campaign ends.",453,18,Argent.Muted);
-            ShopAction(0,Shortcut("Enter","A"),socket?"Open slot":"Awaken");
-            ShopAction(3,Shortcut("Esc","B"),"Cancel");
+            Row("Uses this visit’s circuit. Corruption lasts all campaign.",453,18,Argent.Muted);
+            CourtAction(TradeButton(0),pad||tradeKeys?CourtOK:"",socket?"Open slot":"Awaken",Argent.Blue,true);
+            CourtAction(TradeButton(3),TradeBack,"Cancel",lilac);
         }
 
         void DrawLockedArmory()
         {
             float x=Mid-369;
-            Argent.Panel(new Rect(x,126,738,468),Argent.Blue);
-            Argent.Icon("armory",new Rect(Mid-40,156,80,80),Argent.White);
-            Text("Armory",new Rect(x,243,738,45),35,Argent.White,true);
-            Text("Clear the Nave to open the shop and earn 5 fragments.",new Rect(x+55,302,628,34),21,Argent.Blue);
-            for(int i=0;i<3;i++)
-            {
-                float left=x+51+i*212;
-                string what=i==0?"Evolution rank":i==1?"Relic":"Third slot";
-                Argent.Icon(i==0?"axe":i==1?"shard":"lock",new Rect(left+84,364,44,44),i==1?Argent.Violet:Argent.Blue);
-                Text(what,new Rect(left,411,212,30),21,Argent.White,true);
-                Text(i==2?"5 + 1 corruption":$"{i+3} fragments",new Rect(left,442,212,29),18,Argent.Muted);
-            }
-            ShopAction(3,Shortcut("Esc","B"),"Back");
+            Argent.Panel(new Rect(x,162,738,423),Argent.Blue);
+            Argent.Icon("armory",new Rect(Mid-38,206,76,76),Argent.White);
+            Text("Armory",new Rect(x,295,738,45),35,Argent.White,true);
+            Argent.Rule(Mid-150,366,300,Argent.Blue);
+            Text("Clear the Nave to unlock the Armory and earn 5 fragments.",new Rect(x+48,398,642,38),21,Argent.Blue);
+            CourtAction(TradeButton(3),TradeBack,"Back",lilac);
         }
 
         void InspectOffer(CampaignData c,int item)
         {
-            float x=BenchLeft+40, span=BenchWidth-80;
-            float left=span*.54f, right=x+left+39, tail=span-left-39;
-            void MainLine(string label,int y,Color tint,bool title=false) =>
-                Text(label,new Rect(x,y,left,32),title?24:19,tint,title,TextAnchor.MiddleLeft);
-            void LinkLine(string label,int y,Color tint,bool title=false) =>
-                Text(label,new Rect(right,y,tail,32),title?21:18,tint,title,TextAnchor.MiddleLeft);
-            if(item==0)
-            {
-                MainLine("Keep building your order",408,Argent.White,true);
-                MainLine(c.owned==0?"Select another offer or return to the Nave.":
-                    "Select a relic above to equip, store or awaken it.",452,Argent.Muted);
-                MainLine("Your purchases stay with every surviving knight.",489,Argent.Blue);
-                LinkLine("Equipped for "+Mark(c.selected),408,Argent.White,true);
-                string ranks="";
-                for(int i=0;i<6;i++)
-                {
-                    int rank=(c.Effective(c.selected)>>(2*i))&3;
-                    if(rank!=0)ranks+=Pilgrimage.evolutions[i]+" "+rank+"     ";
-                    if(i==2){LinkLine(ranks.TrimEnd(),452,Argent.Blue);ranks="";}
-                }
-                LinkLine(ranks.TrimEnd(),489,Argent.Blue);
-                return;
-            }
-            int link=item<0?-item-1:Array.IndexOf(Pilgrimage.links,item);
-            int relic=LinkId(item);
-            bool active=(c.equipped&relic)!=0;
-            bool ready=ExpeditionStore.UsedSlots(c.equipped)<c.slots && ExpeditionStore.HasMarkSource(c,c.equipped|relic);
-            if(item>0)
-            {
-                string state=inventory?active?"Equipped":"Stored, inactive":ready?"Equips on purchase":"Buy for storage";
-                MainLine(StockName(item)+"    /    "+state,404,Argent.White,true);
-                MainLine(item==1?"Heavy hits break marks for +45% damage.":Pilgrimage.SigilBase(item),441,Argent.White);
-                MainLine((item&c.awakened)!=0?"Awakened":"Awaken   /   +1 corruption",481,Argent.Pink,true);
-                MainLine(Pilgrimage.SigilGift(item),515,Argent.Muted);
-            }
-            else
-            {
-                int shared=(c.purchased>>(link*2))&3;
-                int prior=(c.Effective(c.selected)>>(link*2))&3;
-                MainLine($"{StockName(item)}    /    Guild rank {shared} to {shared+1}",404,Argent.White,true);
-                string preview=Pilgrimage.GrowthText(link,Min(3,prior+1));
-                MainLine(Mark(c.selected)+"    /    "+preview,441,Argent.White);
-                MainLine("Each knight's rank after purchase",481,Argent.Blue,true);
-                string changes="";
-                for(int i=0;i<c.knights.Length;i++)
-                {
-                    if(c.knights[i].dead)continue;
-                    int n=(c.Effective(i)>>(link*2))&3;
-                    changes+=Mark(i)+(n==3?"   capped":$"   {n} to {n+1}")+"      ";
-                }
-                MainLine(changes.TrimEnd(),515,Argent.Muted);
+            var s=c.shop;
+            float x=PageLeft+32,w=PageWidth-64,mid=x+w/2;
+            mounts.Draw(new Rect(PageLeft,112,PageWidth,564),Cut.Folio);
+            Argent.Jewel(mid,668,39,Argent.White);
+            void Row(string label,int y,int h,int size,Color tint,bool bold=false,bool wrap=false) =>
+                Type(label,new Rect(x,y,w,h),size,tint,bold,wrap);
+            void Divider(int y){
+                Fill(new Rect(x,y,w,1),new Color(.19f,.14f,.32f,.28f));
+                Argent.Icon("facet",new Rect(mid-6,y-6,12,12),plum);
             }
 
-            if(link>=0 && c.stage<5)
-            {
-                string partner=item>0?Pilgrimage.evolutions[link]:Pilgrimage.SigilName(relic);
-                string source="";
-                if(item<0)source=active?"Equipped":(c.owned&relic)!=0?"Stored":"Not owned";
-                else if(((c.purchased>>(link*2))&3)>0)source="All knights";
-                else foreach(var k in c.knights)
-                    if(!k.dead && k.specialty==link){source=k.Role;break;}
-                LinkLine("Pair with "+partner,404,Argent.Violet,true);
-                LinkLine(link==0?"Heavy blasts mark surviving enemies.":Pilgrimage.GrowthLink(link),441,Argent.White);
-                bool enabled=item<0 || inventory?active:ready;
-                bool selectedHasRank=item<0 || ((c.Effective(c.selected)>>(link*2))&3)>0;
-                bool linked=enabled && selectedHasRank;
-                bool alreadyLinked=active && ((c.Effective(c.selected)>>(link*2))&3)>0;
-                string status=linked?alreadyLinked?"Active":"Activates on purchase":
-                    enabled && source!=""?"Deploy the "+source:"Pair inactive";
-                string need=item<0?partner+"   /   "+source:source==""?"Buy a rank of "+partner+" to link.":
-                    enabled?source+"   /   "+partner:"Equip "+StockName(item)+" to link with "+partner+".";
-                LinkLine(status,481,linked?Argent.Green:Argent.Muted,true);
-                LinkLine(need,515,Argent.Muted);
+            if(item==0){
+                Argent.Icon("check",new Rect(mid-32,222,64,64),sapphire);
+                Row("Purchased",292,54,33,charcoal,true);
+                if(tradeNote!="")Row(tradeNote,358,72,20,charcoal,false,true);
+                return;
             }
-            else if(c.stage==5 && item<0)
-            {
-                LinkLine("Waves only",404,Argent.Pink,true);
-                LinkLine("This rank has no effect against Vesper.",441,Argent.White);
-                LinkLine("Save your fragments for relics or a recruit.",481,Argent.Muted);
-            }
-            else
-            {
+            bool relic=item>0;
+            int link=relic?Array.IndexOf(Pilgrimage.links,item):-item-1;
+            int partner=LinkId(item);
+            bool equipped=(c.equipped&partner)!=0;
+            bool awake=(c.awakened&partner)!=0;
+            bool fits=ExpeditionStore.UsedSlots(c.equipped)<c.slots && ExpeditionStore.HasMarkSource(c,c.equipped|partner);
+            int current=link<0?0:(c.Effective(c.selected)>>(2*link))&3;
+            int shared=link<0?0:(c.purchased>>(2*link))&3;
+            string state=inventory?equipped?"Equipped":"Stored":relic?fits?"Equips on purchase":"Goes into storage":
+                c.stage==5?"Waves only":$"Guild rank {shared} to {shared+1}";
+            Row(StockName(item),145,48,33,charcoal,true);
+            Row(state,190,30,17,relic?plum:sapphire,true);
+            string benefit=item==1?"Every third slash marks a foe. Heavy hits break the mark for 45% more damage.":
+                relic?Pilgrimage.SigilBase(item):Pilgrimage.GrowthText(link,Min(3,current+1));
+            Row(benefit,225,76,19,charcoal,false,true);
+            Divider(310);
+            if(link>=0 && c.stage<5){
+                int pair=relic?-link-1:partner;
+                bool ready=relic?(inventory?equipped:fits)&&current>0:equipped;
+                string status=ready?"Works with ":"Pair with ";
+                Illustration(pair,x+24,359,51);
+                Type(status+StockName(pair),new Rect(x+55,322,w-55,30),19,plum,true,false,TextAnchor.MiddleLeft);
+                string synergy=link==0?"Heavy blasts mark survivors.":Pilgrimage.GrowthLink(link);
+                Type(synergy,new Rect(x+55,350,w-55,48),17,charcoal,false,true,TextAnchor.MiddleLeft);
+            }else{
                 string tip=item switch{
-                    1=>"Hit a mark with a heavy attack to break it.",
-                    2=>"Blink just before a hit to leave an echo.",
-                    4=>"No biters here. Vesper resists the pull.",
-                    8=>"Use Gravity to mark foes, then Blink through.",
-                    16=>"After Gravity, use a heavy attack to break a mark.",
-                    32=>"Blink at impact, then land a heavy in 5s.",
-                    64=>"Use Phantom, then chain two slashes in 5s.",
-                    _=>"Pull two foes. Strike one within 4s."
+                    1=>"Break a mark with a charged strike.",
+                    2=>"Blink just before impact to strike back.",
+                    4=>"Vesper resists the pull. Awaken to interrupt healers.",
+                    8=>"Mark enemies with Gravity, then Blink through them.",
+                    16=>"Cast Gravity, then hit a marked foe with a heavy attack.",
+                    32=>"Land a heavy hit within 5 seconds of a perfect Blink.",
+                    64=>"Cast Phantom, then chain two slashes within 5 seconds.",
+                    128=>"Pull two foes. Strike one within 4 seconds.",
+                    _=>"Wave ranks have no effect against Vesper."
                 };
-                LinkLine("How to use",404,Argent.Blue,true);
-                LinkLine(tip,441,Argent.White);
-                if(item==32)LinkLine("The awakening requires Glass Wake traps.",481,Argent.Muted);
-                else if(item==4)LinkLine("Awaken to interrupt a healer during the ward.",481,Argent.Muted);
-                else if(c.stage==5)LinkLine("Evolution pairs only work during waves.",481,Argent.Muted);
+                Row(tip,320,76,18,relic?charcoal:berry,false,true);
+            }
+            Divider(405);
+            if(relic){
+                Row(awake?"Awakened":"Awaken    +1 corruption",414,32,18,berry,true);
+                Row(Pilgrimage.SigilGift(item),447,52,17,charcoal,false,true);
+            }else{
+                Row("After purchase",416,30,18,sapphire,true);
+                string ranks="";
+                for(int i=0;i<c.knights.Length;i++){
+                    if(c.knights[i].dead)continue;
+                    int rank=(c.Effective(i)>>(2*link))&3;
+                    ranks+=Mark(i)+(rank==3?" capped":$" {rank} to {rank+1}")+"     ";
+                }
+                Row(ranks.TrimEnd(),446,54,17,charcoal,false,true);
+            }
+
+            Trade action=inventory?equipped?Trade.Store:Trade.Equip:Trade.Buy;
+            string reason=TradeLock(action);
+            int balance=c.cash-s.prices[rack];
+            string hint=reason!=""?reason:inventory?"":
+                "You keep "+Bounty(balance);
+            Row(hint,504,43,16,reason==""?charcoal:berry,false,true);
+            var buy=TradeButton(0);
+            bool enabled=reason=="";
+            if(enabled&&!pad && buy.Contains(pointer)){
+                buy.y-=2;
+                Argent.Shine(mid,buy.center.y,buy.width*1.5f,135,new Color(.22f,.43f,.95f,.36f));
+            }
+            mounts.Draw(buy,enabled?Cut.Button:Cut.Inactive);
+            string verb=inventory?equipped?"Store":"Equip":"Buy";
+            if(!inventory){
+                buy.width-=48;
+                Price(mid+59,buy.center.y,s.prices[rack],Argent.White);
+            }
+            Type((enabled?TradeKey("Enter","A"):"")+verb,buy,23,enabled?Argent.White:Argent.Muted,true);
+            if(inventory?!awake:s.visit<5){
+                var alt=TradeButton(1);
+                bool valid=TradeLock(inventory?Trade.Awaken:Trade.Reserve)=="";
+                string extra=inventory?"Awaken":item==s.reserved?"Release offer":"Reserve for later";
+                Type((valid?TradeKey("X","X"):"")+extra,alt,17,valid?plum:charcoal,true);
+                if(valid && !pad && alt.Contains(pointer))Fill(new Rect(mid-71,646,142,1),plum);
             }
         }
 
@@ -449,51 +492,26 @@ namespace CyberVeil.Colossus
         {
             var c=data.campaign;
             var s=c.shop;
-            Fill(new Rect(0,0,width,720),new Color(.01f,.011f,.031f,.74f));
-            if(s.visit==0){ DrawLockedArmory(); return; }
-            if(confirmingTrade){ DrawCircuit(c); return; }
+            Fill(new Rect(0,0,width,720),new Color(.018f,.016f,.052f,.88f));
+            if(s.visit==0){DrawLockedArmory();return;}
+            if(confirmingTrade){DrawCircuit(c);return;}
             float x=BenchLeft,w=BenchWidth;
-            Argent.Mist(new Rect(Mid-w*.78f,-205,w*1.56f,1120),.84f);
-            Argent.Crown(Mid,30,404,Argent.Violet);
-            Text("The Armory",new Rect(Mid-190,43,380,56),42,Argent.White,true);
-            Argent.Icon("shard",new Rect(x+38,41,27,32),Argent.Blue);
-            Text(c.cash+(c.cash==1?" fragment":" fragments"),new Rect(x+76,35,182,41),22,Argent.White,true,TextAnchor.MiddleLeft);
-            Text(s.visit==5?"Final visit":$"Visit {s.visit} of 5",new Rect(x+76,69,182,24),16,Argent.Muted,false,TextAnchor.MiddleLeft);
-            Text($"Corruption   {c.corruption}/4",new Rect(x+w-314,44,153,37),18,Argent.Muted,true);
-            for(int i=0;i<4;i++)
-                Argent.Jewel(x+w-141+i*30,62,21,i<c.corruption?Argent.Pink:Argent.Muted);
+            Argent.Shine(Mid,301,w*1.5f,1010,new Color(.32f,.23f,.55f,.19f));
+            Type("Armory",new Rect(Mid-196,12,392,67),51,Argent.White,true);
+            Argent.Crown(Mid,92,302,Argent.Violet);
+            Argent.Icon("shard",new Rect(x+9,34,42,49),Argent.Blue);
+            Type(c.cash.ToString(),new Rect(x+52,27,53,63),35,Argent.White,true);
+            Type(c.cash==1?"Fragment":"Fragments",new Rect(x+111,43,136,30),19,Argent.White,true,false,TextAnchor.MiddleLeft);
+            for(int i=0;i<4;i++)Argent.Jewel(x+w-142+36*i,44,29,i<c.corruption?Argent.Pink:Argent.Muted);
+            Type("Corruption",new Rect(x+w-178,63,180,27),16,Argent.Muted);
             DrawOffers(c);
             DrawLoadout(c);
-            Argent.Rule(x+32,394,w-64,Argent.Blue);
-            int item=Inspected;
-            InspectOffer(c,item);
-            bool equipped=inventory && (item&c.equipped)!=0;
-            Trade action=inventory?equipped?Trade.Store:Trade.Equip:Trade.Buy;
-            string locked=TradeLock(action);
-            string primary=inventory?equipped?"Store":"Equip":item==0?"Sold":
-                c.cash>=s.prices[rack]?$"Buy   /   {c.cash-s.prices[rack]} left":$"Need {s.prices[rack]-c.cash} more";
-            ShopAction(0,Shortcut("Enter","A"),primary,locked=="");
-            if(inventory || s.visit<5)
-            {
-                bool awake=inventory && (c.awakened&item)!=0;
-                string extra=inventory?awake?"Awakened":"Awaken":item!=0 && item==s.reserved?"Release":"Reserve";
-                ShopAction(1,"X",extra,TradeLock(inventory?Trade.Awaken:Trade.Reserve)=="");
-            }
-            ShopAction(2,Shortcut("R","Y"),s.rolls>=2?"Rerolls spent":
-                s.voucher?"Reroll free":$"Reroll   /   {s.Fee}",TradeLock(Trade.Reroll)=="");
-            ShopAction(3,Shortcut("Esc","B"),"Back");
-
-            string guide=inventory?"Store or equip for free. Awakening uses this visit's circuit.":
-                s.voucher?"Crossing reward   /   Your first reroll is free. The next costs 2 fragments.":
-                s.visit==5?"Final visit   /   Take relics into the Heart. Evolution ranks only affect waves.":
-                s.reserved!=0?StockName(s.reserved)+" stays through rerolls and carries into the next shop.":
-                "Reserve one offer for free. It stays through rerolls and into the next shop.";
-            if(data.run!=null)guide="Finish your expedition before changing the order's build.";
-            else if(inventory && locked!="")guide=locked;
-            else if(inventory && TradeLock(Trade.Awaken)!="")guide=TradeLock(Trade.Awaken);
-            if(tradeNote!="")guide=tradeNote;
-            Text(guide,new Rect(x+38,639,w-298,32),18,tradeNote!=""?Argent.Blue:Argent.Muted,false,TextAnchor.MiddleLeft);
-            Text(Shortcut("Arrows","D-pad")+"    Browse",new Rect(x+w-228,639,190,32),18,Argent.White,true,TextAnchor.MiddleRight);
+            InspectOffer(c,Inspected);
+            CourtAction(TradeButton(3),TradeBack,"Back",lilac);
+            string guide=Inspected==0?"":tradeNote;
+            if(guide=="" && inventory && (c.awakened&Inspected)==0 && data.run==null &&
+                (tradeKeys || pad || TradeButton(1).Contains(pointer)))guide=TradeLock(Trade.Awaken);
+            if(guide!="")Type(guide,new Rect(x+151,663,Shelf-151,45),17,tradeNote!=""?Argent.Blue:Argent.Muted,false,false,TextAnchor.MiddleRight);
         }
     }
 }
