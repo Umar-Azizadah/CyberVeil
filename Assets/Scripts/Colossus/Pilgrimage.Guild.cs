@@ -127,7 +127,8 @@ namespace CyberVeil.Colossus
             if (entryHeld)
             {
                 entryHeld = held;
-                if (held) elapsed = 0;
+                // Ignore the deployment press without holding the fade at black.
+                if (held && CampaignHeart) elapsed = 0;
                 return;
             }
             if (held || Keyboard.current?.spaceKey.isPressed == true) elapsed = shotLength;
@@ -157,6 +158,7 @@ namespace CyberVeil.Colossus
             Argent.Mist(new Rect(mid-530,-130,1060,343));
             Argent.Crown(mid,49,324,WingColor);
             Center(GuildZone == 0 ? "Nave assault" : WingName,103,39,paper,true);
+            if(!CampaignHeart && shotLength<1)return;
             Argent.Mist(new Rect(mid-173,617,346,154));
             Center(Key("Enter     Skip","A     Skip"),682,18,dim);
         }

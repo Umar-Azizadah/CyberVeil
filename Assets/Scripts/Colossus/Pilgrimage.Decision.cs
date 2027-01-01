@@ -21,7 +21,7 @@ namespace CyberVeil.Colossus
             WriteSnapshot(CampaignRun ? checkpointIndex : GuildZone);
             if (!store.TryClear(ref profile,run.id,run.depth))
             {
-                saveNotice = "Could not record the clear. Confirm to retry.";
+                saveNotice = "The clear could not be saved.";
                 return false;
             }
             run = profile.run;
@@ -164,47 +164,44 @@ namespace CyberVeil.Colossus
                 Argent.Icon("shard",new Rect(mid-27,148,54,54),Argent.Blue);
                 Center(place+" cleared",232,34,paper,true);
                 Center($"+{run.cargo} fragments",301,43,Argent.Blue,true);
-                Center($"Treasury after return    {c.cash+run.cargo}",346,20,dim);
+                Center($"Treasury    {c.cash}  →  {c.cash+run.cargo}",350,20,dim);
                 Argent.Rule(mid-252,382,504,Argent.Blue);
                 Center(Prize,420,22,paper);
-                string next=CampaignCrossing?"First reroll free at your next Armory visit.":
-                    GuildZone is 1 or 2 ? c.stage==2?"You can now buy a third relic slot.":"The other wing opens next." :
-                    CampaignSpine?"Each knight enters the Black Heart at full HP." :
-                    c.Living>1?"A different knight can deploy at full HP.":"Use five fragments to hire a reserve.";
-                if(next.Length>0) Center(next,454,19,Argent.Violet);
-                if(Command(Key("Enter","A"),"Return to the Hollow Nave",mid-180,526,360,true,aqua))Decide(false);
+                string next=CampaignCrossing?"One free reroll on your next Armory visit.":
+                    GuildZone is 1 or 2 ? c.stage==2?"Third relic slot available to buy.":"The other wing opens." :
+                    CampaignSpine?"Every knight enters the Black Heart at full HP." : "";
+                if(next.Length>0) Center(next,456,19,Argent.Violet);
+                if(Command(Key("Enter","A"),"Return to the Nave",mid-158,526,316,true,aqua))Decide(false);
             }else{
                 float span=Min(960,width-42),l=mid-span*.5f+36,w=span-72;
-                Argent.Panel(new Rect(l-36,65,span,590),Argent.Blue);
-                Center(place+" cleared",119,23,Argent.Blue,true);
-                Center("Return or press on?",170,40,paper,true);
-                FieldCondition(l+15,236,w-30);
+                Argent.Panel(new Rect(l-36,91,span,538),Argent.Blue);
+                Center(place+" cleared",151,36,paper,true);
+                FieldCondition(l+15,216,w-30);
                 float side=(w-20)/2,other=mid+10;
                 int extra=GuildZone==1?4:3;
-                Argent.Tile(new Rect(l,279,side,259),Argent.Blue,false);
-                Argent.Tile(new Rect(other,279,side,259),Argent.Pink,false);
+                Argent.Tile(new Rect(l,259,side,259),Argent.Blue,false);
+                Argent.Tile(new Rect(other,259,side,259),Argent.Pink,false);
                 void Option(float x,bool safe)
                 {
                     var tint=safe?Argent.Blue:Argent.Pink;
                     x+=22;
                     float wide=side-44;
-                    Argent.Icon(safe?"shield":"axe",new Rect(x,304,31,31),tint);
-                    Label(safe?"Secure now":$"Win one fight    +{extra} bonus",x+43,319,wide-43,21,tint,true);
-                    Label(safe?$"{run.cargo} fragments":$"{run.cargo+extra} fragments total",x,366,wide,31,paper,true);
-                    Label(safe?Prize:BonusForecast(GuildZone,run.variant,run.corruption),x,407,wide,19,paper);
-                    Label(safe?"Skip the bonus. Restock the Armory.":
-                        CampaignCrossing?"Also earn a free Armory reroll.":"Keep current HP and cooldowns.",x,439,wide,18,dim);
-                    if(Command(safe?Key("Enter","A"):"X",safe?"Return to the Nave":"Press on",x,490,wide,safe,tint))
+                    Argent.Icon(safe?"shield":"axe",new Rect(x,288,31,31),tint);
+                    Label(safe?"Secure now":$"One more fight    +{extra}",x+43,303,wide-43,21,tint,true);
+                    Label(safe?$"{run.cargo} fragments":$"{run.cargo+extra} fragments total",x,350,wide,30,paper,true);
+                    Label(safe?Prize:BonusForecast(GuildZone,run.variant,run.corruption),x,391,wide,19,paper);
+                    Label(safe?"The Armory restocks.":
+                        CampaignCrossing?"Victory also grants a free reroll.":"Current HP and cooldowns carry over.",x,421,wide,18,dim);
+                    if(Command(safe?Key("Enter","A"):"X",safe?"Return to the Nave":"Press on",x,470,wide,safe,tint))
                         Decide(!safe);
                 }
                 Option(l,true);
                 Option(other,false);
-                string risk=CampaignCrossing?"crossing progress":(GuildZone==1?"Phantom":"Gravity");
-                Center(c.Living==1?"Last knight. Death ends the campaign.":
-                    $"Death costs this knight, {run.cargo} fragments and {risk}.",580,21,Argent.Red,true);
-                Center(CampaignCrossing?(run.garden==0?"Pressing on keeps your HP and cooldowns.":
-                    "Press on with your current HP and cooldowns. Death also loses the keeper's gift."):
-                    c.Living==1?"Returning saves the knight and makes this power permanent.":"Survivors keep all purchases and banked fragments.",614,18,dim);
+                string risk=CampaignCrossing?(run.garden==0?"crossing progress":"the keeper's gift and crossing progress"):
+                    GuildZone==1?"Phantom":"Gravity";
+                Label(c.Living==1?"Last knight. Death ends the campaign.":
+                    $"Death costs this knight, {run.cargo} fragments and {risk}.",l,CampaignCrossing?554:570,w,21,Argent.Red,true,TextAnchor.MiddleCenter);
+                if(CampaignCrossing)Center("Pressing on keeps your HP and cooldowns.",588,18,dim);
             }
             if(saveNotice.Length>0)Center(saveNotice,683,19,Argent.Red);
         }
@@ -276,15 +273,19 @@ namespace CyberVeil.Colossus
                     else Argent.Icon(i<c.stage?"check":"lock",new Rect(x-12,85,24,24),tint);
                     Label(name,x-cell*.49f,133,cell*.98f,18,tint,current,TextAnchor.MiddleCenter);
                 }
-                Center(GuildZone==0?"Nave assault":WingName,193,35,paper,true);
-                Center(Task(),240,23,Argent.Blue,true);
+                // The route already identifies the region. Lead with the current task.
+                if(CampaignHeart){
+                    Center(WingName,193,35,paper,true);
+                    Center(Task(),240,23,Argent.Blue,true);
+                }else Label(Task(),left,212,w,30,paper,true,TextAnchor.MiddleCenter);
                 string forecast=CampaignHeart&&finished?"Vesper has fallen. Choose the city's fate." :
                     CampaignCrossing&&WaveWon(3)&&!BonusFight?(run.garden==0?"Visit the keeper before reaching the northern shelter.":"Return safely to secure the keeper's gift."):
                     CampaignForecast();
-                Center(forecast,279,20,paper);
+                if(CampaignHeart)Center(forecast,279,20,paper);
+                else Label(forecast,left,CanPress?262:274,w,20,Argent.Blue,false,TextAnchor.MiddleCenter);
                 if(CanPress){
                     string reward=CampaignCrossing?"+3 fragments and a free reroll":GuildZone==1?"+4 fragments":"+3 fragments";
-                    Center($"Optional    {reward}    /    "+BonusForecast(GuildZone,run.variant,run.corruption),318,18,Argent.Pink);
+                    Center("Optional fight    "+reward,307,18,Argent.Pink);
                 }
                 Argent.Rule(left,359,w,Argent.Blue);
                 FieldCondition(left,406,w);
@@ -298,7 +299,7 @@ namespace CyberVeil.Colossus
                     FieldStat("shard",$"{run.cargo} fragments at risk",left+col,473,col,Argent.Violet);
                     Label($"Already secured in the Nave    {c.cash}",left+col,515,col,19,dim);
                 }
-                if(Command(Key("Tab","View"),"Back to the field",width/2-157,605,314,true,aqua))SetPage(Page.Run);
+                if(Command(Key("Tab","View"),"Resume",width/2-118,605,236,true,aqua))SetPage(Page.Run);
                 return;
             }
             float l = width/2-325;

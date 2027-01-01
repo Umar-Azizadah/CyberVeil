@@ -74,19 +74,19 @@ namespace CyberVeil.Colossus
         string LessonPrompt()
         {
             if(Initiation){
-                if(pos.z< -21&&!engaged)return Key("W A S D    Move     /     Mouse    Look","Left stick    Move     /     Right stick    Look");
+                if(pos.z< -21&&!engaged)return Key("WASD   Move     ·     Mouse   Look","Left stick   Move     ·     Right stick   Look");
                 if(foes[0].wind>0&&hitCount==0)return Key("Space    Blink as it lunges","A    Blink as it lunges");
-                if(foes[0].hp>0&&hitCount==0)return Key("Hold left click    Chain your axe cuts","Hold X    Chain your axe cuts");
+                if(foes[0].hp>0&&hitCount==0)return Key("Hold left click    Chain axe strikes","Hold X    Chain axe strikes");
                 if(!RoomCleared(0)&&perfectBlinks==0)
-                    return Key("Space    Blink as the attacker flashes gold","A    Blink as the attacker flashes gold");
-                if(pairAwake&&!RoomCleared(0))return Key("Hold right click    Release on the gold flash","Hold RT    Release on the gold flash");
+                    return Key("Space    Blink on the enemy’s gold flash","A    Blink on the enemy’s gold flash");
+                if(pairAwake&&!RoomCleared(0))return charge>0?"Release on gold":Key("Hold right click    Charge","Hold RT    Charge");
                 return "";
             }
             if(GuildRun&&GuildZone is 1 or 2&&!InWave&&!engaged&&(GuildLesson||WaveWon(GuildZone)))return Task();
             if(GuildRun&&InWave&&volley==1&&fighting<5&&ventLife<=0&&guardianOwner==null){
                 if(EliteHunt)return Key("Space    Blink through the Crown’s charge","A    Blink through the Crown’s charge");
                 if(GuildZone==2&&BonusFight&&run.variant==1)return Key("Space    Turn the vent as it erupts","A    Turn the vent as it erupts");
-                if(GuildZone==2)return Key("Right click    Break shields with a heavy","RT    Break shields with a heavy");
+                if(GuildZone==2&&ShieldInReach())return BreakShieldPrompt();
             }
             if(!run.initiation||awakeBoss||finished||arrival>0||pressure>=0||guardianOwner!=null||ventLife>0)return "";
             if(gauge>=100&&!spentSurge&&engaged)
@@ -95,13 +95,18 @@ namespace CyberVeil.Colossus
                 return Key("Space    Blink through a lunge","A    Blink through a lunge");
             if(response==0&&volley==2&&fighting<4)
                 return Key("Hold right click    Release on gold to split the floor","Hold RT    Release on gold to split the floor");
-            if(InWave&&run.route==0&&volley==1&&fighting<5){
-                foreach(var e in swarm)if(e.kind==Bearer&&e.hp>0)
-                    return Key("Right click    Break shields with a heavy","RT    Break shields with a heavy");
-            }
+            if(InWave&&run.route==0&&volley==1&&fighting<5&&ShieldInReach())return BreakShieldPrompt();
             if(!GuildRun&&!InWave&&!engaged&&notice<=0&&WaveWon(0)&&district==1&&run.route==0)
                 return Key("Tab    Locate the two shrines","View    Locate the two shrines");
             return "";
         }
+
+        bool ShieldInReach()
+        {
+            foreach(var e in swarm)
+                if(e.kind==Bearer&&Available(e)&&(e.p-pos).sqrMagnitude<10*10)return true;
+            return false;
+        }
+        string BreakShieldPrompt()=>Key("Right click    Break the shield","RT    Break the shield");
     }
 }

@@ -15,7 +15,10 @@ namespace CyberVeil.Colossus
         void InitType(){serif=Argent.Heading;sans=Argent.Body;InitIllustrations();PrepareCurtain();}
         string Key(string keyboard,string gamepad)=>pad?gamepad:keyboard;
         string Interact(string s)=>Key("E","Y")+"     "+s;
+        bool pointerMenu;
         void SelectPrompts(Gamepad gp){
+            if(Keyboard.current?.anyKey.wasPressedThisFrame==true)pointerMenu=false;
+            else if(Cursor.visible && (Input.GetMouseButtonDown(0) || Mouse.current?.delta.ReadValue().sqrMagnitude>1))pointerMenu=true;
             // Legacy anyKeyDown also fires on joystick buttons.
             if(gp==null||Keyboard.current?.anyKey.wasPressedThisFrame==true||
                Input.GetMouseButtonDown(0)||Input.GetMouseButtonDown(1)||Input.GetMouseButtonDown(2))pad=false;
@@ -154,7 +157,7 @@ namespace CyberVeil.Colossus
             bool hot=!testing&&!pad&&rect.Contains(Event.current.mousePosition);
             Argent.Button(rect,accent,primary,hot);
             var text=hot?accent:primary?paper:dim;
-            if(key.Length>0){
+            if(key.Length>0 && (pad || !pointerMenu)){
                 float kw=Max(32,Min(w*.34f,14+key.Length*10));
                 Label(key,x+12,y,kw,17,accent,true,TextAnchor.MiddleCenter);
                 Box(x+kw+16,y-10,1,20,Fade(text,.36f));
@@ -206,18 +209,22 @@ namespace CyberVeil.Colossus
             Argent.Mist(new Rect(plate.x-76,plate.y-16,plate.width+130,87));
             Argent.Icon("heart",new Rect(47,667,22,24),Argent.Red);
             Label($"{CeilToInt(hp)} / {RoundToInt(MaxHealth)}",74,680,84,17,paper,true);
-            Argent.Icon("bolt",new Rect(155,667,22,24),tint);
-            string power=active?$"Surge  {CeilToInt(surge)}s":ready?Key("X   Surge","B   Surge"):$"Veil   {FloorToInt(gauge)}%";
-            Label(power,179,678,135,16,ready||active?tint:paper,true);
-            Bar(179,690,127,3,active?surge/7:gauge/100,tint);
+            if(active||gauge>0||CampaignHeart||awakeBoss){
+                Argent.Icon("bolt",new Rect(155,667,22,24),tint);
+                string power=active?$"Surge  {CeilToInt(surge)}s":ready?Key("X   Surge","B   Surge"):$"Veil   {FloorToInt(gauge)}%";
+                Label(power,179,678,135,16,ready||active?tint:paper,true);
+                Bar(179,690,127,3,active?surge/7:gauge/100,tint);
+            }
             if(!Initiation&&CampaignRun && (run.relics!=0||run.corruption>0)){
                 float x=width-36;
                 int slots=ExpeditionStore.UsedSlots(run.relics);
-                float span=94+slots*39+(run.corruption>0?72:0);
+                float span=(CampaignHeart?94:0)+slots*39+(run.corruption>0?72:0);
                 x-=span;
-                Argent.Mist(new Rect(x-43,615,span+145,155));
-                Label(Key("Tab  Route","View  Route"),x+2,680,78,16,dim,true);
-                x+=99;
+                if(CampaignHeart){
+                    Argent.Mist(new Rect(x-43,615,span+145,155));
+                    Label(Key("Tab  Route","View  Route"),x+2,680,78,16,dim,true);
+                    x+=99;
+                }else Argent.Mist(new Rect(x-54,633,span+100,94));
                 for(int id=1;id<=128;id*=2){
                     if((run.relics&id)==0)continue;
                     bool lit=(run.awakened&id)!=0;
@@ -319,18 +326,16 @@ namespace CyberVeil.Colossus
             float age=clock-startedAt;
             string message=hint;
             if(Initiation&&pos.z< -31.4f)message="";
-            var lesson=LessonPrompt();
             if(counterFlash>0)message="Riposte";
             else if(counterTime>0)message=!engaged?"Perfect Blink":Key("Perfect Blink    ·    Left click","Perfect Blink    ·    X");
-            else if(message.Length==0&&lesson.Length>0)message=lesson;
+            else if(message.Length==0&&(notice<=0||engaged))message=LessonPrompt();
             if(message.Length==0&&!awakeBoss&&!finished){
                 if(InWave&&response==2&&ventLife>0)message=Key("Space    Blink to turn the vent","A    Blink to turn the vent");
-                else if(engaged&&hitCount==0&&district==1)message=Key("Left click    ·    Slash","X    ·    Slash");
-                else if(engaged&&charge>0&&age<24)message=Key("Right click    ·    Release on gold","RT    ·    Release on gold");
-                else if(engaged&&hitCount>0&&age<11&&blinkCD<=0)message=Key("Space    ·    Blink just before impact","A    ·    Blink just before impact");
+                else if(run.initiation&&engaged&&hitCount==0&&district==1)message=Key("Left click    Slash","X    Slash");
+                else if(run.initiation&&engaged&&charge>0&&age<24)message="Release on gold";
                 else if(!InWave&&notice<=0&&run.fork==2&&!run.conduitWon)message="Defeat the ambush to earn a reroll";
                 else if(!InWave&&notice<=0&&spineActive&&!SpineCleared)message="Clear the Spine patrol";
-                else if(notice<=0&&!engaged&&run.fork==0&&pos.z>32&&pos.z<49)message="Follow the upper crossing to the junction";
+                else if(!GuildRun&&notice<=0&&!engaged&&run.fork==0&&pos.z>32&&pos.z<49)message="Follow the upper crossing to the junction";
                 else if(!engaged&&age>7&&age<14&&notice<=0)message=GuildRun?"":Key("Tab    ·    Map","View    ·    Map");
             }
             if(message!=lastHint){lastHint=message;hintAt=clock;}
@@ -390,7 +395,7 @@ namespace CyberVeil.Colossus
             if(GuildRun&&!Initiation&&!CampaignHeart&&run.cargo>0){
                 Argent.Tile(new Rect(24,22,231,46),Argent.Pink,false);
                 Argent.Icon("shard",new Rect(37,32,24,26),Argent.Pink);
-                Label($"{run.cargo} fragments at risk",69,45,172,18,paper,true);
+                Label(run.cargo==1?"1 fragment at risk":$"{run.cargo} fragments at risk",69,45,172,18,paper,true);
             }
             if(awakeBoss){
                 float x=width*.5f;

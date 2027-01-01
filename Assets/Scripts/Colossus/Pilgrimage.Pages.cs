@@ -24,9 +24,9 @@ namespace CyberVeil.Colossus
             GUI.DrawTexture(new Rect(x-logo*.117f,174-logo/3,logo,logo*2/3),archive.title,ScaleMode.ScaleToFit);
             float y=338+SmoothStep(16,0,elapsed*2);
             if(replaceRun){
-                Label("Start over?",x,y-29,403,30,paper,true);
-                Label("Keep your memories and learned powers.",x,y+12,406,20,dim);
-                Label("Lose this route, its relics and wave powers.",x,y+37,406,20,dim);
+                Label("Replace this expedition?",x,y-41,403,30,paper,true);
+                Label("This route, its relics and wave powers will be lost.",x,y+9,406,20,blush);
+                Label("Memories and learned powers remain.",x,y+41,406,19,dim);
                 if(Command(Key("Esc","B"),"Keep save",x,y+105,w,true,gold))replaceRun=false;
                 if(Command(Key("Enter","A"),"New expedition",x,y+165,w,false,blush)){replaceRun=false;Begin(false);}
             }else{
@@ -37,7 +37,7 @@ namespace CyberVeil.Colossus
                         1=>"Orchard of Glass",2=>"Red Lung",3=>"Upper Crossing",
                         4=>"Spinal Walk",5=>"Black Heart",_=>"Hollow Nave"
                     };
-                    Label("Last refuge     /     "+refuge,x,y-52,w,19,gold);
+                    Label(refuge,x,y-52,w,21,gold);
                 }else if(!HasArchive)Label("A city sleeps on a dying god.",x,y-52,w,21,gold);
                 else if(profile.endings==0)Label("The cradle remembers.",x,y-52,w,21,gold);
                 if(Command(Key("Enter","A"),resume?"Continue":"Begin expedition",x,y,w,true,gold))Begin(resume);
@@ -60,8 +60,7 @@ namespace CyberVeil.Colossus
             Argent.Panel(new Rect(l-32,29,width-2*l+64,664),Argent.Blue);
             Argent.Icon("eye",new Rect(l,63,39,39),aqua);
             Label("Archive",l+53,81,343,38,paper,true);
-            Label("Memories",l,149,col,24,gold,true);
-            Label("Recover them to unlock new relics.",l,181,col,18,dim);
+            Label("Memories",l,166,col,24,gold,true);
             Argent.Rule(l,115,width-2*l,Argent.Blue);
             for(int j=0;j<3;j++){
                 int id=j==0?64:j==1?128:32;
@@ -71,7 +70,7 @@ namespace CyberVeil.Colossus
                 float y=237+j*98;
                 Medal(l+32,y,foundMemory?id:0,69,foundMemory?SigilColor(id):Fade(dim,.42f),.4f);
                 Label(foundMemory?j==0?"Roots":j==1?"Iron":"Touch":"Lost memory",l+85,y-14,col-85,21,foundMemory?paper:dim,true);
-                string info=unlocked?SigilName(id)+" added to the relic pool":
+                string info=unlocked?SigilName(id)+" unlocked":
                     foundMemory?j==0?"Learn Phantom to unlock Borrowed Edge":"Learn Gravity to unlock Heartwire":
                     j==0?"Search west of the Orchard":j==1?"Search east of the Lung":"Search behind the cradle";
                 Label(info,l+85,y+16,col-85,18,dim);

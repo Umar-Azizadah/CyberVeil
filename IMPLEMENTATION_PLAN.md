@@ -97,6 +97,8 @@ Run [check_campaign.py](Tools/Colossus/check_campaign.py) with the extracted `--
 
 ### M7 Windows review
 
+**Contextual UI review.** Local Windows build `9fe1651d7407474cbb65cf5d396e368e` is in `Build/UXReview/Unpacked/CyberVeil`. It includes the working copy's headquarters and Armory changes. Muster separates role selection from inspection. The portal shows objectives, stakes and rewards. First-expedition prompts follow the opening story, and pause keeps detailed combat help under Controls. Verified 141 packaged files and six unpacked scenarios in 12 launches (travel, opening, roster, chain, funds, checkpoint). See `Build/UXReview/Checks/summary.json`. This pass did not repeat the full M7 campaign suite.
+
 **Hollow Nave sanctuary revision.** The elevated court now frames the Muster pavilion, forge and ivory portal between Veymar's drive ribs and amethyst growth. Mouse users can click the facilities, their labels or the knights. Directional navigation reveals the action guide. The campaign and Vesper encounter are unchanged.
 
 The local Windows review build `fec544a861564eb7b91c2f8cf5cb089a` includes the working copy's Armory UI. Launch `Build/SanctuaryReview/Unpacked/CyberVeil/CyberVeil.exe`. The package verified 141 files. Travel, opening and roster passed on the unpacked player with disposable profiles. See `Build/SanctuaryReview/Checks/summary.json`. In Play Mode all three buildings, three labels, two knights and Order opened and closed by simulated mouse input. The 1920 × 1080 capture is `Build/Hollow-Nave-Sanctuary.png`. Full campaign verification below belongs to the previous build.

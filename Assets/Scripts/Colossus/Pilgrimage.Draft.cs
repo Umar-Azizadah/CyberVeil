@@ -294,9 +294,10 @@ namespace CyberVeil.Colossus
             ActionKey(Key("Space","A"),"Blink to evade",6);
             ActionKey(Key("X","B"),"Surge at full Veil",7);
             ActionKey(Key("E","Y"),"Interact",8);
-            ActionKey(Key("Q","LB"),Learned(0)?"Phantom dash":"Find Phantom in Orchard",9);
-            ActionKey(Key("R","RB"),Learned(1)?"Gravity pull":"Find Gravity in Lung",10);
-            ActionKey(Key("Tab","View"),GuildRun?"Expedition route":"Map",11);
+            int next=9;
+            if(Learned(0))ActionKey(Key("Q","LB"),"Phantom dash",next++);
+            if(Learned(1))ActionKey(Key("R","RB"),"Gravity pull",next++);
+            ActionKey(Key("Tab","View"),GuildRun?"Expedition route":"Map",next);
             if(Command(Key("Tab","View"),"Back",x,613,left,true,aqua))showControls=false;
 
             Label(CampaignRun?"Wave evolutions":"Wave powers",r,86,col,30,paper,true);
@@ -337,13 +338,13 @@ namespace CyberVeil.Colossus
             for(int id=1;id<=128;id*=2){
                 if((run.relics&id)==0)continue;
                 bool awake=(run.awakened&id)!=0;
-                float y=161+slot++*105;
+                float y=154+slot++*86;
                 Argent.Setting(r+32,y+20,67,true);
                 Sigil(r+32,y+20,id,1.04f,awake?Argent.Violet:paper);
                 if(awake)Argent.Jewel(r+32,y+53,12,Argent.Pink);
                 Label(SigilName(id),r+81,y,col-81,21,paper,true);
                 Label(SigilBase(id),r+81,y+27,col-81,18,paper);
-                Label(awake?SigilGift(id):SigilLesson(id),r+81,y+51,col-81,18,awake?Argent.Pink:dim);
+                if(awake)Label(SigilGift(id),r+81,y+51,col-81,18,Argent.Pink);
             }
             if(slot==0){
                 Argent.Icon("armory",new Rect(r,155,55,55),aqua);
@@ -351,19 +352,20 @@ namespace CyberVeil.Colossus
                 Label(CampaignRun?"Equip relics at the Armory between trips.":"Win fights to unlock relics.",r+71,202,col-71,18,dim);
             }
             if(CampaignRun)Label($"{slot} / {profile.campaign.slots}",r+col-98,86,98,23,aqua,true,TextAnchor.MiddleRight);
-            if(slot<=2){
-                float y=slot==2?393:303;
-                Label("Perfect Blink",r,y,col,21,aqua,true);
-                Label("Dodge just before impact. Slash as you reappear.",r,y+31,col,19,dim);
-                if(slot<2){
-                    Label("Veil Surge",r,y+83,col,21,Argent.Violet,true);
-                    Label("At full Veil, heal 12 HP and boost damage for 7 seconds.",r,y+114,col,19,dim);
+            float status=Max(321,171+slot*86);
+            if(slot<=3){
+                Argent.Rule(r,status-30,col,Argent.Blue);
+                Argent.Icon("heart",new Rect(r,status-14,28,28),Argent.Red);
+                Label($"{CeilToInt(hp)} / {RoundToInt(MaxHealth)} HP",r+40,status,col-40,21,paper,true);
+                if(run.cargo>0){
+                    Argent.Icon("shard",new Rect(r+col*.48f,status-14,28,28),aqua);
+                    Label(run.cargo==1?"1 fragment at risk":$"{run.cargo} fragments at risk",r+col*.48f+36,status,col*.52f-36,19,aqua);
                 }
             }
             Argent.Rule(r,466,col,Argent.Violet);
-            Label($"Corruption   {run.corruption} / 4",r,502,col,21,paper,true);
+            Label("Corruption",r,502,col,21,paper,true);
             for(int i=0;i<4;i++)
-                Argent.Jewel(r+col-107+i*30,502,22,i<run.corruption?Argent.Pink:paper);
+                Argent.Jewel(r+col-107+i*30,502,22,i<run.corruption?Argent.Pink:Argent.Muted);
             string risk=run.corruption switch{
                 0=>"Standard waves. Awakening a relic adds corruption.",
                 1=>"Larger waves. Couriers can rally other enemies.",
@@ -372,7 +374,7 @@ namespace CyberVeil.Colossus
                 _=>GuildRun&&!CampaignHeart?"Surge repeats one mark break. All circuits are dark.":
                     "Surge repeats one mark break. Vesper recalls a wing."
             };
-            Label(risk,r,539,col,18,run.corruption==0?dim:Argent.Pink);
+            if(run.corruption>0)Label(risk,r,539,col,18,Argent.Pink);
             if(CampaignRun){
                 var c=profile.campaign;
                 bool last=c.Living==1;
@@ -426,14 +428,14 @@ namespace CyberVeil.Colossus
             if(Command(Key("Esc","A"),"Resume",x,193,left,true,aqua))ResumeGame();
             if(Command(Key("Tab","View"),"Controls & evolutions",x,255,left,false,Argent.Blue))showControls=true;
             if(CanSuspend){
-                if(Command(Key("S","Y"),travel?"Save & leave for Nave":"Save & return to title",x,317,left,false,Argent.Blue))FinishPause(false);
+                if(Command(Key("S","Y"),travel?"Save & return to Nave":"Save & return to title",x,317,left,false,Argent.Blue))FinishPause(false);
             }else{
                 Argent.Icon("lock",new Rect(x+15,303,26,26),dim);
                 Label(SaveBlocked?"Saving unavailable":"Leave after combat",x+52,317,left-65,19,dim);
             }
             Argent.Rule(x,365,left,Argent.Blue);
-            volume=Setting(Key("Volume","Volume   /   D-pad left or right"),$"{RoundToInt(volume*100)}%",x,395,left,volume,0,1);
-            sensitivity=Setting(Key("Look sensitivity","Look   /   D-pad up or down"),$"{sensitivity:F1}",x,454,left,sensitivity,.35f,5);
+            volume=Setting(Key("Volume","Volume   ·   D-pad ← →"),$"{RoundToInt(volume*100)}%",x,395,left,volume,0,1);
+            sensitivity=Setting(Key("Look sensitivity","Look   ·   D-pad ↑ ↓"),$"{sensitivity:F1}",x,454,left,sensitivity,.35f,5);
             if(GuildRun){
                 string level=impactScale>.5f?"Full":impactScale>0?"Reduced":"Off";
                 if(Command(Key("F2","RB"),"Camera shake    "+level,x,529,left,false,aqua))CycleShake();
