@@ -97,6 +97,12 @@ Run [check_campaign.py](Tools/Colossus/check_campaign.py) with the extracted `--
 
 ### M7 Windows review
 
+**Hollow Nave sanctuary revision.** The elevated court now frames the Muster pavilion, forge and ivory portal between Veymar's drive ribs and amethyst growth. Mouse users can click the facilities, their labels or the knights. Directional navigation reveals the action guide. The campaign and Vesper encounter are unchanged.
+
+The local Windows review build `fec544a861564eb7b91c2f8cf5cb089a` includes the working copy's Armory UI. Launch `Build/SanctuaryReview/Unpacked/CyberVeil/CyberVeil.exe`. The package verified 141 files. Travel, opening and roster passed on the unpacked player with disposable profiles. See `Build/SanctuaryReview/Checks/summary.json`. In Play Mode all three buildings, three labels, two knights and Order opened and closed by simulated mouse input. The 1920 × 1080 capture is `Build/Hollow-Nave-Sanctuary.png`. Full campaign verification below belongs to the previous build.
+
+#### Earlier M7 checkpoint
+
 Launch `Build/CyberVeil-M7-Review/CyberVeil/CyberVeil.exe`. The controls are in `PLAY.txt` beside it. Unity 6000.7.0f1 produced Mono x64 build `4480cd033a044de59d15abf3f6de2914`. The private archive `Build/CyberVeil-M7-Windows-x64.zip` passed extraction and hash comparison for all 141 files. ZIP SHA-256 is `bce07b313d5f9598e80ecceab96af4837337a4aa1a7eb5f0e25c337efb90eaf2`.
 
 - **Campaign.** `5694ec7` and `34e1a86` connect both wing orders, the keeper, crossing surge, Spine and Black Heart. Schema 9 backs up an M6 order before its first migrated write. A prior M7 test player took a copied M6 QA order through victory. Editor storage, campaign, shop, draft migration and frontier tests passed. The frontier test simulated proofs for 1,000 seeds per wing order with safe, risky and mixed policies.

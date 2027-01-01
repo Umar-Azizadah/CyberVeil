@@ -20,6 +20,7 @@ namespace CyberVeil.Colossus
         readonly GUIContent caption = new();
         int focus, viewed, wing, arriving = -1;
         Vector2 lastMouse, pointer;
+        bool highlight, showControls;
         bool pad, waitRelease = true, hasFocus = true;
         float volume, age, scale, width, clock, opened;
         string message;
@@ -50,7 +51,7 @@ namespace CyberVeil.Colossus
         string Mark(int i) => Campaign.knights[i].Role;
         static string Specialty(int i) => Pilgrimage.evolutions[i];
         float Mid => width * .5f;
-        Rect Order => new(width-192,23,168,48);
+        Rect Order => new(width-167,9,146,46);
         Rect Main => new(Mid+177,616,238,52);
         Rect Back => new(Mid-415,616,139,52);
         Rect Review => panel==View.Order ? new Rect(Mid-415,616,212,52) : new Rect(Mid-70,616,232,52);
@@ -66,8 +67,8 @@ namespace CyberVeil.Colossus
         Rect CourtTag(int id)
         {
             var p=eye.WorldToScreenPoint(Anchor(id));
-            float w=id==1?170:164;
-            float y=Clamp((Screen.height-p.y)/scale-42,88,488);
+            float w=id==1?164:139;
+            float y=Clamp((Screen.height-p.y)/scale-47,68,495);
             return new Rect(Clamp(p.x/scale-w/2,18,width-w-18),y,w,42);
         }
 
@@ -133,6 +134,7 @@ namespace CyberVeil.Colossus
         void Open(View value)
         {
             panel = value;
+            if (value==View.None && !pad) highlight=showControls=false;
             opened = clock;
             waitRelease = true;
             sound.Cue("ui");
@@ -284,7 +286,7 @@ namespace CyberVeil.Colossus
             clock += dt;
             age += dt;
             int site = focus == 1 ? NaveDiorama.KnightSite(viewed) : focus;
-            court.Tick(clock,site,Campaign,arriving);
+            court.Tick(clock,panel==View.None && highlight ? site : -1,Campaign,arriving);
             sound.Mix(0,false,1,volume*(Loading ? .25f : 1),0);
             if (Loading || (!hasFocus && !ExpeditionStore.GuildTesting)) return;
             if (waitRelease)
@@ -338,24 +340,30 @@ namespace CyberVeil.Colossus
             if (cancel || Hit(Order)) { Open(View.Order); return; }
             if (nav != 0)
             {
+                highlight = showControls = true;
                 focus = (focus+nav+4)%4;
                 viewed = Campaign.selected;
                 sound.Cue("ui");
                 return;
             }
-            if (ok || Hit(CourtOpen)) { Inspect(); return; }
-            if ((!moved && !click) || Order.Contains(pointer) || CourtOpen.Contains(pointer)) return;
+            if (ok || showControls && Hit(CourtOpen)) { Inspect(); return; }
+            if ((!moved && !click) || showControls && CourtOpen.Contains(pointer)) return;
+            showControls=false;
+            bool knightTag=highlight && focus==1;
+            highlight=false;
+            if(Order.Contains(pointer))return;
             // The plaques are as clickable as the buildings. Keep the same
             // focus order for players switching back to the D-pad.
             for(int i=0;i<4;i++){
-                if(i==1 && focus!=1 || !CourtTag(i).Contains(pointer))continue;
+                if(i==1 && !knightTag || !CourtTag(i).Contains(pointer))continue;
+                highlight=true;
                 focus=i;
                 if(click) Inspect();
                 return;
             }
-            if(pointer.y>560)return;
             int target = court.Pick(point);
             if (target < 0) return;
+            highlight=true;
             focus = target > 3 ? 1 : target;
             viewed = focus != 1 ? Campaign.selected : target == 1 ? 0 : target-3;
             if (click) Inspect();
@@ -446,32 +454,36 @@ namespace CyberVeil.Colossus
         {
             var c=Campaign;
             // Spendable fragments, lives and pressure share one strip.
-            Argent.Mist(new Rect(-170,-36,780,166));
-            Argent.Mist(new Rect(width-265,-42,368,168));
-            Argent.Rule(34,74,438,blue);
-            Argent.Icon("shard",new Rect(41,32,29,30),blue);
-            CourtLine(c.cash+(c.cash==1?" fragment":" fragments"),78,47,120,18,silver,true);
-            Argent.Icon("knight",new Rect(207,32,29,30),silver);
-            CourtLine(c.Living+" alive",244,47,76,18,c.Living==1?Argent.Red:silver,true);
-            CourtLine("Corruption",318,47,96,18,lilac);
+            Argent.Mist(new Rect(-170,-36,780,166),.62f);
+            Argent.Mist(new Rect(width-265,-42,368,168),.58f);
+            Argent.Rule(27,56,434,blue);
+            Argent.Icon("shard",new Rect(32,18,24,25),blue);
+            CourtLine(c.cash+(c.cash==1?" fragment":" fragments"),66,30,115,17,silver,true);
+            Argent.Icon("knight",new Rect(191,18,25,25),silver);
+            CourtLine(c.Living+" alive",224,30,65,17,c.Living==1?Argent.Red:silver,true);
+            CourtLine("Corruption",296,30,92,17,lilac);
             for(int i=0;i<4;i++)
-                Argent.Jewel(426+i*19,47,17,i<c.corruption?Argent.Pink:Argent.Muted);
-            CourtAction(Order,pad?"Start":"Esc","Order",blue);
+                Argent.Jewel(398+i*18,30,15,i<c.corruption?Argent.Pink:Argent.Muted);
+            if(Order.Contains(pointer))Argent.Button(Order,blue,false,true);
+            Text(pad?"Start":"Esc",new Rect(width-160,10,58,40),17,lilac,true);
+            Fill(new Rect(width-104,21,1,19),new Color(.66f,.62f,.82f,.42f));
+            Text("Order",new Rect(width-91,10,67,40),17,lilac,true);
+            Argent.Rule(width-160,51,138,blue);
             // The only floating labels belong to the three facilities.
             // A knight's name appears on inspection so the floor stays clear.
             for(int i=0;i<4;i++){
-                if(i==1 && focus!=1) continue;
-                bool lit=i==focus;
+                if(i==1 && (!highlight || focus!=1)) continue;
+                bool lit=highlight && i==focus;
                 var r=CourtTag(i);
-                var accent=i==3?Argent.Violet:blue;
-                Argent.Mist(new Rect(r.x-49,r.y-22,r.width+98,89));
-                Argent.Mist(new Rect(r.x-44,r.y-13,r.width+88,68),.78f);
+                var accent=i==3?Argent.Violet:i==2?silver:blue;
+                Argent.Mist(new Rect(r.x-39,r.y-13,r.width+78,68),.66f);
                 if(lit)Argent.Button(r,accent,true,!pad&&r.Contains(pointer));
                 Argent.Icon(CourtSymbol(i),new Rect(r.x+17,r.y+8,26,26),lit?silver:accent);
                 Text(i switch{0=>"Portal",1=>Mark(viewed),2=>"Muster",_=>"Armory"},
-                    new Rect(r.x+47,r.y,r.width-61,r.height),18,lit?silver:lilac,true);
+                    new Rect(r.x+45,r.y,r.width-55,r.height),17,lit||i==2?silver:lilac,true);
                 if(!lit)Argent.Rule(r.x+17,r.yMax-3,r.width-34,accent);
             }
+            if(!showControls)return;
             var knight=c.knights[viewed];
             string destination=Altar?"Return to the altar":data.run!=null?"Resume "+ZoneName(data.run.zone):
                 CanChooseWing?"Choose your first wing":ZoneName(c.NextZone);
