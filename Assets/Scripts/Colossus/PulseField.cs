@@ -113,12 +113,12 @@ namespace CyberVeil.Colossus
             float crest=Clamp01(1-Abs(blinkAge-.117f)/.1f);
             if(crest>0){
                 var spark=new Color(2.8f,3.3f,5.2f,1);
-                for(int j=0;j<5;j++){
+                for(int j=0;j<4;j++){
                     float turn=j*2.4f+blinkAge*19;
                     var axis=new Vector3(Cos(turn),0,Sin(turn));
-                    float height=.085f+j*.113f+blinkAge*1.6f;
-                    float radius=(.4f+j*.114f)*(.66f+.34f*crest);
-                    Ring(launch+Vector3.up*height,radius,.052f*crest,spark,axis,360,.064f);
+                    float height=.085f+j*.155f+blinkAge*1.6f;
+                    float radius=(.4f+j*.15f)*(.66f+.34f*crest);
+                    Ring(launch+Vector3.up*height,radius,.032f*crest,spark,axis,360,.064f);
                 }
             }
             for(int i=0;i<18;i++){

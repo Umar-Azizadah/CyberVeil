@@ -53,7 +53,10 @@ namespace CyberVeil.Colossus
         private Material traceMaterial;
         private Vector3 takeoff;
         private static readonly int Tint = Shader.PropertyToID("_LightTint");
-        private bool Vanished => blinkTime >= .098f && blinkTime < .34f;
+        private static readonly int DissolveAmount = Shader.PropertyToID("_Dissolve");
+        private const float BlinkDuration = .53f, FadeDuration = .19f, AxesReturn = .425f;
+        private bool Vanished => blinkTime >= FadeDuration && blinkTime < BlinkDuration - FadeDuration;
+        private bool HideAxes => blinkTime >= 0 && blinkTime < AxesReturn;
 
         public void Init(Shader unlit, Transform player, Camera camera)
         {
@@ -69,6 +72,11 @@ namespace CyberVeil.Colossus
             particleShader = Resources.Load<Shader>("Effects/VeilParticle");
             if (!particleShader || !particleShader.isSupported) particleShader = unlit;
             dissolve = new Material(bank.dashMaterial);
+            // Keep the recovered directional dissolve, with a luminous cobalt surface
+            // and a narrower, hotter cut through the armour in dark encounters.
+            dissolve.SetColor("_BaseColor", new Color(.015f, .78f, 1.95f));
+            dissolve.SetFloat("_EdgeWidth", .05f);
+            dissolve.SetFloat("_EdgeColorIntensity", 3.5f);
             mantle = Copy(Aura, player);
             lens = camera.transform;
             flashShape = new Mesh {
@@ -189,8 +197,8 @@ namespace CyberVeil.Colossus
             foreach (var skin in skins)
             {
                 if (!skin.renderer) continue;
-                skin.renderer.forceRenderingOff = skin.hidden || Vanished || (skin.weapon && blinkTime >= 0);
-                skin.renderer.sharedMaterials = blinkTime >= 0 ? skin.blink : surge ? skin.surge : skin.original;
+                skin.renderer.forceRenderingOff = skin.hidden || Vanished || (skin.weapon && HideAxes);
+                skin.renderer.sharedMaterials = blinkTime >= 0 && !skin.weapon ? skin.blink : surge ? skin.surge : skin.original;
             }
         }
 
@@ -202,7 +210,7 @@ namespace CyberVeil.Colossus
             Play(Teleport, start, Quaternion.identity);
             takeoff = start;
             blinkTime = 0;
-            dissolve.SetFloat("_Dissolve", 0);
+            UpdateBlinkLight();
             ApplySkin();
         }
 
@@ -210,8 +218,9 @@ namespace CyberVeil.Colossus
         // Advance to the landing flare so the blades are visible at contact.
         public void RevealAxes()
         {
-            if (!bank || blinkTime < 0 || blinkTime >= .425f) return;
-            blinkTime = .425f;
+            if (!bank || !HideAxes) return;
+            blinkTime = AxesReturn;
+            UpdateBlinkLight();
             ApplySkin();
         }
 
@@ -271,26 +280,40 @@ namespace CyberVeil.Colossus
                 if (item.remaining <= 0) item.particles.gameObject.SetActive(false);
             }
             if (blinkTime < 0) return;
-            bool hidden = Vanished;
+            bool hidden = Vanished, axesHidden = HideAxes;
             blinkTime += dt;
-            if (blinkTime >= .53f)
+            if (blinkTime >= BlinkDuration)
             {
                 flash.gameObject.SetActive(false);
                 blinkTime = -1;
                 ApplySkin();
                 return;
             }
-            if (hidden != Vanished) ApplySkin();
-            bool landing = blinkTime > .3f;
-            float intensity = Mathf.Clamp01(1 - Mathf.Abs(blinkTime - (landing ? .43f : .09f)) / (landing ? .1f : .13f));
-            flash.gameObject.SetActive(intensity > 0);
-            if (intensity > 0) {
-                flash.SetPositionAndRotation(landing ? player.position + Vector3.up * .95f : takeoff + Vector3.up * .32f, lens.rotation);
-                flash.localScale = Vector3.one * ((landing ? 1.8f : 2.95f) * (.78f + intensity * .22f));
-                flashLight.SetColor(Tint,(landing ? new Color(.86f,.012f,1.36f) : new Color(.32f,.32f,9.6f)) * intensity);
-            }
-            float amount = Mathf.Clamp01(Mathf.Min(blinkTime / .11f, (.53f - blinkTime) / .22f));
-            dissolve.SetFloat("_Dissolve", amount);
+            if (hidden != Vanished || axesHidden != HideAxes) ApplySkin();
+            UpdateBlinkLight();
+        }
+
+        private void UpdateBlinkLight()
+        {
+            // Mirror the same sweep on return. On this mesh the helmet cuts at
+            // ~.14 and the last fragments disappear at ~.45, well before 1.
+            float t = Mathf.Min(blinkTime, BlinkDuration - blinkTime);
+            float amount = .45f * t / FadeDuration;
+            dissolve.SetFloat(DissolveAmount, amount);
+            bool launch = blinkTime < FadeDuration;
+            float pink = Mathf.SmoothStep(0, 1, 1 - Mathf.Abs(amount - .155f) / .086f);
+            float blue = launch ? Mathf.SmoothStep(0, 1, 1 - Mathf.Abs(t - .115f) / .078f) : 0;
+            if (!launch) pink += .13f * Mathf.SmoothStep(0, 1, 1 - Mathf.Abs(amount - .315f) / .12f);
+            flash.gameObject.SetActive(blue + pink > 0);
+            if (!flash.gameObject.activeSelf) return;
+
+            // The pink flare travels with the helmet. The blue pulse stays with
+            // the expanding rings, even when the dash ends against a wall.
+            float height = Mathf.Lerp(.94f, .4f, Mathf.InverseLerp(.18f, .335f, amount));
+            var center = Vector3.Lerp(player.position + Vector3.up * height, takeoff + Vector3.up * .43f, blue / (blue + pink));
+            flash.SetPositionAndRotation(center, lens.rotation);
+            flash.localScale = Vector3.one * (1.8f + 1.1f * blue + .55f * pink);
+            flashLight.SetColor(Tint, new Color(2.65f, 0, 4.8f) * pink + new Color(.035f, .095f, 9.6f) * blue);
         }
 
         private void OnDestroy()
