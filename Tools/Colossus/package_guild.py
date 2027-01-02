@@ -162,9 +162,10 @@ Cycle camera shake while paused      F2                    RB
 Bank the haul at the decision        Enter                 A
 Accept the optional fight            X                     X
 
-Firstborn slams both axes down. Veylith phases through enemies and can
-return to the anchor with a second press. Riftbinder gathers and crushes
-enemies. Ascendant launches small foes with charges and dives from above.
+Firstborn fuses both axes for two wide sweeps. The return hits harder.
+Veylith phases through enemies. Press again to return to the anchor.
+Riftbinder gathers and crushes enemies. Ascendant launches small foes
+with charges and dives from above.
 Land swings and perfect dodges to charge support outside the Black Heart.
 
 Activate the wing shrine and use E / Y at the seal with any knight.

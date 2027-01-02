@@ -86,7 +86,7 @@ Keep one original unadorned model and the shared dual-axe rig for now. Titles id
 
 | Knight | Passive | Signature | Support from the Nave |
 | --- | --- | --- | --- |
-| **Firstborn** · original heavy melee knight | Axe blows inflict more stagger. | Bring both axes down together in a devastating overhead strike. | Break enemy guards in front of the lead. |
+| **Firstborn** · original heavy melee knight | Axe blows inflict more stagger. | Great Cleave fuses both axes into an enormous greataxe. Sweep across the front and flanks, then strike back harder. | Break enemy guards in front of the lead. |
 | **Veylith** · spectral mobility | Shorter Blink cooldown. | Leave an anchor, phase through enemies with Phantom's crossing cut, then optionally recast to teleport back. | Spectral decoys draw pursuers away. |
 | **Riftbinder** · gravity and control | Longer axe reach. | Pull enemies together with Gravity and crush them at the center. | Throw a spectral axe that cuts on its outward and return paths. |
 | **Ascendant** · aerial combat | Charged attacks launch smaller enemies. | Rise and dive into a devastating impact, usable from the ground or against launched prey. | Summon a knight to dive onto the target. |
@@ -120,7 +120,7 @@ A technique changes play immediately. A later offer for that same owner can **ev
 
 Keep Iron Moon spectacular. Start by testing two blades for three seconds after a connected finisher, with a short reactivation delay. Each enemy can take one blade hit per interval across the whole orbit. Extra blades increase coverage while contact damage scales from the lead's basic axe strike. Refresh duration instead of stacking unlimited orbits. Tune damage, interval, coverage and uptime separately. Standing idle cannot keep an orbit alive.
 
-Some offers can transform signatures directly. Firstborn could hold the overhead strike while moving, Veylith could leave a damaging echo on return, Riftbinder could delay the crush for a wider pull, and Ascendant could rebound into a second dive. Keep these occasional. A general technique can feel different on every knight without a class restriction.
+Some offers can transform signatures directly. Firstborn could advance with the backswing, Veylith could leave a damaging echo on return, Riftbinder could delay the crush for a wider pull, and Ascendant could rebound into a second dive. Keep these occasional. A general technique can feel different on every knight without a class restriction.
 
 ### Shared relics
 

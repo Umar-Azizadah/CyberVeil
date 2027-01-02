@@ -8,6 +8,13 @@
 
 Use the existing Hollow Nave and Heart scenes, one active rig and the current model. Keep the order's journey through both wings, crossing, Spine and Black Heart. Preserve Vesper, warnings, balance and both endings. No Guild Beacons, mid-expedition rotation, extra memorial features, inheritance or personal leveling systems. The numbered steps below describe acceptance criteria. The checkpoint records the subset verified so far.
 
+### Firstborn · Great Cleave
+
+- Firstborn now fuses both axes and makes two 230° passes, dealing 98 and 145 base damage with stronger knockback on the return. The rear stays open. Each enemy can take one hit per pass and each pass gives a single camera impulse. Q / LB and the 4.2 second cooldown are unchanged. Guardbreak remains the support call.
+- Windows x64 build `03799b6de8b544949a5ec8f527edbfce` is in `Build/Firstborn`. The unpacked Kits test verified both contacts, flanks, range, rear exclusion, weapon recovery and three targets in one cast. Use `-cvGuildTest -cvGuildSlot <freshID> -cvGuildLoop Kits -cvCleaveFrames` in a batch player to capture the practice sequence. Local `GreatCleave.mp4` shows the two swings followed by a half-speed replay.
+
+- All seven Windows cases passed on this package, including Orchard-first and Lung-first campaigns, the Lung counterattack, opening, roster, travel and Kits. Both campaigns passed restart. See `Build/Firstborn/Checks/summary.json`.
+
 ### Four-knight review checkpoint
 
 - **Windows x64** · Unity 6000.7.0f1, build `19f2ff6caf024abcab215754b7e1e523`. Local ZIP `Build/OrderPreview/CyberVeil.zip` and unpacked player `Build/OrderPreview/Unpacked/CyberVeil/CyberVeil.exe`. Package inspection verified 141 files. Build report lists 0 errors and 31 warnings in legacy scripts outside Colossus. Keep the older player for continuing an earlier campaign.
@@ -30,7 +37,7 @@ Use the existing Hollow Nave and Heart scenes, one active rig and the current mo
 ### 2. Give each knight a distinct combat role
 
 - Retain dual axes, Blink, Perfect Blink, ripostes and Veil Surge. One signature input and one support call. Reuse Phantom's traversal for Veylith and Gravity's gathering for Riftbinder. Remove universal casts, stale bindings, prompts, shop gates and power checks. Decouple shrine seals and story proofs from the old ability flags. Test both wing orders without either specialist.
-- Firstborn tests stagger, overhead double-axe commitment and guard-breaking support. Veylith tests reduced Blink cooldown, phasing, valid anchor return and decoys. Riftbinder tests longer reach, pull and crush, and a returning spectral support axe. Ascendant tests charged launch on small enemies, manual airborne dive and a summoned diving strike.
+- Firstborn tests stagger, Great Cleave's fused axe and wide return swing and guard-breaking support. Veylith tests reduced Blink cooldown, phasing, valid anchor return and decoys. Riftbinder tests longer reach, pull and crush, and a returning spectral support axe. Ascendant tests charged launch on small enemies, manual airborne dive and a summoned diving strike.
 - Select lead and one other living supporter at the Portal. Brief manifestations leave control with the lead. Award meter per connected action and perfect dodge, with no recursive grants from secondary hits. No AI party or mid-stage replacement.
 - **Pass when** all 12 ordered pairs and four solo cases work, stationary bosses cannot be displaced, vertical targets settle safely and calls, death or transitions leave no stuck targets, cameras, duplicates or cooldown exploits. Regression-test original finale behavior before enabling any changed player actions there. Escalate conflicts with the protected encounter.
 

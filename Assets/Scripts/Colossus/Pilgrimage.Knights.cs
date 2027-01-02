@@ -8,7 +8,7 @@ namespace CyberVeil.Colossus
     public sealed partial class Pilgrimage
     {
         internal static string SignatureName(int role) => role switch {
-            0 => "Sunder", 1 => "Phantom", 2 => "Gravity", 3 => "Starfall", _ => ""
+            0 => "Great Cleave", 1 => "Phantom", 2 => "Gravity", 3 => "Starfall", _ => ""
         };
         internal static string SupportName(int role) => role switch {
             0 => "Guardbreak", 1 => "Decoys", 2 => "Recall axe", 3 => "Skystrike", _ => ""
@@ -20,7 +20,7 @@ namespace CyberVeil.Colossus
             3 => "Charged hits launch small foes.", _ => ""
         };
         internal static string SignatureText(int role) => role switch {
-            0 => "Slam both axes down to break the line.",
+            0 => "Fuse your axes and sweep twice in a wide arc.",
             1 => "Cut through foes. Press again to return.",
             2 => "Pull in nearby foes and crush them.",
             3 => "Leap and dive onto your target.", _ => ""
@@ -80,8 +80,8 @@ namespace CyberVeil.Colossus
             if(callLeft>0)TickSummon(dt);
         }
 
-        // The actual rig plays its heavy animation. Only the time to contact
-        // changes between the overhead, the gravity collapse and the dive.
+        // The heavy pose drives Gravity and Starfall. Great Cleave has its
+        // own two contacts, synchronized with the weapon's angular travel.
         bool KnightSignature(Vector3 heading,float dt)
         {
             var body=knight.transform;
@@ -105,14 +105,18 @@ namespace CyberVeil.Colossus
                     PhaseCut(target);
                     return true;
                 }
-                castLength=run.role==0?.55f:run.role==2?.63f:.68f;
+                castLength=run.role==0?CleaveLength:run.role==2?.63f:.68f;
                 castTime=castLength;
                 castHit=false;
                 float distance=target==null?6:Max(.2f,Distance(target.p,pos)-.65f);
                 castPoint=city.Move(pos,castAim*(run.role==3?Min(distance,8):run.role==2?2.4f:1.6f));
                 invincible=Max(invincible,castLength*.68f);
                 effects.RevealAxes();
-                if(run.role==2){
+                if(run.role==0){
+                    swing=0;
+                    cleaveHits.Clear();
+                    music.Attack(0,.84f,(FirstDraw+FirstEnd)*.5f);
+                }else if(run.role==2){
                     fx.Gravity(castPoint);music.Cue("gravity");
                 }else{
                     music.Attack(2,1,castLength*.62f);
@@ -121,7 +125,12 @@ namespace CyberVeil.Colossus
             }
 
             state.ChangeState(CharacterState.Attacking);
+            float previous=castLength-castTime;
             castTime=Max(0,castTime-dt);
+            if(run.role==0){
+                GreatCleave(previous,castLength-castTime);
+                return true;
+            }
             float t=1-castTime/castLength;
             swing=t<.62f?ContactPhase*t/.62f:Lerp(ContactPhase,1,(t-.62f)/.38f);
             if(!castHit){
@@ -137,9 +146,6 @@ namespace CyberVeil.Colossus
                         e.p=city.Move(e.p,ClampMagnitude(castPoint-e.p,dt*23));
                         e.stagger=Max(e.stagger,.16f);
                     }
-                }else{
-                    fx.Charge(.8f+t*.3f);
-                    fx.Ring(castPoint+up*.08f,1.9f-t*2,.105f,amber,castAim,165);
                 }
                 if(t>=.62f){
                     castHit=true;
@@ -180,32 +186,23 @@ namespace CyberVeil.Colossus
 
         void ResolveSignature()
         {
-            bool overhead=run.role==0,gravity=run.role==2;
+            bool gravity=run.role==2;
             var center=run.role==3?pos:castPoint;
-            var tint=overhead?amber:gravity?veil:frost;
-            float radius=overhead?4.1f:gravity?4.7f:5.1f;
+            var tint=gravity?veil:frost;
+            float radius=gravity?4.7f:5.1f;
             foreach(var e in foes){
                 if(!Available(e))continue;
                 var delta=e.p-center;
-                if(delta.sqrMagnitude>radius*radius||
-                    overhead&&Dot(e.p-pos,castAim)<-.85f)continue;
-                float raw=overhead?175:gravity?86:e.loft>0?178:118;
+                if(delta.sqrMagnitude>radius*radius)continue;
+                float raw=gravity?86:e.loft>0?178:118;
                 e.loft=0;
                 Damage(e,raw*(surge>0?1.25f:1),tint,delta.normalized*(gravity?3:14),
                     gravity?Strike.Gravity:Strike.Charge);
             }
-            fx.Wave(center+up*.18f,radius,tint,.3f,.19f,castAim,overhead?205:360);
+            fx.Wave(center+up*.18f,radius,tint,.3f,.19f,castAim);
             fx.Spray(center+up*.22f,tint,34,10);
             effects.Cut(city.Surface(pos),castAim,2,1);
             effects.Hit(city.Surface(center),false,true);
-            if(overhead){
-                var side=Cross(up,castAim);
-                for(int i=-1;i<=1;i+=2){
-                    var p=center+side*i*.46f;
-                    fx.Strand(p-castAim+up*.12f,p+castAim*3.5f,amber,clock);
-                    fx.Scuff(p,castAim,1.3f,true);
-                }
-            }
             music.Cue("slam");
             Kick(-castAim,.13f,.08f,-1.6f);
         }
@@ -390,6 +387,7 @@ namespace CyberVeil.Colossus
         void ResetKnightActions()
         {
             anchorTime=castTime=callLeft=signatureBuffer=readyCue=0;
+            cleaveHits.Clear();
             axeContacts.Clear();
             HideProjection();
         }

@@ -45,7 +45,18 @@ namespace CyberVeil.Colossus
                     yield return null;
                     kitInput=default;
                     Expect(run.signatureCD>0&&callLeft==0,"solo signature "+lead);
-                    if(lead==1){
+                    if(lead==0){
+                        while(castLength-castTime<.23f)yield return null;
+                        Expect(knight.Knight.Joined&&enemy.hp==startHP,"fuse before contact");
+                        capture("Kits-Greataxe");
+                        while(castLength-castTime<.405f)yield return null;
+                        Expect(startHP-enemy.hp==98,"opening sweep");
+                        capture("Kits-Cleave");
+                        while(castLength-castTime<.775f)yield return null;
+                        capture("Kits-Backswing");
+                        while(castTime>0)yield return null;
+                        Expect(startHP-enemy.hp==243&&!knight.Knight.Joined,"second sweep and weapon recovery");
+                    }else if(lead==1){
                         Expect(AnchorReady&&pos.z>startPoint.z,"phase through target");
                         yield return WaitKit(.2f);
                         capture("Kits-Phantom");
@@ -99,6 +110,21 @@ namespace CyberVeil.Colossus
                         Debug.Log($"CV KIT pair {lead}/{ally} damage={startHP-enemy.hp}");
                     }
                 }
+                // Move the same practice target after aim locks. Exercise both
+                // flanks at different frame rates and the open rear sector.
+                foreach(var trial in new[]{(30,5.1f,93f),(120,5.1f,-93f),(60,4f,175f),(60,7.4f,0f)}){
+                    Time.captureFramerate=trial.Item1;
+                    ResetFixture(0,-1);
+                    kitInput=new Intent{phantom=true};
+                    yield return null;
+                    kitInput=default;
+                    enemy.p=pos+Quaternion.AngleAxis(trial.Item3,up)*castAim*trial.Item2;
+                    while(castTime>0)yield return null;
+                    float expected=Mathf.Abs(trial.Item3)==93?243:0;
+                    Expect(1000-enemy.hp==expected,"sweep sector "+trial+" damage="+(1000-enemy.hp));
+                }
+                Time.captureFramerate=60;
+                Debug.Log("CV KIT Great Cleave passed • both flanks, open rear, range and recovery");
                 // Begin one swing before the finisher and exercise the actual
                 // contact path. Blades must expire and never charge the call.
                 ResetFixture(1,0);
@@ -129,6 +155,42 @@ namespace CyberVeil.Colossus
                 GuildAbsorb(ref blow);
                 Expect(blow==8&&SignatureCharges==2,"guard lockout and spare signature");
                 Debug.Log($"CV KIT Crescent + Hunger, guard and spare passed. Orbit damage={contactHp-enemy.hp}");
+                // Exercise a whole pack in the open court. The optional frames
+                // come directly from the live camera on an isolated QA slot.
+                bool record=System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-cvCleaveFrames")>=0;
+                ResetFixture(0,-1);
+                ResetTechniques();
+                run.spare=false;
+                run.growth=run.relics=run.awakened=0;
+                pos=At(0,-5.2f);
+                pairAwake=true;
+                for(int i=0;i<3;i++){
+                    var foe=foes[i];
+                    foe.Reset();
+                    foe.rig.gameObject.SetActive(true);
+                    foe.life=foe.hp=i==0?1000:180;
+                    foe.stagger=3;
+                    foe.cooldown=8;
+                    foe.p=pos+(i==0?forward*3:At(i==1?-4:4,1.4f));
+                    foe.rig.transform.position=city.Surface(foe.p);
+                }
+                yield return WaitKit(.65f);
+                // Hitstop uses unscaled time. A fast headless run can spend
+                // many more frames paused on impact than a captured run.
+                float from=clock;
+                bool pressed=false;
+                int frame=0;
+                while(clock-from<1.65f){
+                    bool press=!pressed&&clock-from>=.2f;
+                    kitInput=new Intent{phantom=press};
+                    pressed|=press;
+                    yield return null;
+                    if(record)capture($"Cleave-{frame++:D3}");
+                }
+                Expect(foes[0].hp==757&&foes[1].hp<=0&&foes[2].hp<=0&&
+                    !knight.Knight.Joined&&castTime==0,
+                    $"two sweeps through the pack: {foes[0].hp}, {foes[1].hp}, {foes[2].hp}, remaining {castTime}");
+                Debug.Log("CV KIT Great Cleave passed • centre and both flanks in one cast");
             }finally{
                 Time.captureDeltaTime=pace;
                 run=saved;

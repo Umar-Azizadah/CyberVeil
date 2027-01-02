@@ -98,6 +98,12 @@ namespace CyberVeil.Colossus
             Vector3 point=e.p+up*(e==boss?2.34f:e.kind==2?1.53f:1.32f)
                 -aim*(e==boss?1.16f:e.kind==2?.63f:.38f)-side*(across*.39f);
             e.rig.React(aim+side*(across*.68f),weight);
+            // Great Cleave reaches different enemies on different frames.
+            // Only the first contact per pass should stop time and kick the camera.
+            if(Cleaving&&cleaveHits.Count>1){
+                fx.Spray(point,color,6,7);
+                return;
+            }
             if(pendingWeight==0)effects.Hit(city.Surface(point),lethal,heavy);
             fx.Spray(point,color,heavy?6:3,5+weight*3);
             weight+=(lethal?.08f:0)+(e.kind>1?.045f:0);
@@ -124,7 +130,7 @@ namespace CyberVeil.Colossus
             float lift=phase?.032f:pull?-.103f:light?.027f:.055f+.087f*w;
             float zoom=phase?2.6f:-.6f-2.55f*w;
             bool guildAxe=GuildRun&&!awakeBoss&&!phase&&!pull;
-            if(guildAxe)GuildAxeKick(aim,light?side:0,w,zoom);
+            if(guildAxe)GuildAxeKick(aim,Cleaving?(castLength-castTime<ReturnDraw?-1:1):light?side:0,w,zoom);
             else Kick(dir,.055f+.116f*w,lift,zoom,.131f+.108f*w);
             float hold=Min(.094f,.019f+.071f*w)*(surge>0?.79f:1);
             stop.DoHitstop(hold,phase?.12f:.035f);

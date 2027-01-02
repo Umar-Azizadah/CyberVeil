@@ -14,7 +14,7 @@ The four-knight Windows playtest follows one order from the Hollow Nave to Vespe
 
 The Armory rolls a technique for each eligible living knight, including reserves. A later offer for a learned technique lets you choose one of two permanent evolutions. The purchase belongs to the named knight for this campaign. Relics, awakenings, facility repairs, secured proofs, fragments and corruption belong to the order.
 
-In the field, **Q** or **LB** triggers the lead's signature. Firstborn slams both axes, Veylith phases through a target and can return with a second press, Riftbinder gathers and crushes foes, and Ascendant dives onto enemies launched by a charged attack. Land axe blows and Perfect Blinks to fill the support gauge. **R** or **RB** calls the chosen ally outside the Black Heart.
+In the field, **Q** or **LB** triggers the lead's signature. Firstborn fuses both axes for two sweeping strikes, Veylith phases through a target and can return with a second press, Riftbinder gathers and crushes foes, and Ascendant dives onto enemies launched by a charged attack. Land axe blows and Perfect Blinks to fill the support gauge. **R** or **RB** calls the chosen ally outside the Black Heart.
 
 Choose the Orchard of Glass or Red Lung at the Portal. Explore the outer deck to silence the roost or vent the furnace before the fight. Activate the shrine and use **E** or **Y** at the seal with any knight. Return with five fragments or risk them and the proof for four more against the Glass Crown or three more in the Lung. Death or confirmed forfeit costs the lead, their techniques and unbanked rewards. Survivors keep their builds and remaining stock. Losing the last knight ends the campaign even with enough fragments to hire.
 

@@ -27,6 +27,7 @@ namespace CyberVeil.Colossus
         float clock, offset, reach;
         static readonly int[] Sides={-1,1};
         CyberKnightRig knight;
+        internal CyberKnightRig Knight => knight;
         BestiaryRig creature;
         public Vector3 Tip => knight ? knight.Tip : weapon ? weapon.TransformPoint(0,reach,0) : transform.TransformPoint(0,.45f,.6f);
         public Vector3 LeftTip => knight ? knight.LeftTip : Tip;

@@ -187,7 +187,8 @@ namespace CyberVeil.Colossus
                 // fractional swing time or closing the next input window.
                 float poseSwing=pinAxes&&swing>=ContactPhase?ContactPhase:swing;
                 knight.Pose(page==Page.Run?stride:0,charge>0?.18f:poseSwing,charge>0?2:move,dash*5,hurt*4,fallen,surge>0);
-                if(page==Page.Run)fx.Blades(knight.Tip,knight.LeftTip,poseSwing,move,surge>0,dt);
+                PresentCleave();
+                if(page==Page.Run)fx.Blades(knight.Tip,knight.LeftTip,Cleaving?-1:poseSwing,move,surge>0,dt);
             }
             PresentKnightActions();
             PresentFoes(page==Page.Run?dt:0);

@@ -282,6 +282,66 @@ namespace CyberVeil.Colossus
             handle.localRotation = Quaternion.Slerp(sheathed,wielded,blend);
         }
 
+        // Bring both grips onto the same haft before extending the original
+        // double-edged mesh. Keeping its renderer preserves Blink's ownership
+        // of visibility, the player's atlas and the emissive inlay.
+        internal bool Joined { get; private set; }
+        Color originalRim;
+        internal void Greataxe(float angle,float grip,float size,float bank)
+        {
+            if(!Joined){
+                originalRim=metal.GetColor(RimColor);
+                Joined=true;
+            }
+            var twist=angle*grip;
+            bone[0].localRotation=Turn(5*grip,twist*.28f,0);
+            bone[1].localRotation=Turn(4*grip,twist*.32f,-twist*.052f);
+            bone[2].localRotation=Turn(0,twist*.22f,0);
+            bone[3].localRotation=Turn(-5*grip,-twist*.61f,0);
+            var turn=Quaternion.AngleAxis(angle,Vector3.up);
+            var radial=turn*Vector3.forward;
+            var across=turn*Vector3.right;
+            // A slight rise keeps the far cutting edge off the ground. Roll
+            // the broad face toward the camera as the return stroke loads.
+            var shaft=(radial+Vector3.up*(.105f+.035f*bank)).normalized;
+            var edge=Quaternion.AngleAxis(-radial.x*(48+6*bank),shaft)*across;
+            var rotation=transform.rotation*Quaternion.LookRotation(edge,shaft);
+            var gripPoint=transform.TransformPoint(radial*.195f+Vector3.up*.37f);
+            var reach=transform.TransformDirection(shaft);
+            var root=gripPoint+reach*(1.22f*size);
+            var scale=Vector3.Lerp(Vector3.one,new Vector3(1.9f,3.82f,4.6f)/body.lossyScale.y,size);
+            for(int i=0;i<2;i++){
+                int arm=4+i*2;
+                int side=i==0?1:-1;
+                var shoulder=bone[arm];
+                var elbow=bone[arm+1];
+                var socket=new Vector3(side*.432f,.418f,0)-pivot[arm+1];
+                var gripTarget=gripPoint+reach*(side*.067f);
+                var fist=elbow.TransformPoint(socket);
+                var align=Quaternion.FromToRotation(fist-shoulder.position,gripTarget-shoulder.position);
+                shoulder.rotation=Quaternion.Slerp(shoulder.rotation,align*shoulder.rotation,grip);
+                var weapon=axe[i];
+                weapon.position=Vector3.Lerp(weapon.position,root,grip);
+                weapon.rotation=Quaternion.Slerp(weapon.rotation,rotation,grip);
+                weapon.localScale=scale;
+            }
+            bool visible=grip<.999f;
+            if(axe[1].gameObject.activeSelf!=visible)axe[1].gameObject.SetActive(visible);
+            metal.SetColor(MainColor,edgeTint+new Color(.72f,.31f,.06f,0)*size);
+            metal.SetColor(RimColor,Color.Lerp(originalRim,new Color(3.6f,1.52f,.42f),grip));
+            core.SetColor(MainColor,Color.Lerp(new Color(.24f,.025f,.47f),new Color(3,1.1f,.21f),grip));
+        }
+
+        internal void ReleaseGreataxe()
+        {
+            if(!Joined)return;
+            Joined=false;
+            axe[0].localScale=axe[1].localScale=Vector3.one;
+            axe[1].gameObject.SetActive(true);
+            metal.SetColor(RimColor,originalRim);
+            core.SetColor(MainColor,new Color(.24f,.025f,.47f));
+        }
+
         void OnDestroy()
         {
             if (porcelain) Destroy(porcelain);
