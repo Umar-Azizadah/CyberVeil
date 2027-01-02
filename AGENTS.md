@@ -20,27 +20,29 @@ Use the original gameplay footage, compiled build, recovered assets, source code
 
 Follow [GAME_DESIGN.md](GAME_DESIGN.md) as the authoritative creative direction. Rebuild the order of CyberKnights in the Hollow Nave and lead one knight at a time into Veymar, the dying mechanical god. Keep the inhabitants nameless and their species ambiguous.
 
-Preserve and enhance the established narrative, CyberKnight, dual-axe combat, corruption abilities, handcrafted environments, exterior reveal, Vesper encounter, and narrative endings.
+The approved four-knight design supersedes the M7 progression rules and the earlier guild review proposal. Use [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md) for delivery status. Keep historical implementation notes and frozen regression expectations separate from new gameplay requirements.
 
-Core gameplay pillars:
+### Guild and progression
 
-- Present the Hollow Nave as a living 3D diorama with an elevated, angled camera, visible knights and directly clickable facilities. Use the Expedition Portal, Armory and Muster with a memorial for the dead. Start with two living knights. Allow one paid recruit per campaign.
-- Deploy into short, handcrafted third-person encounters. Every horde is Veymar's immune response. Reuse existing regions, cinematic entrances, optional discoveries and the exterior reveal. Allow returning players to skip familiar introductions.
-- At safe encounter boundaries, offer extraction to bank rewards or continuation into greater danger with health, build, corruption and unsecured rewards intact. The campaign is one run. Each successful deployment closes a finite objective and refreshes the Armory once. No repeat farming. The order owns purchased ranks, equipment, secured powers, treasury and corruption until the campaign ends.
-- Teach through the first expedition. Establish the Knight's purpose, let players try the axes before the first build choice, and show new controls when useful. Verify a new profile and a returning one separately.
-- Preserve the original unadorned CyberKnight and dual axes. Match the original enemies' rich crimson, dark shadows and ivory accents. Integrate role cues into their anatomy and armour.
+- One guild journey is one roguelike run. Each expedition is a stage. Deploy one lead and select one other living knight for a manual support call when available. Keep the same lead and support throughout. A lone survivor can play solo. No Guild Beacons, field shopping, mid-expedition swaps, inheritance or expanded memorial systems.
+- Start with Firstborn and Veylith. Allow both Riftbinder and Ascendant to join in either order. All four can coexist. Never duplicate, revive or replace a fallen knight. Keep the current shared CyberKnight model and dual axes.
+- Firstborn has increased stagger, a double-axe overhead signature and guard-breaking support. Veylith has faster Blink recovery, a spectral phase strike with anchor return and decoy support. Riftbinder has extended reach, a gravity pull and crush, and a returning spectral axe for support. Ascendant launches small foes with charged attacks, dives from above and summons a diving support strike.
+- All share axe combos, Blink, Perfect Blink, ripostes and Veil Surge. Move Phantom to Veylith and Gravity to Riftbinder. No shared casts, shrine grants or gates requiring either knight. Both wing orders must remain completable after any legal loss.
+- Techniques are permanent purchases for the named knight for this run only. Offer randomized techniques per living owner each Armory refresh, including benched knights. The same technique may appear for another owner on later visits. Support mutually exclusive evolutions through purchases. No personal XP, service ranks, fatigue progression, mastery levels, skill trees or shared technique ranks.
+- Give fair coverage, avoid invalid and redundant offers, allow deliberate rerolls and save all rolled stock by owner. Changing lead, loss and reload cannot refresh the shop. A successful objective pays and refreshes once. All build decisions happen at home.
+- Shared relics, awakenings, headquarters improvements, secured proofs, treasury and corruption persist through expeditions and deaths within a run. Death or confirmed forfeit removes the lead and their techniques plus unbanked rewards and proof. No survivors means immediate failure regardless of funds. Retirement and either ending close the run. New runs retain only archive and discovery records, settings and tutorial history. Normal quit suspends play.
+
+### Combat and world
+
+- Favor simple, striking upgrades with emergent combinations. Keep orbiting blades, rare powerful relics, economic investments, defense, mobility, utility, risk and transformative effects. Preserve spectacular peaks. Control runaway recursion, unattended damage and unreadable effects through observed play. Avoid mandatory Fracture and prescribed item pairs.
+- Present the Hollow Nave as an elevated living 3D diorama with clickable Portal, Armory and Muster. Show repairs through the existing facilities. Keep navigation light, inspection deliberate and costs, ownership and consequences clear.
+- Teach axes before the first purchase and new actions when useful. Test fresh and returning profiles. Preserve short skippable introductions, atmospheric exploration and cinematic storytelling.
+- Build larger interconnected expeditions with branching routes, discoveries, distinct enemy roles, varied objectives and hazards. Every horde is Veymar's immune response. Use pacing and escalation beyond wave counts. Preserve the handcrafted regions, exterior reveal, original crimson enemies, dark shadows and ivory accents.
 - Preserve Vesper's arena, encounter, balance, warnings and both endings unchanged pending explicit owner approval. Adapt only campaign access and return. Keep hordes out of the final arena.
-- Responsive, weighty, satisfying hack-and-slash combat.
-- Death or confirmed forfeit permanently removes the deployed knight, their service and their specialty. Lose pending rewards and proof. Never revive a knight. Extinction ends the campaign. A fresh campaign keeps only archive discoveries, options and tutorial history.
-- All purchases, rerolls, evolutions, equipment and circuit decisions happen at the Hollow Nave. Keep combat uninterrupted, including safe wave checkpoints and shrine lessons.
-- Meaningful risk-reward corruption mechanics connected to Veymar's immune response.
-- Variable encounters, rewards, hazards, and branching pathways within handcrafted environments.
-- Atmospheric exploration, environmental storytelling, and cinematic encounters.
-- Meaningful replayability beyond initial campaign completion.
 
 The objective is to finish and release a distinctive, highly polished, replayable indie game within a focused production scope.
 
-Target approximately 1–3 minutes per encounter and 3–8 minutes per typical expedition, with optional longer continuation. M7 completes both wings, the crossing, Spine and the unchanged Black Heart. Stop after the M7 Windows review build. Do not start M8 without owner approval.
+M7 is the verified baseline. The new guild direction is approved for design. Implement only within the current authorized task. Do not start M8 balance and release work without owner approval. Treat previous encounter lengths as observations to revisit with larger routes.
 
 Prioritize expanding and repurposing existing content.
 
@@ -134,7 +136,7 @@ Preserve editable asset sources and reproducible generation scripts where practi
 - Add focused automated tests for important gameplay systems.
 - Exercise combat, movement, progression, interactions, and completion flows.
 - Verify repeated headquarters round trips, knight selection, cross-encounter carry, one-time rewards, failure at zero fragments, and save recovery at each decision. Check camera, cursor, input and audio ownership on every transition.
-- Inspect heavy waves with fog, projectiles, dodges and evolved attacks active. Check both wing orders, optional detours, succession, extinction, shop persistence, save migration and the unpacked Windows player. Check distant survivors and softlocks.
+- Inspect heavy waves with fog, projectiles, dodges and evolved attacks active. Check both wing orders, branching paths, all four recruits, solo and paired deployments, owner-specific purchases and evolutions, death, extinction, new-run resets, shop persistence, save migration and the unpacked Windows player. Check distant survivors and softlocks.
 - Inspect gameplay visually and refine presentation.
 - Produce and test standalone Windows builds.
 - Profile representative gameplay and address meaningful performance issues.

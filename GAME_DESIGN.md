@@ -1,22 +1,12 @@
 # CyberVeil — Game Design
 
-> **Approved campaign design.** M7 extends the M6 opening through the remaining wing, the crossing, the Spine and Vesper. One order carries its build and losses through the entire campaign.
+> **Approved direction for the four-knight guild redesign.** The [implementation plan](IMPLEMENTATION_PLAN.md) separates the existing M7 Windows build from future work. Item names, numbers, prices and example encounters below are prototypes for playtesting.
 
-## Game Vision
+## Game vision
 
-CyberVeil is a 3D cyber-medieval guild-management and hack-and-slash action roguelite. Players rebuild an order of CyberKnights within the Hollow Nave, then personally lead individual knights into the dying mechanical god Veymar through short, cinematic combat expeditions.
+CyberVeil is a cyber-medieval guild roguelike with cinematic third-person dual-axe combat. Rebuild the Hollow Nave and send one CyberKnight at a time into the dying mechanical god Veymar. Play boldly, discover powerful combinations and decide whose abilities to invest in before risking them in the field.
 
-The game has two complementary perspectives: an elevated, angled management view of a living miniature headquarters and a cinematic third-person action view during expeditions. The campaign, guild progression and roguelite mechanics form one unified experience, not separate modes.
-
-The objective is a compact, difficult, rewarding indie game with AAA-inspired presentation. Depth comes from combat mastery, meaningful management decisions, risk-taking and build experimentation rather than a large traversable world or a lengthy campaign.
-
-### Design pillars
-
-- **A living order:** CyberKnights physically inhabit the headquarters; the player develops a roster rather than managing an abstract collection of statistics.
-- **Cinematic combat:** Handcrafted arenas, dramatic entrances, readable enemies and responsive, weighty dual-axe combat.
-- **Risk and return:** The wings and crossing let the player bank progress or stake a knight and the entire haul on one more encounter.
-- **Transformative corruption:** Combat evolutions and relics change how the player fights, with greater power provoking a stronger immune response.
-- **Compact, replayable scope:** Reuse the existing world and assets through varied encounter sequences instead of building an open world.
+Keep the action central. Every purchase should be easy to understand alone and fun to combine. A brilliant build can overwhelm a crowd. Reading attacks, positioning, timing and knowing when to extract should still matter.
 
 ## Story
 
@@ -26,7 +16,7 @@ Veymar itself is the world.
 
 But Veymar is dying. Its internal systems are collapsing, corruption is spreading, and its civilizations are falling into darkness.
 
-The player rebuilds the order of CyberKnights in the Hollow Nave. Its ancient machinery preserves the record of those who served. It cannot bring back a lost consciousness. Living knights take up their predecessors' weapons and descend into Veymar to restore its heart.
+The player rebuilds the order of CyberKnights in the Hollow Nave. Its ancient machinery preserves the record of those who served. It cannot bring back a lost consciousness. The remaining order takes up its axes and descend into Veymar to restore its heart.
 
 Throughout repeated expeditions, the order discovers that hostile creatures are manifestations of Veymar's immune system. The inhabitants' excessive extraction of energy is slowly killing the very being that sustains their existence. The knights' own pursuit of power participates in this conflict.
 
@@ -41,107 +31,145 @@ The inhabitants remain nameless, with their origins and biology deliberately amb
 
 ## One campaign, one run
 
-All quantities are first playtest values. See the [implementation plan](IMPLEMENTATION_PLAN.md) for the migration and evidence.
+**The guild's entire journey is the run.** A deployment is one stage. Fight with one lead and one living supporter, bank a finite objective, then build the order at home. The most interesting purchase may be a spectacular technique for a knight you haven't deployed yet.
 
-A run begins when the order lights the Hollow Nave. It ends when the last knight dies, the player explicitly retires the campaign, or the existing ending plays. Between those points the same order, treasury, equipment, darkened circuits and decisions travel through every expedition. Closing the game suspends the campaign.
+| Event | Consequence |
+| --- | --- |
+| Press on | Keep the same lead, support, techniques, relics, wounds, Veil, charge, cooldowns, proof and unsecured haul. No shop or swap. |
+| Extract | Secure the objective and haul once. Advance the frontier and refresh the Armory once. A declined detour closes for this run. |
+| Death or confirmed forfeit | The deployed knight and their techniques are permanently lost. Lose pending proof and cargo. The supporter survives. No refund, free stock or payment. Another survivor can retry the unresolved objective. |
+| No recruited knight remains alive | **Immediate campaign failure**, even with enough money to hire someone. No emergency recruitment, revival or inheritance. Zero fragments alone never ends a campaign. |
+| Quit | Suspend the same attempt at the last safe boundary. Commit lethal outcomes before showing results. Reload cannot reverse death or reroll stock. |
+| Confirm retirement | Close the run voluntarily. Require explicit confirmation before replacing a live campaign. |
+| Resolve either ending | Victory closes the campaign. The final sacrifice counts as victory even with one knight remaining. A death before victory follows normal loss rules. |
 
-The central question changes as the order advances. Early on, which move should carry this run? After a narrow escape, is a third knight worth more than a second relic? At the Spine, is one more darkened circuit worth carrying into the Heart?
+**Within the run**, surviving knights keep all purchased techniques and chosen evolutions, even while benched. The guild retains its roster, treasury, shared relic collection and awakenings, sockets, headquarters upgrades, corruption, shop state, secured proofs and route choices through failed expeditions. After a failed Heart attempt a survivor may retry the gate with the remaining resources.
+
+**Across new runs**, retain settings, tutorial and intro history, archive discoveries, memories and ending records. No mechanical advantage transfers. Start with a fresh seed, two starting knights, two relic sockets, zero fragments and corruption, a fresh route and no purchases, upgrades or proofs. No inherited technique, gear, stats or previous survivor.
 
 ### The campaign route
 
-A campaign seed fixes shop draws, entry directions and enemy combinations within each challenge. Each wing draws one of two familiar pressures for its optional fight, disclosed at the portal. In the hunt, favor a leaper flank or ranged cover. In the Lung, favor shield pairs or a vent with mobile biters. Substitute roles within the budget. The player chooses the wing order. Each row below represents **one required deployment** on a deathless route. A successful return closes that objective and opens one new shop. The Armory shows the upcoming prices before the first deployment but has no stock until the first extraction. No paid stage can be repeated. The first five each pay five fragments. The sixth resolves the story.
+Preserve the finite route and skippable cinematic entrances. Reuse the authored regions, expanding them into interconnected spaces with landmarks, optional paths and quiet stretches. Use the seed to vary compatible enemy roles, side routes and encounter setups. Make the threat and extra reward visible before commitment. Keep the chosen wing order through retries.
 
 | Departure | Required objective | Decision or escalation |
 | --- | --- | --- |
-| 1. Nave assault | Clear the sentries and two assault waves. | Teach the axes and Blink. Return for the first shop. No extra fight on the first visit. |
-| 2. First wing | Choose Orchard or Red Lung. Learn Phantom or Gravity at its shrine and use it on the seal. Break the response. | Choose the power and regional threats to face first. A single optional fight follows the clear. |
-| 3. Other wing | Secure the missing proof and second power. | Add a complementary role to the existing formation within the attack budget. Offer a different optional fight. |
-| 4. Crossing | Survive the crossing and reach shelter. | Take the sheltered return or risk the existing extra surge for the bonus and one shop reroll. |
-| 5. Spine | Preserve the exterior reveal, then clear the final front. | Combine learned counters under the existing front pressure. Return for final preparations. No optional wave beyond the front. |
-| 6. Black Heart | Pass the original threshold and face Vesper. | Preserve the fight, choice and coda. No shop, extraction, extra waves or ordinary bounty inside. |
+| Nave assault | Clear the sentries and initial response. | Try the axes, Blink and Firstborn's signature before the first purchase. Return directly. |
+| First wing | Choose Orchard or Red Lung. Activate the shrine, break the seal and secure regional proof. | Pick an approach based on enemy composition, discoveries and the active build. |
+| Other wing | Secure the remaining proof. | Meet a new combination of familiar roles. Bank the objective or risk a detour. |
+| Crossing | Reach shelter through the immune response. | Help the wounded keeper or consider its gift. Risk the extra surge for cargo and a reroll voucher. |
+| Spine | Preserve the exterior reveal and overcome the final front. | Combine learned counters. Return for the last preparations. |
+| Black Heart | Pass the original threshold and face Vesper. | Preserve the fight, ending choice and coda. No ordinary waves, shops or extraction inside. |
 
-Keep staging short. Reuse stepped entrances and the authored routes. Start at the current frontier, even on a retry. Advance difficulty primarily through formation, shield cover, flanking, environmental pressure and combinations of familiar tells. Keep M5's stronger individuals, smaller packs and limits on simultaneous attacks. Do not multiply enemy life by both stage and corruption. Vesper takes no campaign difficulty modifier.
+Shrines are landmarks, story and switches. Every knight can activate a seal directly. Preserve blue Orchard and violet Lung guidance. No shrine unlocks, mandatory casts or permanent grants of Phantom or Gravity. Proof records a secured objective independently of combat abilities. Collecting a memory can update the archive immediately but never pays repeat currency.
 
 ### Extract or press on
 
-At a safe wing or crossing boundary the portal displays the knight, current life, five fragments at risk, proof, actual next threats, corruption and exact additional payout. Offer **Return** or **Press on**. This is the only economic decision in the field. No build, loot, recruitment or shop overlays interrupt attacks or wave breaks.
+At a safe optional boundary show current life, knight, unsecured proof and haul, actual next threat and exact extra payout. Offer **Return** or **Press on**. A successful detour adds to the same receipt. No repeat farming, field drafts, wave shopping, Guild Beacons or mid-expedition rotation.
 
-- Returning banks five, secures the objective and opens the next shop. In a wing, the shrine power becomes available to the whole order. Forgoing a side challenge closes it permanently for this run.
-- Pressing on keeps the same knight, wounds, Veil, cooldowns and build. One extra encounter only. A mixed assault or the crossing surge adds three. An elite hunt adds four. The Orchard offers the Crown hunt. Break the seal first, then clear two resident guards and the waves. Reserve the Crown for the hunt so the same keeper never fights twice. The Lung keeps its Costal Guard and offers a mixed assault. The crossing offers its existing surge. Vary entries and escorts by seed.
-- Winning the optional encounter banks the whole haul and returns home. Dying anywhere before extraction loses the haul, the pending proof and the knight. Choosing a wing locks the order on deployment. Retrying a failed wing cannot change the first wing. Another living knight may retry that same stage and offer. No payment, new stock or recovery tick occurs on failure. No farming kills, repeatable contracts, passive income or restocking by reloading. An extra fight consumes no second shop visit.
-- The portal shows the optional threat before departure, too. Preserve the shrine's safe first cast, the gold memory and optional environmental discoveries. A discovered memory can enter the archive immediately. Story proofs, spendable rewards and newly taught combat powers require extraction. No repeated memory pays fragments.
+Use the existing five paid returns as the starting economy. Five fragments each, plus four for the optional Crown hunt and three each for the Lung and crossing risks, give 25 on the safe route or 35 plus a voucher at full risk. Reward completing a route, never raw wave count. More enemies must not require more shop visits.
 
 ## The Hollow Nave and the order
 
-Keep the elevated, angled 3D diorama. Preserve the silver and ivory machinery, violet currents, fog, golden portal, clear central floor and small visible knights. Click a knight or facility directly. Support mouse, keyboard and controller. Show fragments, living knights, darkened circuits and the next objective at the edges. Approach each return as a short scene. The survivor walks in, the haul settles, and a vacant station makes a loss visible.
+Keep the elevated, angled sanctuary, gold portal, ancient machinery, violet vegetation, visible autonomous knights and clear central floor. Click facilities or knights directly. Let the player spend as little time as they wish at home. Tell the story of reconstruction through working machinery and the knights' activity.
 
-| Place | Player action |
+| Place | Role in the run |
 | --- | --- |
-| Expedition Portal | Inspect the next required objective, choose a wing when available, see threats and payout, select one living knight and confirm deployment. |
-| Armory | Buy evolution ranks, inspect relic links, reroll stock, equip relics and decide whether to darken a circuit. Preview the selected knight's effective build. |
-| Muster and memorial | Reuse the left chamber's footprint and machinery as an oath station. Inspect the reserve, recruit one new knight or read a fallen knight's record. Remove revival controls and reconstruction imagery. |
+| Muster | Start with Firstborn and Veylith. After the opening, offer both Riftbinder and Ascendant in either order. Each can join once. All four may live and fight in one run. Keep the existing simple memorial only. |
+| Armory | Compare named technique offers, manage shared relics and commit circuits. Forge repairs can add an offer reservation or a discount on the first reroll. |
+| Portal | Preview routes, threats and stakes, choose lead and support, then deploy. Securing both wing proofs restores the mechanism for a third shared relic socket. |
 
-### Service, succession and permanent death
+Facility upgrades belong to the order. Reveal physical repairs at meaningful milestones. No calendar, timers, expanded memorial, passive income or second currency.
 
-- **Start with two living knights.** The original CyberKnight leads the first tutorial. A second already stands watch, so an early mistake leaves a real choice of successor. No resource payment is required to switch. Both keep the original silhouette and axes. The inhabitants remain nameless. Use role icons, personal marks and service records.
-- **Specialties change play.** The founder contributes one rank of Toll, the reserve one rank of Backdraft. After the Nave, offer one candidate with Iron Moon or Glass Rain, fixed by seed and visible before purchase. Recruiting costs five fragments. At most three distinct knights can ever serve in a campaign, including those who die. No dismissal, replacement supply or emergency revival.
-- **Service matters.** After two successful extractions by the same knight, their specialty contributes a second rank. One service mark per banked stage. Kills and optional fights award no additional marks. Sum personal and purchased ranks up to the existing rank-three cap. Preview overlap and show which ranks another knight would inherit. No hidden loss of a purchased rank.
-- **Why rotate?** A successful knight returns winded. On their next departure they start with 75% life unless another knight has banked a stage since. A fresh knight starts at full life. A winded knight can always deploy. Benched knights visibly rest and recover only on another's successful return. No stacking penalty, timers or paid healing. Normalize starting life to full for every Black Heart attempt and show this at the portal. No recovery within a continued expedition beyond existing combat effects.
-- **Death is final.** Record the fatal blow, a counter tip, service and lost cargo. Extinguish the knight's station. Remove that identity from selection forever within this campaign, including the founder. Their specialty and service die with them. The order keeps its purchases, treasury, powers already secured, proofs and corruption. With one survivor left, show an explicit last-knight warning. With none, close the campaign immediately, even if a recruit was affordable. No last-chance shop.
-- **A choice after loss.** A winded founder and a fresh reserve reach the Lung with five fragments. Recruit a third knight, buy a relic, or buy an evolution and save two. Sending the reserve preserves the founder and rewards dodging. Sending the founder risks a veteran for stronger heavy blows. No background missions, consumable upkeep or passive fragment production.
+### Four CyberKnights
+
+Keep one original unadorned model and the shared dual-axe rig for now. Titles identify combat roles. All retain manual combos, charged strikes, Blink, Perfect Blink, ripostes and Veil Surge. Give each one passive, one signature on the same input and one support action. Every signature works on recruitment.
+
+| Knight | Passive | Signature | Support from the Nave |
+| --- | --- | --- | --- |
+| **Firstborn** · original heavy melee knight | Axe blows inflict more stagger. | Bring both axes down together in a devastating overhead strike. | Break enemy guards in front of the lead. |
+| **Veylith** · spectral mobility | Shorter Blink cooldown. | Leave an anchor, phase through enemies with Phantom's crossing cut, then optionally recast to teleport back. | Spectral decoys draw pursuers away. |
+| **Riftbinder** · gravity and control | Longer axe reach. | Pull enemies together with Gravity and crush them at the center. | Throw a spectral axe that cuts on its outward and return paths. |
+| **Ascendant** · aerial combat | Charged attacks launch smaller enemies. | Rise and dive into a devastating impact, usable from the ground or against launched prey. | Summon a knight to dive onto the target. |
+
+Phantom belongs to Veylith, Gravity to Riftbinder. Remove both as universal actions. A fixed or heavy enemy can resist displacement while still taking the hit. Anchor returns must respect walls and ledges. Keep aerial targets readable, reachable and within the camera frame.
+
+Choose a different living knight to support the lead. Build a single call through connected axe swings and perfect dodges. Trigger it manually. The supporter briefly manifests without taking control, inheriting the lead's equipment or running a second full combat rig. A lone survivor remains fully playable without a call. No progression from service, fatigue, XP, personal mastery levels or skill trees. Let offers and encounter matchups encourage rotation at home.
 
 ## Armory and build development
 
-The order owns the build. Only the deployed knight's specialty changes when swapping. Equipment can be rearranged freely at headquarters, including after a death. Deployment locks the loadout until return. Keep the existing six evolutions, eight relics, manual inputs and proc rules. Let the player see which action triggers an effect and what a linked upgrade adds.
+**Techniques belong to one knight. Relics and headquarters belong to the guild.** Name the recipient before the price. “Veylith · Iron Moon” permanently teaches only Veylith for this run. If Firstborn later sees Iron Moon, that is an independent purchase. Duplicate copies on different owners are valid. A surviving knight never loses a technique on extraction, failure by another lead, support duty or a change of equipment.
 
-| Offer | Starting rule |
-| --- | --- |
-| Evolution | Three fragments per rank. Up to three purchased ranks per line. Ranks are always active. Show effective rank before and after for every survivor. |
-| Relic | Four fragments for a unique relic. Own any purchased relics for the campaign. Equip two initially. Stored relics grant no effects. |
-| Third socket | Five fragments and one permanent corruption. Always available once both wing proofs are banked, provided corruption is below four. |
-| Reroll | One fragment, then two, then locked for this shop. A crossing voucher waives the first fee, consuming that roll. Never reroll a recruit. |
-| Awaken | No fragments. Add one corruption to awaken an equipped, unawakened relic. Preview the gift and the next threat. No refunds or resale. |
+### Controlled randomness
 
-Each of five successful returns deals four offers, normally two evolution ranks and two relics. Purchases remove offers until the next roll or restock. A reroll replaces only unsold offers. Preserve one unbought offer for the next shop for free by marking it before deployment. It occupies one of the next four spaces. No reservation beyond the final shop. Taking a loss preserves the exact stock, prices, reservation and remaining rerolls. Reopening a window changes nothing.
+- Each fresh shop draws one named offer per eligible living knight plus two shared relic offers. Show all recipients together. The lead has no priority. New hires receive their own seeded offer without rerolling existing stock. A reserved technique retains its owner and occupies that owner's next slot. A reserved relic occupies a shared slot.
+- Draw from each knight's compatible unowned techniques and eligible evolutions. Avoid the same base technique twice on a rack when alternatives exist, prefer unseen options and avoid repeating a declined offer immediately. Allow the same technique on different knights across visits. Broad techniques are open to everyone. Signature changes must match the recipient.
+- Once a knight owns a base technique, periodically surface its evolution alongside opportunities to start something different. After a missed refresh, prioritize an eligible evolution next time. Keep shared offers varied and suppress owned uniques, exhausted upgrades and effects with no remaining use. Let a player reserve an unsold offer or pay to reroll unsold stock at home. Respect the named owner and never replace a purchase.
+- Persist the generated inventory, owner IDs, exclusions, paid rerolls, reservation and offer history. Reopening, changing lead, dying or reloading never generates a new hand. Retire offers for a fallen owner without free replacement. A newly banked objective refreshes once. All prices, counts and rarity weights are playtest values.
 
-1. Filter owned relics, capped lines, duplicates and effects with unavailable prerequisites. Keep Press Choir tied to Touch, Borrowed Edge to Roots and campaign Phantom, Heartwire to Iron and campaign Gravity. Require a working mark source for effects that need one. Keep the memory discoveries reachable using existing local detours. Keep denied offers out of rerolls.
-2. The first shop guarantees an affordable rank and a relic that links to a living knight's specialty. Include that evolution in the same deal. The specialty lets the player try the pair immediately for four fragments. On subsequent first deals, include one compatible complement to something owned when possible. Keep the other draws random. A synergy offer need not be the strongest immediate purchase.
-3. Draw without replacement. Favor unseen offers on rerolls. Fill shortages from the other category. Show fewer offers if necessary. Disable paid rolls with no possible change. Never charge for an invalid purchase. No debt, interest, idle earnings or random shop events.
-4. Show a compact comparison before spending. For example, Split Bell marks the third slash. Toll makes a heavy erupt and their link fractures survivors. A reserve carrying Afterimage can instead Blink through a windup, leave a Backdraft blast with extra reach, then release an echoed charged heavy if awakened. Heartwire and Arc reward tightly packed targets once Gravity is secured. Preserve the rule that generated hits cannot start another chain.
+### Specialize through purchases
 
-### Economy check
+A technique changes play immediately. A later offer for that same owner can **evolve** it once. Choose one of two mutually exclusive transformations at purchase. No branching prerequisites, level grind or separate menu. Show one sentence for the base effect and the two outcomes only on inspection. Mix new tricks, simple improvements and exceptional late combinations. The following are prototype examples, not a fixed catalog.
 
-The safe route pays **25** before Vesper. Taking every optional fight pays **35** plus one reroll voucher. Then the shop closes on deployment. A safe player can afford four ranks (12), two relics (8) and a third knight (5), or buy two ranks (6), three relics (12) and the socket (5), leaving two. The full-risk route can buy four ranks (12), three relics (12), a socket (5), a recruit (5) and one paid first reroll (1). These are possible budgets, never guaranteed stock. No purchase, proof or finale entry requires the optional money.
+| Technique | Immediate benefit | Pick one evolution when offered |
+| --- | --- | --- |
+| Iron Moon | Land a combo finisher to release orbiting blades for a short time. | **Crescent** sends the blades outward on the next heavy. **Eclipse** tightens the orbit and intercepts ordinary shots. |
+| Arc | A finisher sends lightning through nearby enemies. | **Storm** jumps farther through crowds. **Return** sends the last bolt back into the original target. |
+| Backdraft | Blink carries the current combo forward. | **Slipstream** extends the dash. **Reprise** lets a perfect dodge repeat the previous slash. |
+| Toll | Charged blows penetrate ordinary guards. | **Hammer** greatly increases stagger. **Fault** sends a narrow ground cut through the line. |
+| Red Feast | A completed combo restores extra Veil. | **Hunger** trades some Veil gain for healing. **Frenzy** briefly accelerates the next combo. |
 
-Example opening with five fragments and an offered Toll and Split Bell. Buy the Bell for four and keep one. The founder's specialty activates the link immediately. Reserve Toll for the next deal. After a safe wing extraction the order has six. Two ranks cost all six, a new knight leaves one, or one rank and a reroll leave two. If the founder dies before banking, the reserve inherits the Bell but must purchase Toll to recreate that combination. The same offer survives the loss.
+Keep Iron Moon spectacular. Start by testing two blades for three seconds after a connected finisher, with a short reactivation delay. Each enemy can take one blade hit per interval across the whole orbit. Extra blades increase coverage while contact damage scales from the lead's basic axe strike. Refresh duration instead of stacking unlimited orbits. Tune damage, interval, coverage and uptime separately. Standing idle cannot keep an orbit alive.
+
+Some offers can transform signatures directly. Firstborn could hold the overhead strike while moving, Veylith could leave a damaging echo on return, Riftbinder could delay the crush for a wider pull, and Ascendant could rebound into a second dive. Keep these occasional. A general technique can feel different on every knight without a class restriction.
+
+### Shared relics
+
+Store and freely re-equip purchased relics at home. Two equipped initially, up to three. The lead uses the shared loadout. Awakenings stay on the relic. Use shared actions to produce combinations without hard-coded pairs. A rare offer should change a plan, never be necessary to finish. Start with these candidates.
+
+| Relic | One rule | Awakening idea |
+| --- | --- | --- |
+| Feathersteel · movement | Move faster while swinging. | Keep that speed while charging a heavy. |
+| Split Bell · offense | Every third direct axe hit on one foe adds a heavy blow. | Interrupt ordinary windups. |
+| Suture · defense | Absorb part of a hit, then recharge in combat. | Prevent stagger on that hit. |
+| Glass Wake · mobility | Blink leaves a slowing trail. | Crossing it grants a burst of speed. |
+| Lodestone · control | Finishers gather nearby smaller foes. | Gain Veil even against a fixed target. |
+| Heartwire · target switching | Carry part of the previous axe hit onto a different target. | Slow that target. |
+| Afterimage · ability | Repeat part of the first axe hit after Blink. | Repeat a larger share. |
+| Hollow Crown · risk | Sacrifice maximum life for stronger direct blows. | Increase the damage bonus. |
+| Spare Spring · rare | Store a second signature use. | Restore a use on entering a new encounter. |
+| Choir of Steel · rare | During Surge a spectral knight mirrors each manual combo finisher. | Mirror the opening slash as well. |
+
+Make a few powerful interactions visible. Riftbinder can gather a pack and land Arc through the crush. As support, Riftbinder can sweep Firstborn's guarded lane twice with the returning axe. Ascendant can launch prey, dive and release Iron Moon with a finisher. Veylith can Blink between targets to combine Afterimage and Heartwire. A mirrored hit cannot recursively mirror itself. Count a swing once for support charge. Let deliberate timing, positioning and setup produce extraordinary peaks.
+
+### Spending choices
+
+Starting prices for testing are five fragments per recruit, two per technique or evolution, three per ordinary relic, five per rare relic and five plus one circuit for the third socket. At 25 fragments a player can recruit both, buy two ordinary relics and make four technique purchases with one fragment left. The full-risk route can add a rare relic and a socket. Test concentrating four purchases on one lead against spreading them across the order.
+
+Include economic upgrades alongside combat choices. For example, a two-fragment salvage contract adds one fragment on each successful optional objective for the rest of this run. Show it early enough to profit and preview the remaining eligible rewards. Another option is a forge improvement that discounts rerolls. Keep the upside tied to decisions. No farming or rewards for sacrificing knights.
 
 ## Campaign corruption
 
-Each campaign starts with four lit circuits at zero corruption under normal rules. Darken at most **one circuit per new shop**, either to awaken a relic or to open the third socket. Unused opportunities expire when the next shop arrives. Failure never refreshes the allowance. This makes early investment valuable and prevents buying every gift just before Vesper. Awakening and opening the third socket each darken one lamp at headquarters. Make these steps deliberate, with a separate confirmation. Equipped awakened relics grant their gifts. Storing one turns off the gift and leaves its circuit dark. Re-equipping costs nothing. Never allow a fifth point. At the cap, ordinary purchases and swapping remain available.
+Start with four lit circuits. At home darken at most one per new shop to awaken an equipped relic, open the third socket or accept the keeper's gift. Storing an awakened relic disables its bonus without refunding corruption. No fifth point or cleansing through death. Keep ordinary shopping and swapping available at the cap.
 
-| Level | Power and pressure, cumulative unless stated |
-| --- | --- |
-| 0 | Standard loadout and existing base packs. |
-| 1 | First gift or socket. One extra reinforcement per ordinary wave. Couriers can rally their partner where present. |
-| 2 | Surge marks enemies. Repairs become possible. Allow a third committed attack in wing assaults, retaining the smaller hunt budget. |
-| 3 | Ripostes echo. Keepers can send aftershocks. Two extra reinforcements total per wave. |
-| 4 | Surge can repeat a break. Preserve Vesper's original maximum-corruption recall using the last secured wing. |
+The selected gift supplies the power. Preview cumulative pressure before confirmation. Start with reinforcements and rallies, then repairs and more simultaneous attackers, then faster guardian responses, then maximum pressure and the existing Heart recall. Preserve the keeper's alternative of giving life for protection from the first Heart pulse. Distinguish the keeper's faster Veil gain and faster threats from ordinary awakenings. Reflect darkened circuits in the sanctuary.
 
-Only equipped relics can be awakened. A third awakening requires buying the third slot or temporarily swapping a relic. A fourth point is possible through the socket and three awakenings even without a vow. Before each commitment show the active gift, any new shared perk, the next room's changed composition and the unrecoverable cost. Show the actual hazard when unlocked without revealing Vesper early. On the last visit explicitly warn if a level adds no remaining field penalty. Holding back therefore leaves room for one final opportunity. Keep the old conduit cleanse out of this campaign. Any existing vow or keeper option that changes corruption must consume the same budget once. Defer enabling those variants until tested. Keep their story and legacy saves intact.
+Keep Fracture as an optional reward for a precisely released heavy. The next heavy exploits the opening. Retire universal shrine marks, mandatory mark-source equipment checks, fixed relic links and automatic corruption attack copies in field combat. Preserve the protected finale. Favor rare dramatic moments over uniform damage bonuses.
 
 ## Combat, teaching and presentation
 
-Preserve and enhance responsive, weighty manual dual-axe combat: combos, charged attacks, dodging, Blink, ripostes, existing corruption abilities and Veil Surge. Retain impactful audio, hitstop, screen shake, weapon trails, enemy damage flashes and contact-point effects. Prioritize responsive controls and readable combat over spectacle that obscures threats.
+Keep the camera close to the action, hits weighty and silhouettes legible. Preserve contact effects, weapon trails, impact audio, hitstop and adjustable shake. Stage bursts around the player's actions, leaving enemy tells visible. Teach the first move when it becomes useful, then let players experiment. Show the support crest when relevant. Keep detailed stats, next evolutions and exact timing in inspection. No permanent instructions or combat build menus.
 
-Open on the city going dark. Highlight the first knight, the reserve and the Portal. The first sentry teaches reach. The pair teaches Blink, riposte and charged attacks. The gold memory remains optional. Flow straight into the waves. Kills still trigger combat effects, streaks, feedback and Veil generation. Drop kill XP, field drafts and the in-combat upgrade bar. Show the current wave, danger, equipped effects and secured objective progress. Explain first purchases only once the knight brings money home.
+## Expedition variety
 
-Keep short skippable establishing shots, existing third-person movement, shrine interactions, blue Orchard and violet Lung guidance. Award local shrine powers automatically on interaction. Teach with a safe cast and live targets. Move any rear aqueduct reward into a discovery or shop eligibility, never an in-field build pick. Retain pause references and adjustable shake.
+Build larger interconnected expeditions around changes in what the player does. Let a scout retreat to rally a patrol, shield bearers escort a repairer, a leaper stalk a flank or a ranged nest overlook a narrow crossing. Mix ambushes, pursuit, breaking a formation, navigating a live hazard, isolated duels and open horde battles. Alternate these with discoveries and quiet vistas. Keep enemies readable before increasing simultaneous attacks.
+
+In the Orchard a high path might silence ranged cover before the courtyard, while a lower crystal passage offers a memory and a flanking pack. In the Lung a side valve might vent the next chamber or leave the hazard active for a shorter route. Reconnect branches at landmarks. Keep optional payouts finite and preserve the meaningful extraction decision. More waves are a tool for pacing, never the primary source of variety.
 
 ## The Immune Response and Enemy Design
 
 The knight is the invader. Signal immune surges through sound, light, environmental reactions and visible enemy entry points. Give crowds a readable front, room to move and a limited number of simultaneous threats.
 
-Preserve regional combat identities:
+Give each region its own combat identity.
 
 - The first Nave rush teaches cleaving and evasion.
 - The Orchard favors leaps, flanks and crystal lanes.
@@ -160,27 +188,12 @@ Communicate enemy attacks primarily through animation, stance, sound and weapon 
 
 Use contrasting calls and brief highlights to reinforce poses. Keep floor warnings for genuine area hazards and marked landings. Preserve Vesper's existing warnings unchanged. Enemies should actively challenge the player's positioning, timing and aggression, with readable recovery windows and mixed-role encounters.
 
-## What survives
-
-| Lifetime | Contents | Boundary |
-| --- | --- | --- |
-| Profile | Settings, tutorial and intro flags, archive, memory discoveries, eligible content, ending history and unlocked vow options | Keep on a new campaign. No fragment stipend, combat ranks, free relics or automatic wing proofs. |
-| Campaign | Seed, current frontier and secured powers, treasury, stock, purchases, roster and memorial, personal service, corruption, story choices | Persist through every deployment and loss. Seal the final record at victory, extinction or retirement. |
-| Expedition | Deployed identity, temporary life, Veil, charge and cooldowns, encounter and pending rewards | Carry uninterrupted on continuation. Settle once. Start the next departure with its stated life, zero Veil and ready actions. |
-| Encounter | Active actors, projectiles, effects, threat reservations and local hazards | Rebuild at an authored safe checkpoint. Never replay a paid result. |
-
-A lethal hit commits loss before the return screen. A pending death cannot be suspended or converted into an extraction. An explicit forfeit after deployment has the same cost, with confirmation. Normal quit preserves the attempt and locked route at its last safe boundary. If Vesper kills the knight, another living knight can retry the same gate with the same economy. The boss fight starts fresh. Victory enters the unchanged ending sequence. The sacrifice in Save Veymar counts as a victory even with one knight left.
-
-Show a short closing record with stage reached, knights lost, surviving build, ending or cause, and discoveries. **New campaign** requires explicit confirmation when replacing a live run. Start a new seed, treasury at zero, two fresh identities, empty purchases, the original two slots and a fresh route. No surviving knight crosses into the new campaign. Replay value comes from different wing orders, stock, affinities, linked builds, corruption commitments and both endings.
-
 ## Presentation and scope
 
 Keep the world's gold portals, crimson enemies and violet corruption. Take the interface from the original CyberVeil health bar. Carry its engraved silver points and paired blue and violet stones into slender, symmetrical flourishes, open corners and fine dividers. Give headings a flowing serif hand. Leave space around each decision, with a soft shadow wherever the landscape competes with the words. Keep the knight and the scenery visible.
 
-Use the same engraving for each relic or evolution wherever it appears. Place paired gemstones around the main action and use a hollow silver setting for an empty corruption slot. Explain an upgrade through its trigger, effect and equipped partner. Show the actual cost, remaining treasury and consequences before a commitment. Compare taking a bounty home with risking it side by side, including what death would take.
+Use the same engraving for each relic or technique wherever it appears. Place paired gemstones around the main action and use a hollow silver setting for an empty corruption slot. Explain an upgrade through its owner, trigger and effect. Show the actual cost, remaining treasury and consequences before a commitment. Compare taking a bounty home with risking it side by side, including what death would take.
 
 Headquarters uses an elevated diorama camera, visible autonomous knights, clickable facilities, a compact resource display and contextual management panels. Expedition gameplay uses the existing third-person camera and HUD, with clear objective tracking, health, Veil Surge, active build indicators and unsecured rewards. Keep the center of the screen unobstructed.
 
-Retain the original exterior reveal, world, enemy palette, audio, environments, axe handling and both endings. No campaign modifier or ordinary defender enters Vesper's arena. Reuse the existing three regions and later authored approach. Limit the first version to assaults, one hunt, three facilities, three knights over a campaign, six evolution lines, eight relics and one currency. Keep encounter pacing near 1–3 minutes and typical expeditions around 3–8 minutes. Measure campaign pacing separately, including decisions at home.
-
-**First approval test.** Play the Nave continuously, spend the first five fragments, choose a wing, lose the founder on a bonus fight and return as the reserve. The new knight must use the purchased effects, face the same unresolved frontier, and receive no duplicate income. Compare against a safe extraction and a campaign-ending loss. Expand to the full route only when this loop is worth replaying.
+Use the shared model until the owner supplies visual redesigns. Identify the lead, supporter and offer recipient with consistent role glyphs, titles and motion. Keep detailed knight information behind deliberate inspection. Do not use color alone to distinguish an owner, risk or rare offer.
