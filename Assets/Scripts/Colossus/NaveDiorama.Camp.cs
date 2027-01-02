@@ -119,10 +119,11 @@ namespace CyberVeil.Colossus
             m.Block(chest+up*.127f+back*.286f,new Vector3(.095f,.13f,.039f),steel);
 
             // One votive lamp per living knight. Empty pedestals mark their absence.
-            for(int j=0;j<3;j++){
+            for(int j=0;j<vows.Length;j++){
                 var foot=j==0?new Vector3(-1.41f,0,-.92f):
-                    j==1?new Vector3(.99f,0,.03f):new Vector3(-.96f,0,-1.12f);
-                float h=j==2?.23f:j==1?.86f:.55f;
+                    j==1?new Vector3(.99f,0,.03f):
+                    j==2?new Vector3(-.96f,0,-1.12f):new Vector3(.51f,0,-1.07f);
+                float h=j==2?.23f:j==1?.86f:j==3?.42f:.55f;
                 m.Block(foot+up*(h*.5f),new Vector3(.28f,h,.28f),iron);
                 m.Block(foot+up*h,new Vector3(.36f,.054f,.36f),steel);
                 var watch=Node("Oath "+(j+1),musterSite,foot+up*(h+.027f));
@@ -184,6 +185,30 @@ namespace CyberVeil.Colossus
             m.Block(anvil+up*.389f,new Vector3(.393f,.075f,.22f),steel);
             m.Spire(anvil+up*.376f+left*.18f,anvil+up*.412f+left*.35f,.076f,0,steel);
             Bake(m,"Armory  /  forge under silk");
+            // The repaired forge gains a riveted flue behind the awning.
+            var chimney=Node("Repaired furnace",armorySite,new Vector3(.99f,0,1.39f));
+            var flue=new Masonry(plate,chimney);
+            flue.Spire(zero,up*2.49f,.51f,.29f,iron,8);
+            for(int ring=0;ring<4;ring++){
+                var collar=up*(1.54f+ring*.3f);
+                flue.Spire(collar,collar+up*.07f,.44f-.03f*ring,.44f-.03f*ring,brass,8);
+            }
+            flue.Spire(up*2.48f,up*2.54f,.264f,.262f,amber,8);
+            for(int j=-1;j<=1;j++)
+                flue.Block(new Vector3(.13f*j,2.31f,-.29f),new Vector3(.064f,.18f,.04f),amber);
+            Bake(flue,"Bronze chimney");
+            Glow(chimney,up*2.41f+back*.17f,1.75f,amber*.4f);
+            forgeRepair=chimney.gameObject;
+            // The salvage contractor's chest rests just beyond the bench.
+            var cache=Node("Salvage contract",armorySite,new Vector3(-1.59f,0,-1.13f),-12);
+            var coffer=new Masonry(plate,cache);
+            coffer.Block(up*.22f,new Vector3(.83f,.44f,.53f),timber);
+            coffer.Block(up*.46f,new Vector3(.87f,.12f,.56f),brass);
+            for(int j=-1;j<=1;j+=2)
+                coffer.Block(right*j*.27f+up*.27f,new Vector3(.064f,.55f,.58f),steel);
+            coffer.Block(up*.38f+back*.28f,new Vector3(.11f,.13f,.03f),gold);
+            Bake(coffer,"Copper-bound chest");
+            salvageChest=cache.gameObject;
             fire=LightAt(armorySite,new Vector3(.29f,.999f,-.83f),amber,5,3.66f);
             Glow(armorySite,new Vector3(.988f,.38f,-.223f),1.83f,amber*.37f);
             Target(3,armorySite,up*1.01f,new Vector3(4.82f,2.02f,2.16f),2.34f,.025f,gold);

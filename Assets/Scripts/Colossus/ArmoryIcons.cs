@@ -118,7 +118,7 @@ namespace CyberVeil.Colossus
                     Star(42,6,6);
                     break;
 
-                case 32: // Press Choir. Five pipes rise from the same jewelled cradle.
+                case 256: // Choir of Steel. Five pipes rise from the same jewelled cradle.
                     for(int i=-2;i<=2;i++){
                         int x=i*20,y=-55+Mathf.Abs(i)*17;
                         Face(ink,x-10,33,x-10,y+10,x,y-3,x+10,y+10,x+10,33);
@@ -228,7 +228,37 @@ namespace CyberVeil.Colossus
                     Star(-27,36,10);
                     break;
 
-                case 64: // Borrowed Edge
+                case 32: // Hollow Crown. An empty space between the outer horns.
+                    for(int s=-1;s<=1;s+=2){
+                        Face(ink,s*59,-49,s*30,-11,s*19,-38,0,8,0,41,s*40,29);
+                        Face(silver,s*55,-40,s*30,-4,s*19,-29,0,15,0,39,s*37,25);
+                        Face(white,s*55,-40,s*30,-4,s*19,-29,s*18,-6,s*30,8);
+                        Face(steel,s*55,-40,s*37,25,s*26,14);
+                        Face(deep,s*42,7,s*7,21,s*12,29,s*35,17);
+                        Jewel(s*44,-18,6,12,s*4);
+                    }
+                    Tiara(30);
+                    Jewel(0,-3,12,25);
+                    Star(-53,-43,9);
+                    Star(10,-4,7);
+                    break;
+
+                case 128: // Spare Spring. A double coil around a floating crystal.
+                    Jewel(0,0,16,48);
+                    for(int i=0;i<3;i++){
+                        int y=-29+29*i;
+                        Face(ink,-46,y+1,-34,y-16,39,y+7,46,y+21,28,y+26,-33,y+9);
+                        Face(steel,-41,y-1,-34,y-11,35,y+9,39,y+22,-30,y+6);
+                        Face(ink,-46,y+2,35,y-24,47,y-6,38,y+6,-38,y+24);
+                        Face(silver,-41,y+5,33,y-18,42,y-5,36,y+2,-36,y+19);
+                        Face(white,-41,y+5,33,y-18,39,y-10,-24,y+7);
+                        Face(glow,-35,y+12,40,y-6,36,y,-32,y+15);
+                    }
+                    Star(-34,8,11);
+                    Star(33,-47,8);
+                    break;
+
+                case 512: // Feathersteel
                     for(int s=-1;s<=1;s+=2){
                         Face(ink,0,-33,29*s,-38,41*s,-54,57*s,-22,51*s,7,37*s,23,25*s,1,0,-8);
                         Face(pearl,0,-31,30*s,-35,41*s,-48,54*s,-21,48*s,6,37*s,17,26*s,-2,0,-11);
@@ -247,7 +277,7 @@ namespace CyberVeil.Colossus
                     Star(-43,-33,10);
                     break;
 
-                case 128: // Heartwire
+                case 64: // Heartwire
                 case -5: // Red Feast
                     for(int s=-1;s<=1;s+=2){
                         Face(ink,0,-29,16*s,-44,37*s,-41,55*s,-23,55*s,-2,44*s,17,0,56);

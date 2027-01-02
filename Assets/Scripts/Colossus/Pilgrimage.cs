@@ -37,7 +37,7 @@ namespace CyberVeil.Colossus
             frost=Masonry.Ink("7549FF",true),veil=Masonry.Ink("EC0EFF",true);
         const string SaveKey="CyberVeil.Heart.v1.";
         int Names=>(found[2]?1:0)+(found[3]?1:0)+(found[4]?1:0);
-        float MaxHealth=>100+Names*15;
+        float MaxHealth=>100+Names*15-(CampaignRun&&(run.relics&32)!=0?15:0);
         static Vector3 At(float x,float z)=>new Vector3(x,0,z);
         static readonly Vector3[] camps={At(0,-18),At(-32,18),At(32,18),At(0,43),At(0,87),At(0,110)};
         static readonly string[] areas={"","The Hollow Nave","Orchard of Glass","The Red Lung","The Spinal Walk","Chamber of the Last Beat","The Forgotten Garden","The Starwell","The Bellows","The Hanging Aqueduct"};
@@ -100,7 +100,7 @@ namespace CyberVeil.Colossus
             DisposeFauna();DisposeMist();DisposeIllustrations();DisposeOutworks();
             DisposeConduit();DisposeGuardians();
             ReleasePad();
-            DisposeCounter();lung?.Dispose();
+            DisposeWingDetour();DisposeCounter();lung?.Dispose();
             chancel?.Dispose();wayside?.Dispose();garden?.Dispose();strideScene?.Dispose();
             if(!testing){Cursor.lockState=CursorLockMode.None;Cursor.visible=true;}
             Shader.SetGlobalInteger(contactCount,0);
@@ -158,8 +158,8 @@ namespace CyberVeil.Colossus
                 if(page==Page.Run&&arrival<=0){
                     PlayerStep(input,dt);
                     if(GuildRun)ConfineEncounter();
-                    TickBonds(dt);
-                    TickHeirlooms(dt);
+                    if(!CampaignRun)TickBonds(dt);
+                    if(!CampaignRun)TickHeirlooms(dt);
                     TickEvolution(dt);
                     ResolveImpact();
                 }
@@ -189,6 +189,7 @@ namespace CyberVeil.Colossus
                 knight.Pose(page==Page.Run?stride:0,charge>0?.18f:poseSwing,charge>0?2:move,dash*5,hurt*4,fallen,surge>0);
                 if(page==Page.Run)fx.Blades(knight.Tip,knight.LeftTip,poseSwing,move,surge>0,dt);
             }
+            PresentKnightActions();
             PresentFoes(page==Page.Run?dt:0);
             VitalSigns(dt);
             city.Animate(pos,clock,contraction,oxygen);
@@ -285,6 +286,7 @@ namespace CyberVeil.Colossus
                 district=region;
                 if(visited.Add(region))areaTime=region==4?1.3f:3;
             }
+            if(CampaignRun&&TryWingDetour(input))return;
             for(int j=0;j<5;j++){
                 if(found[j])continue;
                 if(GuildRun){
@@ -300,12 +302,12 @@ namespace CyberVeil.Colossus
                 if(Distance(pos,p)>3.4f)continue;
                 bool guard=j<2&&!GuildLesson&&!WaveWon(j+1);
                 foreach(var e in foes)if(e.hp>0&&e.room==j+1&&j<2&&!GuildLesson)guard=true;
-                hint=guard?"Defeat the keepers":Interact(j==0?"Take Phantom":j==1?"Take Gravity":"Recover a memory");
+                hint=guard?"Defeat the keepers":Interact(CampaignRun&&j<2?"Activate shrine":j==0?"Take Phantom":j==1?"Take Gravity":"Recover a memory");
                 if(!guard&&input.use){
                     found[j]=true;city.shrines[j].gameObject.SetActive(false);
                     music.Cue(j<2?"interact":"secret");fx.Wave(p+up*.15f,7,c);fx.Spray(p+up,c,85);
                     hp=Min(MaxHealth,hp+(j<2?8:15));
-                    Say(j switch{
+                    Say(CampaignRun&&j<2?"The seal can now be opened.":j switch{
                         0=>"Phantom   /   "+Key("Q","LB")+"   •   Cross a foe in a flash. Split the orchard seal.",
                         1=>"Gravity   /   "+Key("R","RB")+"   •   Drag enemies together. Shatter the amber seal.",
                         2=>"ROOTS   /   Someone grew a forest in his lungs so we could breathe.     +15 life",
@@ -318,6 +320,11 @@ namespace CyberVeil.Colossus
             }
             for(int i=0;i<2;i++){
                 if(!city.Closed(i)||Distance(pos,Cathedral.Seals[i])>6.8f)continue;
+                if(CampaignRun){
+                    hint=found[i]?Interact("Open seal"):"Activate the shrine first";
+                    if(found[i]&&input.use){Unseal(i);return;}
+                    continue;
+                }
                 hint=!found[i]?"Its power sleeps inside the chamber":i==0?Key("Q","LB")+"    Split the seal":Key("R","RB")+"    Break the seal";
             }
             if(GuildRun){

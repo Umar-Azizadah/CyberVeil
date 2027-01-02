@@ -21,12 +21,15 @@ namespace CyberVeil.Colossus
         readonly Transform root;
         readonly List<Object> generated = new();
         readonly Dictionary<string, Material> alloys = new();
-        readonly BoxCollider[] targets = new BoxCollider[6];
-        readonly Vector3[] labels = new Vector3[6];
-        readonly GameObject[] rims = new GameObject[6];
+        const int Capacity = 4, SiteCount = 3 + Capacity;
+        readonly BoxCollider[] targets = new BoxCollider[SiteCount];
+        readonly Vector3[] labels = new Vector3[SiteCount];
+        readonly GameObject[] rims = new GameObject[SiteCount];
         readonly int pickLayer = LayerMask.NameToLayer("Interactable");
-        readonly BodyRig[] knights = new BodyRig[3];
-        readonly GameObject[] vows = new GameObject[3], circuits = new GameObject[4];
+        readonly BodyRig[] knights = new BodyRig[Capacity];
+        readonly GameObject[] vows = new GameObject[Capacity], circuits = new GameObject[4];
+        readonly GameObject[] proofLamps = new GameObject[2];
+        GameObject forgeRepair, salvageChest, thirdSocket;
         readonly Material plate, threshold, radiance;
         readonly Color iron=Ink("262238"), slate=Ink("514D67"), steel=Ink("928BA6"),
             pearl=Ink("D9D7E7"), brass=Ink("B17B5A"), gold=Ink("F9C473"),
@@ -183,16 +186,21 @@ namespace CyberVeil.Colossus
                 if(!living)continue;
 
                 // Reserved places leave a visible gap when someone falls.
-                var post=i==0?new Vector3(-1.73f,.025f,-4.96f):new Vector3(i==1?3.22f:-3.41f,.025f,i==1?-.81f:-1.43f);
+                var post=i switch {
+                    0=>new Vector3(-1.73f,.025f,-4.96f),
+                    1=>new Vector3(3.22f,.025f,-.81f),
+                    2=>new Vector3(-3.41f,.025f,-1.43f),
+                    _=>new Vector3(2.29f,.025f,-5.24f)
+                };
                 float t=arriving==i?SmoothStep(0,1,time/1.75f):1;
                 var start=new Vector3(6.95f,.025f,.51f);
                 var at=Lerp(start,post,t);
-                if(i!=1)at.z+=(i==0?-1.64f:1.33f)*Sin(PI*t);
-                var rest=Quaternion.Euler(record.winded?8:0,i==1?211:153,0);
+                if(i!=1)at.z+=(i==2?1.33f:-1.64f)*Sin(PI*t);
+                var rest=Quaternion.Euler(0,i%2==1?211:153,0);
                 var facing=t<1?Quaternion.Slerp(Quaternion.LookRotation(post-start),rest,SmoothStep(0,1,(t-.8f)*5)):rest;
                 rig.transform.SetLocalPositionAndRotation(at,facing);
-                float practice=Repeat(time+2.7f*i,8);
-                bool train=time>2 && !record.winded && campaign.selected!=i && practice<1;
+                float practice=Repeat(time+2f*i,8);
+                bool train=time>2 && campaign.selected!=i && practice<1;
                 rig.Pose(t<1?.78f:0,train?practice:-1,0,0,0,0,false);
                 labels[KnightSite(i)]=at+up*1.13f;
             }
@@ -202,7 +210,15 @@ namespace CyberVeil.Colossus
             }
             motes.localPosition=up*(.11f*Sin(time*.83f));
             motes.localRotation=Quaternion.Euler(0,time*1.21f,0);
-            fire.intensity=(4.8f+.67f*Sin(time*8)+.43f*Sin(time*19))*CourtScale*CourtScale;
+            void Visible(GameObject feature,bool on){
+                if(feature.activeSelf!=on)feature.SetActive(on);
+            }
+            Visible(forgeRepair,campaign.forge);
+            Visible(salvageChest,campaign.salvage);
+            Visible(proofLamps[0],(campaign.powers&1)!=0);
+            Visible(proofLamps[1],(campaign.powers&2)!=0);
+            Visible(thirdSocket,campaign.slots==3);
+            fire.intensity=((campaign.forge?7.5f:4.8f)+.67f*Sin(time*8)+.43f*Sin(time*19))*CourtScale*CourtScale;
             for(int j=0;j<rims.Length;j++){
                 bool on=j==focus;
                 if(rims[j].activeSelf!=on)rims[j].SetActive(on);
@@ -457,7 +473,16 @@ namespace CyberVeil.Colossus
                 var flag=new Vector3(s*2.12f,0,.11f);
                 m.Beam(flag,flag+up*1.27f,.055f,brass);
                 Banner(m,flag+up*1.18f,.42f,.81f);
+                // A light above each wing banner records that wing's proof.
+                var proof=Node("Wing proof",gate,flag+up*1.29f);
+                Part("Forge/Lamp",proof,zero,.226f,0,s<0?"Cool":"Glow");
+                Glow(proof,up*.42f+back*.09f,1.39f,(s<0?blue:violet)*.6f);
+                proofLamps[s<0?0:1]=proof.gameObject;
             }
+            var socket=Node("Third socket",gate,center+up*1.53f+back*.33f);
+            Part("Forge/Reliquary",socket,zero,.2f,0,"Cool");
+            Glow(socket,up*.2f+back*.14f,1.27f,blue*.47f);
+            thirdSocket=socket.gameObject;
             Bake(m,"Ivory escapement and bronze bearing");
             Glow(gate,center+back*.31f,4.61f,amber*.38f);
             LightAt(gate,center+back*.86f,amber,7,4);

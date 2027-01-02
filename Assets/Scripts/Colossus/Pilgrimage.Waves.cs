@@ -196,6 +196,7 @@ namespace CyberVeil.Colossus
                 if(GuildRun){
                     int slot=response==2||response==0&&volley==1?i:(i+phase)%count;
                     kind=GuildRole(slot,phase);
+                    if(CampaignRun&&!BonusFight&&response==1&&run.routeChoice==1&&kind==Bat)kind=1;
                 }else{
                     kind=role switch{
                         0=>4,1=>5,2=>6,3=>response==1?5:response==2?6:1,
@@ -318,7 +319,7 @@ namespace CyberVeil.Colossus
             }
             pos=Confine(pos);
             SpawnRanks(dt);
-            if(response==2)Furnace(dt);
+            if(response==2&&!(CampaignRun&&!BonusFight&&run.routeChoice==2))Furnace(dt);
             if(page!=Page.Run)return;
             TraceBoundary();
             if(announce>0)return;

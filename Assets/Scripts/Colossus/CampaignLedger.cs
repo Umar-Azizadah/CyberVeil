@@ -8,9 +8,12 @@ namespace CyberVeil.Colossus
     internal sealed class KnightData
     {
         public string id, cause = "";
-        public int specialty, service;
-        public bool dead, winded;
-        public string Role => specialty switch { 0=>"Founder", 3=>"Warden", 2=>"Sentinel", _=>"Vanguard" };
+        public int specialty, techniques;
+        public bool dead;
+        public string Role => RoleName(specialty);
+        public static string RoleName(int role) => role switch {
+            0=>"Firstborn", 1=>"Veylith", 2=>"Riftbinder", 3=>"Ascendant", _=>"None"
+        };
         public static KnightData Create(int specialty) =>
             new KnightData { id=Guid.NewGuid().ToString("N"), specialty=specialty };
     }
@@ -19,8 +22,9 @@ namespace CyberVeil.Colossus
     internal sealed class CampaignData
     {
         public string id;
-        public int seed, stage, cash, purchased, owned, equipped, awakened, slots=2, corruption;
-        public int powers, selected, wing, candidate;
+        public int seed, stage, cash, owned, equipped, awakened, slots=2, corruption;
+        public int powers, selected, wing, support = 1;
+        public bool salvage, forge;
         public int garden, ending;
         public bool keeperPending;
         public KnightData[] knights;
@@ -40,12 +44,13 @@ namespace CyberVeil.Colossus
             0=>0, 1=>wing==0?1:wing, 2=>3-wing, 3=>3, 4=>4, 5=>5, _=>-1
         };
 
-        public int Effective(int index)
+        public int Effective(int index) => knights[index].techniques;
+        public bool CanHire(int role) => role is 2 or 3 && !Array.Exists(knights,k=>k.specialty==role);
+        public int SupportRole => support<0 ? -1 : knights[support].specialty;
+        public void ResolveSupport()
         {
-            var k=knights[index];
-            int shift=k.specialty*2;
-            int ranks=Math.Min(3,((purchased>>shift)&3)+(k.service>=2?2:1));
-            return (purchased&~(3<<shift))|(ranks<<shift);
+            if(support>=0&&support!=selected&&!knights[support].dead)return;
+            support=Array.FindIndex(knights,k=>!k.dead&&k!=knights[selected]);
         }
     }
 
@@ -60,13 +65,33 @@ namespace CyberVeil.Colossus
             return CampaignSlot(old);
         }
 
-        static ExpeditionStore CampaignSlot(ExpeditionStore old) =>
-            new ExpeditionStore(Path.Combine(old.folder,"Order")) { previousPath=old.path };
+        static ExpeditionStore CampaignSlot(ExpeditionStore old)
+        {
+            string legacy=Path.Combine(old.folder,"Order","expedition.json");
+            return new ExpeditionStore(Path.Combine(old.folder,"FourKnights")) {
+                previousPath=File.Exists(legacy)?legacy:old.path
+            };
+        }
+
+        // Only copy archive fields from previous orders. Never load their combat state
+        // into a new campaign or write through to their save or backup.
+        static ExpeditionData ReadArchive(string file,out int version)
+        {
+            var envelope=JsonUtility.FromJson<Envelope>(File.ReadAllText(file));
+            version=envelope?.schema??0;
+            if(version==7)return Read(file);
+            if(version is not (8 or 9)||envelope.payload==null||Checksum(envelope)!=envelope.checksum)return null;
+            var source=JsonUtility.FromJson<ExpeditionData>(envelope.payload);
+            if(source==null||!source.IsCampaign)return null;
+            var projection=NewOrder(0);
+            CopyArchive(source,projection);
+            return Valid(projection)?projection:null;
+        }
 
         public static ExpeditionData NewOrder(int seed) => new ExpeditionData {
             campaign=new CampaignData {
-                id=Guid.NewGuid().ToString("N"), seed=seed, candidate=(seed&1)==0?2:5,
-                knights=new[]{KnightData.Create(0),KnightData.Create(3)}
+                id=Guid.NewGuid().ToString("N"), seed=seed,
+                knights=new[]{KnightData.Create(0),KnightData.Create(1)}
             }
         };
 
@@ -100,14 +125,14 @@ namespace CyberVeil.Colossus
             return Commit(ref data, next=>{
                 if(import){
                     if(!ImportAvailable)return false;
-                    var old=Read(previousPath,out int version);
-                    if(old==null||version!=7){ Notice="Use a valid M5 archive or start fresh."; return false; }
+                    var old=ReadArchive(previousPath,out int version);
+                    if(old==null){ Notice="Use a valid archive or start fresh."; return false; }
                     Directory.CreateDirectory(folder);
-                    string backup=path+".original-v7";
+                    string backup=path+".original-v"+version;
                     if(File.Exists(backup)&&File.ReadAllText(backup)!=File.ReadAllText(previousPath))
                         backup+="-"+Guid.NewGuid().ToString("N");
                     if(!File.Exists(backup))File.Copy(previousPath,backup);
-                    if(File.ReadAllText(backup)!=File.ReadAllText(previousPath)||Read(backup)==null)return false;
+                    if(File.ReadAllText(backup)!=File.ReadAllText(previousPath)||ReadArchive(backup,out _)==null)return false;
                     CopyArchive(old,next);
                 }
                 return true;
@@ -135,15 +160,26 @@ namespace CyberVeil.Colossus
             if(!AtHome(d)||c.Complete||(uint)index>=c.knights.Length||c.knights[index].dead||
                index!=0&&c.stage==0&&!d.inducted&&d.deaths==0)return false;
             c.selected=index;
+            c.ResolveSupport();
             return true;
         });
 
-        public bool Recruit(ref ExpeditionData data) => Commit(ref data,d=>{
+        public bool SelectSupport(ref ExpeditionData data,int index) => Commit(ref data,d=>{
             var c=d.campaign;
-            if(!AtHome(d)||c.Extinct||c.Complete||c.keeperPending||c.stage==0||c.cash<5||c.knights.Length!=2)return false;
-            Array.Resize(ref c.knights,3);
-            c.knights[2]=KnightData.Create(c.candidate);
+            if(!AtHome(d)||c.Complete||(uint)index>=c.knights.Length||index==c.selected||c.knights[index].dead)return false;
+            c.support=index;
+            return true;
+        });
+
+        public bool Recruit(ref ExpeditionData data,int role) => Commit(ref data,d=>{
+            var c=d.campaign;
+            if(!AtHome(d)||c.Extinct||c.Complete||c.keeperPending||c.stage==0||c.cash<5||!c.CanHire(role))return false;
+            int i=c.knights.Length;
+            Array.Resize(ref c.knights,i+1);
+            c.knights[i]=KnightData.Create(role);
             c.cash-=5;
+            c.ResolveSupport();
+            DrawTechnique(c,i,false);
             return true;
         });
 
@@ -181,13 +217,14 @@ namespace CyberVeil.Colossus
                 lastWing=c.stage>=3?3-c.wing:c.powers,garden=c.garden,
                 finalDraft=zone>=4,frontCleared=zone==5,waves=zone==5?16:0,
                 growth=c.Effective(c.selected),relics=c.equipped,awakened=c.awakened&c.equipped,
-                corruption=c.corruption,hp=knight.winded&&zone!=5?75:100
+                corruption=c.corruption,hp=(c.equipped&32)!=0?85:100,
+                role=knight.specialty,support=c.SupportRole,spare=(c.equipped&128)!=0,salvage=c.salvage
             };
             d.run.Plan();
             return true;
         }
 
-        static int CampaignHaul(ExpeditionRun r) => r.cleared==0?0:r.cleared==1?5:r.zone==1?9:8;
+        static int CampaignHaul(ExpeditionRun r) => r.cleared==0?0:r.cleared==1?5:(r.zone==1?9:8)+(r.salvage?1:0);
 
         static bool ClearStage(ExpeditionRun r)
         {
@@ -210,6 +247,7 @@ namespace CyberVeil.Colossus
             if(r.zone<1||r.zone>3)return false;
             if(r.zone==3)r.fork=2;
             r.depth=2;
+            if((r.awakened&128)!=0)r.spare=true;
             r.restRank=r.waves=r.courierCalls=r.repairs=0;
             r.fallen=Array.Empty<string>();
             r.phase=ExpeditionPhase.Entry;
@@ -237,19 +275,20 @@ namespace CyberVeil.Colossus
                 d.learned=c.powers;
                 d.inducted=true;
                 c.stage++;
-                k.service++;
-                foreach(var member in c.knights)member.winded=member==k;
                 Restock(d);
                 if(r.zone==3&&r.depth==2)c.shop.voucher=true;
             }else if(outcome==ExpeditionOutcome.Death||outcome==ExpeditionOutcome.Abandon){
                 if(r.checkpoint==5||outcome==ExpeditionOutcome.Death&&r.phase==ExpeditionPhase.Decision)return false;
                 k.dead=true;
+                k.techniques=0;
+                ClearOffer(c.shop,c.selected);
                 d.deaths++;
                 k.cause=d.lastDeath=receipt.cause=outcome==ExpeditionOutcome.Abandon?"Forfeit":
                     string.IsNullOrEmpty(cause)?"Veymar":cause;
                 receipt.lost=r.cargo;
                 int next=Array.FindIndex(c.knights,n=>!n.dead);
                 if(next>=0)c.selected=next;
+                c.ResolveSupport();
             }else return false;
             d.result=receipt;
             d.run=null;
@@ -276,20 +315,22 @@ namespace CyberVeil.Colossus
         static bool ValidCampaign(ExpeditionData d)
         {
             var c=d.campaign;
-            if(c.knights==null||c.knights.Length<2||c.knights.Length>3||(uint)c.selected>=c.knights.Length||
+            if(c.knights==null||c.knights.Length<2||c.knights.Length>4||(uint)c.selected>=c.knights.Length||
                (uint)c.stage>6||(uint)c.wing>2||c.cash<0||c.powers!=d.learned||
                c.stage==0&&c.wing!=0||c.stage>=2&&c.wing==0||
                c.powers!=(c.stage<2?0:c.stage==2?c.wing:3)||
                (uint)c.garden>2||c.garden!=0&&c.stage<4||c.keeperPending&&(c.stage!=4||c.garden!=0)||
                (uint)c.ending>2||c.Complete!=(c.ending!=0)||(d.endings&c.ending)!=c.ending||
                c.Complete!=(d.result.outcome==ExpeditionOutcome.Victory)||
-               (uint)c.corruption>4||c.slots<2||c.slots>3||(uint)c.purchased>4095||
-               (uint)c.owned>255||(c.equipped&~c.owned)!=0||(c.awakened&~c.owned)!=0)return false;
+               (uint)c.corruption>4||c.slots<2||c.slots>3||
+               (uint)c.owned>1023||(c.equipped&~c.owned)!=0||(c.awakened&~c.owned)!=0)return false;
             for(int i=0;i<c.knights.Length;i++){
                 var k=c.knights[i];
-                if(k==null||string.IsNullOrEmpty(k.id)||(uint)k.specialty>=6||k.service<0)return false;
-                for(int j=0;j<i;j++)if(c.knights[j].id==k.id)return false;
+                if(k==null||string.IsNullOrEmpty(k.id)||(uint)k.specialty>=4||(uint)k.techniques>4095||k.dead&&k.techniques!=0)return false;
+                for(int j=0;j<i;j++)if(c.knights[j].id==k.id||c.knights[j].specialty==k.specialty)return false;
             }
+            if(c.Living<2 ? c.support!=-1 :
+               (uint)c.support>=c.knights.Length||c.support==c.selected||c.knights[c.support].dead)return false;
             if(!ValidShop(c)||!c.Extinct&&c.knights[c.selected].dead)return false;
             if(d.result.outcome!=ExpeditionOutcome.None&&
                (string.IsNullOrEmpty(d.result.runId)||!Array.Exists(c.knights,k=>k.id==d.result.knightId)))return false;
@@ -302,7 +343,9 @@ namespace CyberVeil.Colossus
                 r.depth>=1&&r.depth<=(r.zone>=1&&r.zone<=3?2:1)&&
                 (r.phase==ExpeditionPhase.Entry||r.phase==ExpeditionPhase.Decision)&&
                 r.cleared==(r.phase==ExpeditionPhase.Decision?r.depth:r.depth-1)&&r.cargo==CampaignHaul(r)&&
-                r.growth==c.Effective(c.selected)&&r.relics==c.equipped&&r.awakened==(c.equipped&c.awakened)&&
+                r.role==c.knights[c.selected].specialty&&r.support==c.SupportRole&&r.salvage==c.salvage&&
+                r.supportCharge>=0&&r.supportCharge<=100&&r.signatureCD>=0&&r.signatureCD<=10&&
+                (uint)r.routeChoice<=2&&r.growth==c.Effective(c.selected)&&r.relics==c.equipped&&r.awakened==(c.equipped&c.awakened)&&
                 !r.pending&&!r.evolving&&r.corruption==c.corruption&&(uint)r.restRank<=(r.zone==4?3u:2u);
         }
     }

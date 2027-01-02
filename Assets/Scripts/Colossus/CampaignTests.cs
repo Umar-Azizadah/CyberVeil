@@ -43,7 +43,9 @@ namespace CyberVeil.Colossus
                 foreach(int wing in new[]{1,2}){
                     var slot=new ExpeditionStore(Path.Combine(root,"Order"+wing));
                     var d=NewOrder(5122);
-                    Check(slot.StartCampaign(ref d,false)&&slot.Launch(ref d,0),"Nave");
+                    Check(slot.StartCampaign(ref d,false)&&!slot.Recruit(ref d,2)&&
+                        slot.Launch(ref d,0)&&d.run.role==0&&d.run.support==1&&
+                        d.run.growth==0&&!slot.SelectSupport(ref d,0),"Nave");
                     var id=d.run.id;
                     Check(!slot.TryClear(ref d,id,1),"premature clear");
                     d.run.waves=1;
@@ -58,7 +60,7 @@ namespace CyberVeil.Colossus
                     d=slot.LoadCampaign();
                     Check(!slot.TryResolve(ref d,id,ExpeditionOutcome.Extract)&&d.campaign.cash==5&&
                         slot.TryAcknowledge(ref d,id)&&!slot.Launch(ref d,0)&&slot.Launch(ref d,wing)&&
-                        d.run.hp==75,"locked frontier");
+                        d.run.hp==100&&d.run.role==0&&d.run.support==1,"locked frontier");
                     id=d.run.id;
                     void Bonus(){
                         d.run.waves=1<<wing;
@@ -71,13 +73,29 @@ namespace CyberVeil.Colossus
                     Check(slot.TryResolve(ref d,id,ExpeditionOutcome.Death,"Glass charge")&&
                         slot.TryAcknowledge(ref d,id)&&d.campaign.Living==1&&d.campaign.cash==5&&
                         d.learned==0&&!slot.SelectKnight(ref d,0)&&!slot.Launch(ref d,3-wing)&&
-                        slot.Launch(ref d,wing)&&d.run.growth==64,"succession");
+                        slot.Launch(ref d,wing)&&d.run.growth==0&&d.run.role==1&&d.run.support==-1,"solo retry");
                     id=d.run.id;
                     Bonus();
                     d.run.waves=1<<wing;
                     Check(slot.TryClear(ref d,id,2)&&slot.TryResolve(ref d,id,ExpeditionOutcome.Extract)&&
                         slot.TryAcknowledge(ref d,id)&&!slot.Launch(ref d,wing)&&d.campaign.NextZone==3-wing&&
                         d.campaign.cash==(wing==1?14:13)&&d.learned==1<<(wing-1),"next wing locked");
+                    // Exercise either hire first and use each as lead with a non-default supporter.
+                    int recruit=wing+1;
+                    Check(slot.Recruit(ref d,recruit)&&!slot.Recruit(ref d,recruit)&&
+                        slot.Recruit(ref d,5-recruit)&&!slot.Recruit(ref d,5-recruit),"unique hires");
+                    d=slot.LoadCampaign();
+                    Check(d.campaign.Living==3&&d.campaign.knights.Length==4&&
+                        d.campaign.knights[0].dead&&d.campaign.knights[2].specialty==recruit&&
+                        d.campaign.knights[3].specialty==5-recruit,"hire order");
+                    Check(!slot.SelectSupport(ref d,0)&&!slot.SelectSupport(ref d,1)&&
+                        slot.SelectKnight(ref d,2)&&slot.SelectSupport(ref d,3),"choose support");
+                    d=slot.LoadCampaign();
+                    Check(slot.Launch(ref d,3-wing)&&d.run.role==recruit&&d.run.support==5-recruit&&
+                        !slot.SelectSupport(ref d,1)&&!slot.SelectKnight(ref d,1),"lock roles");
+                    id=d.run.id;
+                    Check(slot.TryResolve(ref d,id,ExpeditionOutcome.Abandon)&&slot.TryAcknowledge(ref d,id)&&
+                        d.campaign.support==3&&d.campaign.selected==1,"surviving supporter");
                     var previous=d.campaign.id;
                     Check(slot.RestartCampaign(ref d)&&d.campaign.id!=previous&&d.campaign.cash==0&&d.learned==0,"restart");
                     for(int k=0;k<2;k++){
@@ -85,7 +103,7 @@ namespace CyberVeil.Colossus
                         id=d.run.id;
                         Check(slot.TryResolve(ref d,id,ExpeditionOutcome.Abandon)&&slot.TryAcknowledge(ref d,id),"forfeit");
                     }
-                    Check(slot.LoadCampaign().campaign.Extinct&&!slot.Launch(ref d,0)&&!slot.Recruit(ref d),"extinction");
+                    Check(slot.LoadCampaign().campaign.Extinct&&!slot.Launch(ref d,0)&&!slot.Recruit(ref d,2),"extinction");
                 }
             }
             finally { Directory.Delete(root,true); }

@@ -124,8 +124,8 @@ namespace CyberVeil.Colossus
         // to risk a proof. The optional payout includes the unbanked reward.
         string Prize => GuildZone switch {
             0 => "Unlock the Armory and choose your first wing.",
-            1 => "Keep Phantom for every knight.",
-            2 => "Keep Gravity for every knight.",
+            1 => "Secure the Orchard proof.",
+            2 => "Secure the Lung proof.",
             3 when run.garden==1 => "Guard the first Heart pulse.",
             3 when run.garden==2 => "Decide the keeper's gift at home.",
             3 => "Open the way to the Spine.",
@@ -178,7 +178,7 @@ namespace CyberVeil.Colossus
                 Center(place+" cleared",151,36,paper,true);
                 FieldCondition(l+15,216,w-30);
                 float side=(w-20)/2,other=mid+10;
-                int extra=GuildZone==1?4:3;
+                int extra=(GuildZone==1?4:3)+(run.salvage?1:0);
                 Argent.Tile(new Rect(l,259,side,259),Argent.Blue,false);
                 Argent.Tile(new Rect(other,259,side,259),Argent.Pink,false);
                 void Option(float x,bool safe)
@@ -198,7 +198,7 @@ namespace CyberVeil.Colossus
                 Option(l,true);
                 Option(other,false);
                 string risk=CampaignCrossing?(run.garden==0?"crossing progress":"the keeper's gift and crossing progress"):
-                    GuildZone==1?"Phantom":"Gravity";
+                    GuildZone==1?"Orchard proof":"Lung proof";
                 Label(c.Living==1?"Last knight. Death ends the campaign.":
                     $"Death costs this knight, {run.cargo} fragments and {risk}.",l,CampaignCrossing?554:570,w,21,Argent.Red,true,TextAnchor.MiddleCenter);
                 if(CampaignCrossing)Center("Pressing on keeps your HP and cooldowns.",588,18,dim);
@@ -284,7 +284,7 @@ namespace CyberVeil.Colossus
                 if(CampaignHeart)Center(forecast,279,20,paper);
                 else Label(forecast,left,CanPress?262:274,w,20,Argent.Blue,false,TextAnchor.MiddleCenter);
                 if(CanPress){
-                    string reward=CampaignCrossing?"+3 fragments and a free reroll":GuildZone==1?"+4 fragments":"+3 fragments";
+                    string reward="+"+((GuildZone==1?4:3)+(run.salvage?1:0))+" fragments"+(CampaignCrossing?" and a free reroll":"");
                     Center("Optional fight    "+reward,307,18,Argent.Pink);
                 }
                 Argent.Rule(left,359,w,Argent.Blue);

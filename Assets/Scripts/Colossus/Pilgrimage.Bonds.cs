@@ -20,11 +20,11 @@ namespace CyberVeil.Colossus
             cutBySeam.Clear();
         }
 
-        void BeginSurge()=>repeatReady=run.corruption>=4;
+        void BeginSurge()=>repeatReady=!CampaignRun&&run.corruption>=4;
 
         void OnBreak(Foe e,float damage)
         {
-            if((run.relics&SutureBit)!=0&&!run.suture){
+            if(!CampaignRun&&(run.relics&SutureBit)!=0&&!run.suture){
                 run.suture=true;
                 fx.Wave(pos+up*.6f,1.22f,aquaGlow,.36f,.1f,inward:true);
                 if(testing)Debug.Log("QA Suture ready");
@@ -38,6 +38,7 @@ namespace CyberVeil.Colossus
 
         bool SpendSuture()
         {
+            if(CampaignRun)return protectedHit;
             if(!run.suture)return false;
             run.suture=false;
             bool burst=(run.awakened&SutureBit)!=0;

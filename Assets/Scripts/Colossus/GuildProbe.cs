@@ -49,7 +49,8 @@ namespace CyberVeil.Colossus
             Application.runInBackground = true;
             Application.logMessageReceived += Observe;
             string route=Route();
-            actions.Push(route.StartsWith("Field") ? CampaignField(route) : route=="" ? Travel() : RunLoop(route));
+            actions.Push(route=="Kits" ? ExerciseKits() :
+                route.StartsWith("Field") ? CampaignField(route) : route=="" ? Travel() : RunLoop(route));
 #if UNITY_EDITOR
             UnityEditor.SessionState.EraseString("CyberVeil.GuildLoop");
             UnityEditor.SessionState.EraseBool("CyberVeil.GuildTravel");
@@ -270,6 +271,17 @@ namespace CyberVeil.Colossus
             var saved = CampaignRead();
             Check(saved.run?.id == run.id && saved.run.knightId == run.knightId &&
                 saved.run.depth == 1 && saved.campaign.cash == 0 && saved.campaign.Living==2, "suspension changed attempt");
+            // Suspended opening runs may inspect the unlit forge but cannot buy or reroll.
+            home=hq;
+            yield return Delay(.7f);
+            yield return Facility(3,"Armory");
+            yield return Press(Extra);
+            yield return Press();
+            var stillLocked=CampaignRead();
+            Check(hq.Panel=="Armory" && stillLocked.run?.id==run.id && stillLocked.run.support==run.support &&
+                stillLocked.campaign.shop.visit==0 && stillLocked.revision==saved.revision,"locked Armory changed the expedition");
+            yield return Press(Back);
+            Check(hq.Panel=="None","locked Armory did not close");
             Debug.Log("CV M6 PASS Travel");
         }
     }

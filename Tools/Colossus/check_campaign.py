@@ -31,6 +31,7 @@ CASES = {
     "series": ["OrderSeries"],
     "travel": ["Travel"],
     "checkpoint": ["FieldNavePause", "FieldNave"],
+    "kits": ["Kits"],
 }
 
 
@@ -58,8 +59,10 @@ def run(name, exe, out):
             fault = FAULT.search(text)
             if fault:
                 raise ValueError(text[fault.start():].splitlines()[0])
+            marker = "CV KITS PASS" if step == "Kits" else (
+                "CV M7 PASS " if step.startswith("M7") else "CV M6 PASS ") + step
             if player.returncode or any(v not in text for v in ("CV TRAVEL PASS",
-                    ("CV M7 PASS " if step.startswith("M7") else "CV M6 PASS ") + step, "CodeReloadManager destroyed")):
+                    marker, "CodeReloadManager destroyed")):
                 raise ValueError("player failed or stopped before shutdown")
         except (OSError, ValueError, subprocess.TimeoutExpired) as err:
             report["errors"].append(f"{step} failed. {err}")

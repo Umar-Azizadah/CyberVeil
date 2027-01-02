@@ -24,6 +24,8 @@ namespace CyberVeil.Colossus
         // sentry lesson and courier. Hidden actors must also leave combat queries.
         void StageEncounter(bool continuing)
         {
+            ResetKnightActions();
+            ResetTechniques();
             if (!GuildRun) return;
             if (continuing)
             {

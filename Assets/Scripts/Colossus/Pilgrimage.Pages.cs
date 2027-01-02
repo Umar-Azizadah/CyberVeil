@@ -71,7 +71,7 @@ namespace CyberVeil.Colossus
                 Medal(l+32,y,foundMemory?id:0,69,foundMemory?SigilColor(id):Fade(dim,.42f),.4f);
                 Label(foundMemory?j==0?"Roots":j==1?"Iron":"Touch":"Lost memory",l+85,y-14,col-85,21,foundMemory?paper:dim,true);
                 string info=unlocked?SigilName(id)+" unlocked":
-                    foundMemory?j==0?"Learn Phantom to unlock Borrowed Edge":"Learn Gravity to unlock Heartwire":
+                    foundMemory?j==0?"The Orchard remembers":"The Lung remembers":
                     j==0?"Search west of the Orchard":j==1?"Search east of the Lung":"Search behind the cradle";
                 Label(info,l+85,y+16,col-85,18,dim);
             }
@@ -96,7 +96,7 @@ namespace CyberVeil.Colossus
             if(profile.lastBuild!=0){
                 Label("Last victory",r,564,132,19,gold);
                 float iconX=r+138;
-                for(int id=1;id<=128;id<<=1)if((profile.lastBuild&id)!=0){
+                for(int id=1;id<=512;id<<=1)if((profile.lastBuild&id)!=0){
                     Sigil(iconX,564,id,.85f,SigilColor(id));iconX+=43;
                 }
             }

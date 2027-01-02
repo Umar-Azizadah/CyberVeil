@@ -205,7 +205,9 @@ namespace CyberVeil.Colossus
             if(testing&&t>.54f&&t<.72f&&Dot(eye.transform.forward,(e.rig.transform.position-eye.transform.position).normalized)>.86f)
                 Snap(e.kind==Bat?"80_BatBolt":e.kind==Slime?"81_SlimeLeap":"82_DragonShield");
             if(e.wind>0)return;
-            if((pos-e.center).sqrMagnitude<e.radius*e.radius)
+            if(CampaignRun&&e.kind==Bat&&Rank(2)==3&&moonLife>0&&(pos-e.center).sqrMagnitude<e.radius*e.radius)
+                fx.Wave(pos+up,2.5f,counterBlue,.3f,.13f);
+            else if((pos-e.center).sqrMagnitude<e.radius*e.radius)
                 Wound(e.kind==Bat?13:e.kind==Slime?17:19,e.aim,e.kind==Bat?"Bat bolt":e.kind==Slime?"Slime leap":"Shield bash");
             fx.Spray(e.kind==Slime?mark:mark+up*.62f,e.kind==Bearer?glint:clay,e.kind==Bat?4:8,4);
             music.Cue(e.kind==Bearer?"slam":"mushroom");

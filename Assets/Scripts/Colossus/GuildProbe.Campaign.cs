@@ -45,9 +45,12 @@ namespace CyberVeil.Colossus
                 }
                 if(wing==2)Check(s.SelectKnight(ref data,1),"reserve");
                 if(wing!=0){
-                    int item=wing==2?2:1;
-                    Check(data.campaign.shop.stock[0]==item&&s.TryTrade(ref data,data.revision,Trade.Buy,item)&&
-                        data.campaign.cash==1&&data.campaign.equipped==item,"linked purchase");
+                    var c=data.campaign;
+                    int item=c.shop.stock[c.selected];
+                    Check(item<0&&ExpeditionStore.Owner(item)==c.selected&&
+                        s.TryTrade(ref data,data.revision,Trade.Buy,item)&&data.campaign.cash==3&&
+                        data.campaign.Effective(c.selected)==1<<(2*ExpeditionStore.Line(item))&&
+                        data.campaign.Effective(1-c.selected)==0,"personal technique purchase");
                 }
                 Check(s.Launch(ref data,wing),"launch");
             }
@@ -105,7 +108,7 @@ namespace CyberVeil.Colossus
             }
             var final=CampaignRead();
             Check(final.run==null&&final.result.runId==attempt&&final.result.banked==(wing==0?5:wing==1?9:8)&&
-                final.campaign.cash==final.result.banked+(wing==0?0:1)&&final.learned==(wing==0?0:1<<(wing-1)),"wrong settlement");
+                final.campaign.cash==final.result.banked+(wing==0?0:3)&&final.learned==(wing==0?0:1<<(wing-1)),"wrong settlement");
             Debug.Log("CV M6 PASS "+mode);
         }
     }

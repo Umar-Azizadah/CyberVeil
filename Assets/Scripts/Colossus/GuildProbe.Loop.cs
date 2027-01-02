@@ -78,7 +78,8 @@ namespace CyberVeil.Colossus
             var launch=CampaignRead().run;
             Check(launch.knightId==k.id && launch.zone==zone && launch.relics==c.equipped &&
                   launch.growth==c.Effective(c.selected) && launch.corruption==c.corruption &&
-                  (before.run!=null || launch.hp==(k.winded&&zone!=5?75:100)),"launch projection");
+                  launch.role==k.specialty && launch.support==c.SupportRole &&
+                  (before.run!=null || launch.hp==((c.equipped&32)!=0?85:100)),"launch projection");
             string carry="",state="";
             int photo=0;
             float report=0;
@@ -213,13 +214,22 @@ namespace CyberVeil.Colossus
                 CheckEnding();
                 yield break;
             }
-            int reward=death?0:!risk?5:zone==1?9:8;
+            int reward=death?0:!risk?5:(zone==1?9:8)+(c.salvage?1:0);
+            if(death){
+                // Losing the lead retires only that owner's offer, without generating new stock.
+                if(c.shop.reserved==c.shop.stock[c.selected])c.shop.reserved=0;
+                c.shop.stock[c.selected]=c.shop.prices[c.selected]=0;
+                Check(JsonUtility.ToJson(c.shop)==JsonUtility.ToJson(next.shop)&&next.Effective(c.selected)==0,
+                    "defeat changed another offer or retained the lost knight's techniques");
+            }
+            for(int i=0;i<c.knights.Length;i++)
+                if(!death || i!=c.selected)Check(c.Effective(i)==next.Effective(i),"changed survivor technique");
             Check(home.Panel=="Result" && after.run==null && !r.acknowledged && r.runId==launch.id &&
                 r.knightId==k.id && next.knights[c.selected].dead==death && next.stage==c.stage+(death?0:1) &&
                 r.banked==reward && r.lost==(lose==2?5:0) && next.cash==c.cash+reward &&
                 next.powers==(zone>=1&&zone<=2&&!death?c.powers|zone:c.powers) && next.owned==c.owned &&
-                (death?JsonUtility.ToJson(c.shop)==JsonUtility.ToJson(next.shop):
-                  next.knights[c.selected].service==k.service+1&&next.knights[c.selected].winded&&next.shop.visit==next.stage),
+                next.equipped==c.equipped && next.awakened==c.awakened && next.corruption==c.corruption &&
+                next.shop.visit==next.stage,
                 "bad settlement "+JsonUtility.ToJson(r));
             Debug.Log($"CV M6 receipt {r.runId} zone={zone} {r.outcome} banked={reward} lost={r.lost} cash={next.cash} living={next.Living}");
             Capture("Receipt"+zone+lose);
@@ -269,14 +279,14 @@ namespace CyberVeil.Colossus
             }else if(mode=="OrderFunds"){
                 yield return Deploy(0);
                 yield return Deploy(1,false,0,true);
-                Check(CampaignRead().campaign.selected==1,"winded founder forfeit");
+                Check(CampaignRead().campaign.selected==1,"Firstborn forfeit");
                 yield return Deploy(1,false,0,true);
                 var lost=CampaignRead().campaign;
                 Check(home.Panel=="Summary" && lost.Extinct && lost.cash==5,"last chance shop");
             }else if(mode=="OrderReview"){
                 var last=CampaignRead();
                 Check(home.Panel=="Result" && !last.result.acknowledged && last.result.banked==9 &&
-                    last.campaign.stage==2 && last.campaign.cash==10,"pending receipt");
+                    last.campaign.stage==2 && last.campaign.cash==11,"pending receipt");
                 yield return Press();
                 yield return Press(ButtonId.Start);
                 yield return Press(Extra);
@@ -285,10 +295,13 @@ namespace CyberVeil.Colossus
                 yield return Press(Back);
                 yield return Facility(3,"Armory");
                 yield return Press(Other);
-                Check(CampaignRead().campaign.shop.reserved==-1,"second shop reserve");
+                int offer=last.campaign.shop.stock[0];
+                Check(offer<0 && ExpeditionStore.Owner(offer)==0 && CampaignRead().campaign.shop.reserved==offer,"second shop reserve");
+                Capture("NamedReserve");
                 yield return Press();
                 var order=CampaignRead().campaign;
-                Check(order.cash==7 && order.purchased==1 && order.Effective(0)==3,"rank after review");
+                Check(order.cash==9 && order.shop.reserved==0 && order.Effective(1)==0 &&
+                    order.Effective(0)==1<<(2*ExpeditionStore.Line(offer)),"named technique after receipt");
                 yield return Press(Back);
                 yield return Facility(0,"Portal");
             }else if(mode=="OrderExtinct"){
@@ -319,9 +332,23 @@ namespace CyberVeil.Colossus
                     yield return AtCourt();
                     var roster=CampaignRead().campaign;
                     Check(roster.Living==3&&roster.cash==0&&roster.selected==2,"hire");
+                    Check(roster.knights[2].specialty==2&&ExpeditionStore.Owner(roster.shop.stock[2])==2,"Riftbinder stock");
+                    yield return Deploy(1);
                     yield return Facility(2,"Muster");
                     yield return Press(Extra);
-                    Check(home.Panel=="Muster","second hire offered");
+                    Check(home.Panel=="Recruit","missing fourth knight");
+                    yield return Press();
+                    yield return Press();
+                    yield return AtCourt();
+                    var full=CampaignRead().campaign;
+                    Check(full.Living==4&&full.selected==3&&full.knights[3].specialty==3&&full.cash==0,"Ascendant hire");
+                    for(int i=0;i<4;i++)Check(full.shop.stock[i]<0&&ExpeditionStore.Owner(full.shop.stock[i])==i,"owner coverage");
+                    yield return Facility(3,"Armory");
+                    Capture("FullRack");
+                    yield return Press(Back);
+                    yield return Facility(0,"Portal");
+                    yield return Press(Other);
+                    Check(CampaignRead().campaign.support!=full.support,"support switch");
                     yield return Press(Back);
                     yield return Press(ButtonId.Start);
                     yield return Press(ButtonId.Select);
@@ -331,10 +358,14 @@ namespace CyberVeil.Colossus
                 }else{
                     if(CampaignRead().campaign.owned==0){
                         yield return Facility(3,"Armory");
+                        var offers=CampaignRead().campaign;
+                        int slot=System.Array.FindIndex(offers.shop.stock,relic=>relic>0&&ExpeditionStore.Price(relic)==3);
+                        Check(slot>=4,"fixture requires an ordinary shared relic");
+                        int item=offers.shop.stock[slot];
+                        for(int i=0;i<offers.Living+slot-4;i++)yield return Press(Right);
                         yield return Press();
-                        yield return Press(Right);
-                        yield return Press(Other);
-                        Capture("Reserve");
+                        Check(CampaignRead().campaign.equipped==item,"relic purchase");
+                        Capture("SharedRelic");
                         if(mode=="OrderLung"){
                             yield return Press(Extra);
                             yield return Press(ButtonId.DpadDown);
@@ -342,16 +373,17 @@ namespace CyberVeil.Colossus
                             Capture("Awaken");
                             yield return Press();
                             var dark=CampaignRead().campaign;
-                            Check(dark.awakened==1&&dark.corruption==1&&dark.cash==0&&dark.shop.rolls==1,"awaken");
+                            Check(dark.awakened==item&&dark.corruption==1&&dark.cash==1&&dark.shop.rolls==1,"awaken");
                         }
                         yield return Press(Back);
                         yield return Facility(1,"Knight");
                         yield return Press(Right);
-                        Capture("Warden");
+                        Capture("Veylith");
                         yield return Press(Back);
                     }
                     var stock=CampaignRead().campaign;
-                    Check(stock.shop.reserved==-1 && stock.equipped==1 && stock.cash==(mode=="OrderLung"?0:1),"shop persistence");
+                    Check(stock.shop.reserved==0 && stock.equipped!=0 && stock.owned==stock.equipped &&
+                        stock.cash==(mode=="OrderLung"?1:2),"shop persistence");
                     if(mode=="OrderDecision"||mode=="OrderEntry"||mode=="OrderFinal"||mode=="OrderReceipt"){
                         var saved=CampaignRead().run;
                         if(mode!="OrderDecision")Check(saved!=null && saved.cargo==5+(mode=="OrderReceipt"?4:0) &&
@@ -370,7 +402,8 @@ namespace CyberVeil.Colossus
                     if(mode=="OrderLoss")yield return Deploy(1,true,2);
                     if(mode!="OrderShop"){
                         yield return Deploy(mode=="OrderLung"?2:1,mode=="OrderCrown"||mode=="OrderLung");
-                        Check(CampaignRead().campaign.shop.stock[0]==-1,"lost reservation");
+                        var newVisit=CampaignRead().campaign;
+                        Check(newVisit.shop.visit==2&&newVisit.owned==stock.owned,"lost guild relic");
                         yield return Facility(3,"Armory");
                         Capture("SecondShop");
                         yield return Press(Back);

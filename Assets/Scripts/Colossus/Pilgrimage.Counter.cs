@@ -42,9 +42,11 @@ namespace CyberVeil.Colossus
             AnswerFauna(queued);
             AnswerVent(queued);
             AnswerOuter(queued);
-            ArmChoir();
+            if(CampaignRun&&Rank(3)==3&&lastCut>0)EchoStrike(pos,4,lastCut,counterBlue,zero);
+            if(!CampaignRun)ArmChoir();
+            ChargeSupport(18);
             Feed(10);
-            if((run.relics&AfterimageBit)!=0)ArmAfterimage();
+            if(!CampaignRun&&(run.relics&AfterimageBit)!=0)ArmAfterimage();
             perfectBlinks++;
             counterTime=CounterWindow;
             LeaveEcho();
@@ -89,7 +91,7 @@ namespace CyberVeil.Colossus
         {
             counterHits++;
             ShatterRiposte();
-            if(run.corruption>=3)DelayRiposte(aim);
+            if(!CampaignRun&&run.corruption>=3)DelayRiposte(aim);
             counterFlash=.28f;
             fx.Wave(pos+up*.64f,3.4f,counterBlue,.23f,.083f,aim,134);
             if(testing)Debug.Log($"QA riposte {counterHits} at {pos}");
@@ -133,6 +135,7 @@ namespace CyberVeil.Colossus
         }
         void DisposeCounter()
         {
+            DisposeProjection();
             if(echo)Destroy(echo.gameObject);
             if(echoMesh)Destroy(echoMesh);
             if(echoTint)Destroy(echoTint);

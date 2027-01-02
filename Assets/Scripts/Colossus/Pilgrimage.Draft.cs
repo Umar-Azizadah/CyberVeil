@@ -12,6 +12,34 @@ namespace CyberVeil.Colossus
 
         static readonly Color seaglass=new Color32(102,239,209,255),blush=new Color32(255,157,171,255);
         internal static string SigilName(int id)=>id switch{
+            32=>"Hollow Crown",64=>"Heartwire",128=>"Spare Spring",256=>"Choir of Steel",512=>"Feathersteel",
+            _=>LegacyName(id)
+        };
+        internal static string SigilBase(int id)=>id switch{
+            1=>"Hit the same foe 3 times for 30 extra damage.",
+            2=>"After Blink, repeat 30% of your next axe hit.",
+            4=>"Finishers pull smaller foes together.",
+            8=>"Blink leaves a slowing trail for 2 seconds.",
+            16=>"Block 12 damage every 12 seconds of combat.",
+            32=>"+20% axe damage. Lose 15 maximum life.",
+            64=>"Switch targets to carry 35% of the last hit.",
+            128=>"Store a second signature charge.",
+            256=>"Surge echoes your combo finishers.",
+            _=>"Move faster while swinging your axes."
+        };
+        internal static string SigilGift(int id)=>id switch{
+            1=>"The third blow interrupts ordinary foes.",
+            2=>"The echo repeats 50% damage.",
+            4=>"Finishers also grant 5 Veil.",
+            8=>"Cross your trail to sprint briefly.",
+            16=>"The shield prevents stagger too.",
+            32=>"Raise the damage bonus to 30%.",
+            64=>"Carried damage also slows the target.",
+            128=>"Recover a use when pressing on.",
+            256=>"Also echo the opening slash.",
+            _=>"Move faster while charging a heavy."
+        };
+        internal static string LegacyName(int id)=>id switch{
             1=>"Split Bell",2=>"Afterimage",4=>"Lodestone",8=>"Glass Wake",16=>"Suture",
             32=>"Press Choir",64=>"Borrowed Edge",128=>"Heartwire",_=>""
         };
@@ -19,7 +47,7 @@ namespace CyberVeil.Colossus
             1=>Argent.White,2=>aqua,4=>purple,8=>seaglass,16=>blush,32=>Argent.Blue,
             64=>new Color32(185,165,255,255),128=>new Color32(250,130,179,255),_=>paper
         };
-        internal static string SigilBase(int id)=>id switch{
+        internal static string LegacyRule(int id)=>id switch{
             1=>"The third slash in a combo marks a foe.",
             2=>"A perfect Blink leaves an echo that strikes.",
             4=>"Charged hits pull small biters toward you.",
@@ -29,7 +57,7 @@ namespace CyberVeil.Colossus
             64=>"Phantom boosts your second slash from behind.",
             _=>"Gravity links two foes. Hit one to hurt both."
         };
-        internal static string SigilGift(int id)=>id switch{
+        internal static string LegacyGift(int id)=>id switch{
             1=>"A heavy hit moves the mark to another foe.",
             2=>"Charge a heavy hit to make the echo copy it.",
             4=>"Charged strikes pull in healers and stop repairs.",
@@ -120,8 +148,8 @@ namespace CyberVeil.Colossus
             if(i>0)Box(x-9,177,1,144,Fade(dim,.17f));
             Medal(cx,224-lift,id,147+focus*36,selected||hover?tint:Fade(tint,.7f),focus);
             int fs=w<307?23:26;
-            Label(SigilName(id),x,318,w,fs,selected?paper:tint,true,TextAnchor.MiddleCenter);
-            Label(SigilBase(id),x,349,w,w<295?16:18,selected?paper:dim,false,TextAnchor.MiddleCenter);
+            Label(LegacyName(id),x,318,w,fs,selected?paper:tint,true,TextAnchor.MiddleCenter);
+            Label(LegacyRule(id),x,349,w,w<295?16:18,selected?paper:dim,false,TextAnchor.MiddleCenter);
             if(i==shownOffers.Length)Label("BOUND",x,109,w,16,gold,false,TextAnchor.MiddleCenter);
             else if(!pad)Label((i+1).ToString(),x,110,w,16,selected?gold:dim,false,TextAnchor.MiddleCenter);
             if(!testing&&GUI.Button(frame,GUIContent.none,GUIStyle.none))FocusDraft(i);
@@ -157,7 +185,7 @@ namespace CyberVeil.Colossus
                 Box(cx,439,1,85,Fade(dim,.22f));
                 Label("AWAKEN    +1 CORRUPTION",cx+22,449,225,16,blush);
                 Notches(cx+255,449,level,true);
-                Label(SigilGift(id),cx+22,479,302,19,paper);
+                Label(LegacyGift(id),cx+22,479,302,19,paper);
                 string toll=level switch{
                     0=>"Larger waves. Couriers enrage foes.",
                     1=>"Larger waves. Gold threads heal foes.",
@@ -241,13 +269,13 @@ namespace CyberVeil.Colossus
             Center(CounterTip(cause),334,19,Fade(paper,f));
             Argent.Rule(mid-314,379,628,Argent.Red);
             if(CampaignRun){
-                string loss=(run.currents&~run.startLearned)!=0?"     /     Shrine power lost":"";
-                Center($"Service   {knightData.service}     /     {run.cargo} fragments lost{loss}",420,20,Fade(paper,f));
+                string loss=(run.currents&~run.startLearned)!=0?"     /     Proof lost":"";
+                Center($"{run.cargo} fragments lost{loss}",420,20,Fade(paper,f));
                 string fate=profile.run!=null?"Confirm to record the loss and return." :
                     profile.campaign.Extinct?"No knights remain. The campaign has ended." :
-                    CampaignHeart?"A surviving knight can retry Vesper at full HP. Purchases and savings stay." :
-                    profile.campaign.Living==1?"One knight remains. Your purchases and treasury are safe." :
-                    "Survivors keep your purchases and treasury.";
+                    CampaignHeart?"A surviving knight can retry Vesper at full HP. The guild keeps its relics." :
+                    profile.campaign.Living==1?"One knight remains. The guild keeps its relics." :
+                    "Survivors keep guild relics and savings.";
                 Center(fate,467,20,Fade(profile.campaign.Extinct?Argent.Red:dim,f));
             }else{
                 Center(GuildRun?$"{run.cargo} lost     /     {profile.secured} secured     /     +{run.cleared} knight XP":
@@ -295,12 +323,16 @@ namespace CyberVeil.Colossus
             ActionKey(Key("X","B"),"Surge at full Veil",7);
             ActionKey(Key("E","Y"),"Interact",8);
             int next=9;
-            if(Learned(0))ActionKey(Key("Q","LB"),"Phantom dash",next++);
-            if(Learned(1))ActionKey(Key("R","RB"),"Gravity pull",next++);
+            if(CampaignRun){
+                ActionKey(Key("Q","LB"),SignatureName(run.role),next++);
+                if(run.support>=0&&!CampaignHeart)ActionKey(Key("R","RB"),SupportName(run.support),next++);
+            }
+            if(!CampaignRun&&Learned(0))ActionKey(Key("Q","LB"),"Phantom dash",next++);
+            if(!CampaignRun&&Learned(1))ActionKey(Key("R","RB"),"Gravity pull",next++);
             ActionKey(Key("Tab","View"),GuildRun?"Expedition route":"Map",next);
             if(Command(Key("Tab","View"),"Back",x,613,left,true,aqua))showControls=false;
 
-            Label(CampaignRun?"Wave evolutions":"Wave powers",r,86,col,30,paper,true);
+            Label(CampaignRun?"Techniques":"Wave powers",r,86,col,30,paper,true);
             Argent.Rule(r,121,col,Argent.Violet);
             int row=0;
             for(int i=0;i<links.Length;i++){
@@ -309,13 +341,18 @@ namespace CyberVeil.Colossus
                 int id=links[i];
                 float y=154+row++*85;
                 Argent.Icon(evolutions[i],new Rect(r,y-6,45,45),Argent.Blue);
+                if(CampaignRun){
+                    Label(TechName(i,rank),r+62,y,col-62,20,paper,true);
+                    Label(TechText(i,rank),r+62,y+26,col-62,18,dim);
+                    continue;
+                }
                 Label($"{evolutions[i]}   /   Rank {rank}",r+62,y,col-62,20,paper,true);
                 Label(GrowthText(i,rank),r+62,y+24,col-62,18,dim);
                 Label(Linked(i)?SigilName(id)+"   /   "+GrowthLink(i):"Pairs with "+SigilName(id),
                     r+62,y+47,col-62,17,Linked(i)?Argent.Green:Argent.Violet);
             }
             if(row==0){
-                Label(CampaignRun?"Buy permanent ranks at the Armory.":"Win waves to unlock new powers.",r,163,col,20,dim);
+                Label(CampaignRun?"Train this knight at the Armory.":"Win waves to unlock new powers.",r,163,col,20,dim);
                 row++;
             }
             if(row<=4){
@@ -324,7 +361,7 @@ namespace CyberVeil.Colossus
                 Label("Fighting tips",r,y,col,23,paper,true);
                 Label("Blink just before impact. Slash to counterattack.",r,y+36,col,18,dim);
                 Label("Release a heavy hit on the gold flash to break shields.",r,y+65,col,18,dim);
-                Label("Use a heavy hit on a marked foe for 45% extra damage.",r,y+94,col,18,dim);
+                Label("Use a heavy hit on a marked foe for 25% extra damage.",r,y+94,col,18,dim);
                 Label("Surge restores 12 HP and boosts damage for 7 seconds.",r,y+123,col,18,dim);
             }
         }
@@ -335,7 +372,7 @@ namespace CyberVeil.Colossus
             if(run.vow>0)Label(VowName(run.vow),r+col-180,86,180,18,blush,false,TextAnchor.MiddleRight);
             Argent.Rule(r,121,col,Argent.Violet);
             int slot=0;
-            for(int id=1;id<=128;id*=2){
+            for(int id=1;id<=512;id*=2){
                 if((run.relics&id)==0)continue;
                 bool awake=(run.awakened&id)!=0;
                 float y=154+slot++*86;
@@ -369,10 +406,10 @@ namespace CyberVeil.Colossus
             string risk=run.corruption switch{
                 0=>"Standard waves. Awakening a relic adds corruption.",
                 1=>"Larger waves. Couriers can rally other enemies.",
-                2=>"Surge marks enemies. Healers can repair allies.",
-                3=>"Counters echo. Guardians can trigger aftershocks.",
-                _=>GuildRun&&!CampaignHeart?"Surge repeats one mark break. All circuits are dark.":
-                    "Surge repeats one mark break. Vesper recalls a wing."
+                2=>"Healers can repair allies.",
+                3=>"Guardians can trigger aftershocks.",
+                _=>GuildRun&&!CampaignHeart?"All circuits are dark.":
+                    "Vesper recalls a wing."
             };
             if(run.corruption>0)Label(risk,r,539,col,18,Argent.Pink);
             if(CampaignRun){
@@ -381,7 +418,7 @@ namespace CyberVeil.Colossus
                 string state=AtAltar?"Vesper has fallen. Return to the altar.":
                     last?"Last knight. Death ends this campaign.":
                     CampaignHeart?"A survivor can retry Vesper at full HP." :
-                    $"{c.Living} alive. Survivors inherit all purchases.";
+                    $"{c.Living} alive. Only shared gear survives.";
                 Argent.Icon(AtAltar?"check":last?"death":"knight",new Rect(r,588,37,37),last&&!AtAltar?Argent.Red:aqua);
                 Label(state,r+49,607,col-50,18,last&&!AtAltar?Argent.Red:paper,true);
             }else if((run.outworks&4)!=0)Label("Perfect Blinks fracture nearby foes.",r,606,col,18,aqua);
@@ -404,7 +441,7 @@ namespace CyberVeil.Colossus
                 if(CampaignRun){
                     bool last=profile.campaign.Living==1;
                     Center(last?"End your campaign?":"Forfeit this knight?",291,35,paper,true);
-                    Center(last?"Your last knight will die. This order will fall.":"This knight will die and lose all service.",352,22,Argent.Red,true);
+                    Center(last?"Your last knight will die. This order will fall.":"This knight will die and lose their techniques.",352,22,Argent.Red,true);
                     Center(last?"You will need to start over with a new order.":
                         CampaignHeart?"A survivor can retry Vesper at full HP with your gear and treasury.":
                         run.cargo>0?$"Lose {run.cargo} fragments and this stage. Keep purchases and savings.":
@@ -426,7 +463,7 @@ namespace CyberVeil.Colossus
             Label("Paused",x,86,left,33,paper,true);
             Label(Task(),x,131,left,19,Argent.Blue);
             if(Command(Key("Esc","A"),"Resume",x,193,left,true,aqua))ResumeGame();
-            if(Command(Key("Tab","View"),"Controls & evolutions",x,255,left,false,Argent.Blue))showControls=true;
+            if(Command(Key("Tab","View"),"Controls & techniques",x,255,left,false,Argent.Blue))showControls=true;
             if(CanSuspend){
                 if(Command(Key("S","Y"),travel?"Save & return to Nave":"Save & return to title",x,317,left,false,Argent.Blue))FinishPause(false);
             }else{

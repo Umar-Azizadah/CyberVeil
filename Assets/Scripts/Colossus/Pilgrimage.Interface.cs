@@ -200,8 +200,25 @@ namespace CyberVeil.Colossus
             if(lifeGhost>fraction)Life(lifeGhost,new Color(1,.62f,.77f,.58f));
             Life(fraction,Color.white);
             GUI.DrawTexture(r,archive.healthRim);
-            if(Learned(0))Socket(253,637,phantomCD,3.4f,aqua,Key("Q","LB"));
-            if(Learned(1))Socket(294,637,gravityCD,5,purple,Key("R","RB"));
+            if(CampaignRun){
+                Socket(253,637,SignatureCharges>0||AnchorReady?0:run.signatureCD,SignatureInterval,aqua,Key("Q","LB"));
+                if(SignatureCharges==2)Gem(265,623,8,aqua);
+                if(!SaveBlocked&&(AnchorReady||readyCue>0)){
+                    bool call=!AnchorReady&&run.support>=0&&run.supportCharge>=100&&!CampaignHeart;
+                    string cue=AnchorReady?"Return":call?SupportName(run.support):SignatureName(run.role);
+                    float x=call?294:253;
+                    Argent.Mist(new Rect(x-92,570,184,60));
+                    Label(cue,x-74,600,148,18,call?gold:aqua,true,TextAnchor.MiddleCenter);
+                    if(AnchorReady)Bar(x-27,612,54,2,anchorTime/2.8f,aqua);
+                }
+                if(run.support>=0&&!CampaignHeart){
+                    Socket(294,637,0,1,purple,Key("R","RB"));
+                    Bar(281,649,26,3,run.supportCharge/100,run.supportCharge>=100?gold:purple);
+                    if(run.supportCharge>=100)Gem(308,624,9,gold);
+                }
+            }
+            if(!CampaignRun&&Learned(0))Socket(253,637,phantomCD,3.4f,aqua,Key("Q","LB"));
+            if(!CampaignRun&&Learned(1))Socket(294,637,gravityCD,5,purple,Key("R","RB"));
 
             bool ready=gauge>=100, active=surge>0;
             Color tint=active||ready?Argent.Pink:purple;
@@ -225,13 +242,13 @@ namespace CyberVeil.Colossus
                     Label(Key("Tab  Route","View  Route"),x+2,680,78,16,dim,true);
                     x+=99;
                 }else Argent.Mist(new Rect(x-54,633,span+100,94));
-                for(int id=1;id<=128;id*=2){
+                for(int id=1;id<=512;id*=2){
                     if((run.relics&id)==0)continue;
                     bool lit=(run.awakened&id)!=0;
                     if(lit)Stamp(halo,x,680,52,Fade(Argent.Pink,.52f));
                     Sigil(x,679,id,.69f,SigilColor(id));
                     if(lit)Gem(x+12,693,9,Argent.Pink);
-                    if(id==16&&run.suture||id==32&&choirLife>0||id==64&&edgeLife>0||id==128&&wireLife>0)
+                    if(id==16&&run.guardCD<=0||id==2&&echoCut>0||id==128&&SignatureCharges==2)
                         Gem(x+10,666,8,seaglass);
                     x+=39;
                 }
@@ -283,6 +300,8 @@ namespace CyberVeil.Colossus
                     return run.garden==0?"Reach shelter north or visit the keeper west":"Reach the northern shelter";
                 }
                 if(GuildZone==0)return "Enter the Nave and break the response";
+                if(CampaignRun&&!found[WingZone-1])return WingZone==2?"Activate the Lung shrine":"Activate the Orchard shrine";
+                if(CampaignRun&&city.Closed(WingZone-1))return "Open the seal";
                 if(!found[WingZone-1])return WingZone==2?"Take Gravity at the Lung shrine":"Take Phantom at the blue shrine";
                 if(city.Closed(WingZone-1))return WingZone==2?Key("R    Break the Lung seal","RB    Break the Lung seal"):
                     Key("Q    Split the blue seal","LB    Split the blue seal");

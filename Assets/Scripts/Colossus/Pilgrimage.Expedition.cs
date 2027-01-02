@@ -121,6 +121,8 @@ namespace CyberVeil.Colossus
         // Keep the expensive saved city and pooled actor rigs alive across deaths.
         void ResetWorld()
         {
+            ResetKnightActions();
+            ResetTechniques();
             extraction=0;
             fx.ResetRun();
             visited.Clear();

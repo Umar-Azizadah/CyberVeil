@@ -34,6 +34,9 @@ namespace CyberVeil.Colossus
         public int restRank;
         public bool evolving, campaign, lessonDone;
         public int zone, variant;
+        public int role, support = -1, routeChoice;
+        public float supportCharge, signatureCD, guardCD;
+        public bool spare, salvage;
         public float blinkCD, phantomCD, gravityCD, surge;
         public int seed, checkpoint, currents, memories, seals, garden, route;
         public int outworks, vow;
@@ -61,7 +64,7 @@ namespace CyberVeil.Colossus
     // Profile rewards and the checkpoint that granted them always commit together.
     internal sealed partial class ExpeditionStore
     {
-        const int Schema = 9;
+        const int Schema = 10;
         const string Legacy = "CyberVeil.Heart.v1.";
         readonly string folder, path;
         string Backup => path + ".bak";
@@ -107,7 +110,7 @@ namespace CyberVeil.Colossus
                 (uint)run.lungPack>2 || (uint)run.crossingPack>2 || (uint)run.spinePack>1 ||
                 (uint)run.frontSide>1 || (uint)run.fork>2 || (uint)run.lastWing>2 ||
                 (uint)run.waves>31 || (uint)run.experience>1024 || (uint)run.growth>4095 || run.hiveKills<0 ||
-                (uint)run.outworks>7 || (uint)run.vow>3 || (uint)run.relics > 255 || (run.awakened & ~run.relics) != 0 ||
+                (uint)run.outworks>7 || (uint)run.vow>3 || (uint)run.relics > (run.campaign?1023:255) || (run.awakened & ~run.relics) != 0 ||
                 (run.latestAwakened & ~run.awakened) != 0 ||
                 (uint)run.drafts > 4 || run.rerolls < 0 || !(run.hp > 0 && run.hp <= 145) ||
                 !(run.veil >= 0 && run.veil <= 100) || run.offers == null || run.offers.Length > 3 ||
@@ -152,12 +155,8 @@ namespace CyberVeil.Colossus
                         ? (int)GuildDestination.Orchard : -1;
                     if (deployed) data.run.destination = GuildDestination.Orchard;
                 }
-                if (schema == 8)
-                {
-                    // M6 had one wing and no distinct checkpoint/zone fields.
-                    if ((uint)data.campaign.stage > 2 || (data.run != null && data.campaign.stage == 2)) return null;
-                    if (data.run != null) data.run.zone = data.run.checkpoint;
-                }
+                // M6/M7 orders are archive-only inputs to the new, isolated slot.
+                if (schema is 8 or 9) return null;
                 return Valid(data) ? data : null;
             }
             catch (ArgumentException) { return null; }

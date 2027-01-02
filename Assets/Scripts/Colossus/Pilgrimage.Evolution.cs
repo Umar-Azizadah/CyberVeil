@@ -48,6 +48,7 @@ namespace CyberVeil.Colossus
             if(chainClock<=0)streak=0;
             chainClock=2.9f;
             bestStreak=Max(bestStreak,++streak);
+            if(CampaignRun)return;
             int feast=Rank(4);
             if(feast==0||!primary)return;
             if(surge>0)surge=Min(7,surge+.12f*feast);
@@ -72,7 +73,7 @@ namespace CyberVeil.Colossus
 
         void EvolvedHit(Foe e,bool heavy)
         {
-            if(!ActiveDefender(e))return;
+            if(CampaignRun||!ActiveDefender(e))return;
             int toll=Rank(0);
             if(heavy&&toll>0)BurstCrowd(e.p,4.7f+toll*.52f,13+toll*8,amber,Linked(0));
             int arc=Rank(1);
@@ -99,12 +100,14 @@ namespace CyberVeil.Colossus
 
         void LeaveCinder()
         {
+            if(CampaignRun){GuildBlink();return;}
             if(!InWave||Rank(3)==0)return;
             cinder=pos;cinderLife=.37f;
         }
         void TickEvolution(float dt)
         {
             chainClock-=dt;
+            if(CampaignRun){TickTechniques(dt);return;}
             if(!InWave){cinderLife=arcLife=orbitBeat=chainClock=0;return;}
             if(arcLife>0){
                 arcLife-=dt;
@@ -141,6 +144,11 @@ namespace CyberVeil.Colossus
 
         void ShatterRiposte()
         {
+            if(CampaignRun){
+                if(Rank(5)==2)blinkCD=0;
+                if(Rank(5)==3)hp=Min(MaxHealth,hp+6);
+                return;
+            }
             if(InWave&&Rank(5)>0)
                 BurstCrowd(pos,Linked(5)?9:6,28+17*Rank(5),aquaGlow);
         }

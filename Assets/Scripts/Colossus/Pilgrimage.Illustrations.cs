@@ -166,11 +166,11 @@ namespace CyberVeil.Colossus
             }
             return g.Seal("Reliquary ring");
         }
-        readonly Texture2D[] sealsArt=new Texture2D[129];
+        readonly Texture2D[] sealsArt=new Texture2D[513];
         Texture2D faceplate,halo;
         void InitIllustrations()
         {
-            for(int id=1;id<=128;id*=2)sealsArt[id]=Etch(id);
+            for(int id=1;id<=512;id*=2)sealsArt[id]=GuildRun?ArmoryIcons.Draw(id):Etch(id);
             sealsArt[0]=Etch(0);
             faceplate=MakeDial();
             halo=new Texture2D(128,128,TextureFormat.RGBA32,false){name="Halo",wrapMode=TextureWrapMode.Clamp};

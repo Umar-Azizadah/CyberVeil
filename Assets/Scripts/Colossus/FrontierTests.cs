@@ -55,7 +55,7 @@ namespace CyberVeil.Colossus
                         Check(!Resolve(d,r.id,ExpeditionOutcome.Extract,"") &&
                               !Clear(r,r.id,1) && !ApplyTrade(d,Trade.Reroll,0),"early payout or trade");
                         if(zone==5){
-                            Check(r.lastWing==3-first && r.checkpoint==4 && r.hp==100 && r.cargo==0 &&
+                            Check(r.lastWing==3-first && r.checkpoint==4 && r.hp==((c.equipped&32)==0?100:85) && r.cargo==0 &&
                                 c.powers==3 && r.frontCleared && (r.waves&16)!=0,"Heart gate");
                             break;
                         }
@@ -72,7 +72,7 @@ namespace CyberVeil.Colossus
                         Check(Resolve(d,r.id,ExpeditionOutcome.Extract,"") &&
                               !Resolve(d,r.id,ExpeditionOutcome.Extract,"") && !Depart(d,zone),"one receipt");
                         gross+=pay;
-                        Check(c.stage==stage+1 && c.shop.visit==c.stage && c.knights[0].service==c.stage &&
+                        Check(c.stage==stage+1 && c.shop.visit==c.stage && c.Effective(0)==r.growth &&
                               c.cash==gross-spent && d.result.banked==pay && Valid(d),"settlement");
                         d.result.acknowledged=true;
                         Check(!Depart(d,zone),"repeat farming");
@@ -83,7 +83,8 @@ namespace CyberVeil.Colossus
                             Check(s.Fee==fee && ApplyTrade(d,Trade.Reroll,0) &&
                                 !s.voucher && s.rolls==1 && s.Fee==2,"reroll price");
                             spent+=fee;
-                            int item=s.stock[policy==1?0:3];
+                            int item=s.stock[policy==1?0:4];
+                            if(item==0||Price(item)>c.cash)item=s.stock[1];
                             Check(item!=0 && Price(item)>0 && ApplyTrade(d,Trade.Buy,item) &&
                                   !ApplyTrade(d,Trade.Buy,item),"duplicate purchase");
                             spent+=Price(item);
@@ -120,7 +121,9 @@ namespace CyberVeil.Colossus
                 var d=Fixture(stage);
                 var c=d.campaign;
                 int zone=stage==1?first:c.NextZone;
-                string before=JsonUtility.ToJson(c.shop);
+                // Only the fallen lead's offer disappears on a failed departure.
+                var expectedShop=JsonUtility.FromJson<ShopData>(JsonUtility.ToJson(c.shop));
+                expectedShop.stock[c.selected]=expectedShop.prices[c.selected]=0;
                 int powers=c.powers;
                 Check(Depart(d,zone),"loss launch");
                 var r=d.run;
@@ -132,10 +135,11 @@ namespace CyberVeil.Colossus
                 Check(Resolve(d,r.id,ExpeditionOutcome.Death,"QA") && Valid(d) &&
                     c.stage==stage && c.NextZone==zone && c.cash==5*stage &&
                     d.result.lost==(depth-1)*5 && c.Living==1 && c.powers==powers &&
-                    !c.keeperPending && c.garden==0 && before==JsonUtility.ToJson(c.shop),"loss rollback");
+                    !c.keeperPending && c.garden==0 &&
+                    JsonUtility.ToJson(expectedShop)==JsonUtility.ToJson(c.shop),"loss rollback");
                 d.result.acknowledged=true;
                 Check(Depart(d,zone) && SameRoute(r,d.run) && r.knightId!=d.run.knightId &&
-                    d.run.cargo==0 && d.run.depth==1,"successor");
+                    d.run.cargo==0 && d.run.depth==1 && d.run.role==1 && d.run.support==-1,"successor");
                 Check(Resolve(d,d.run.id,ExpeditionOutcome.Death,"QA") && c.Extinct && Valid(d),"last death");
                 d.result.acknowledged=true;
                 Check(!Depart(d,zone)&&!ApplyTrade(d,Trade.Reroll,0),"extinction");
@@ -146,11 +150,48 @@ namespace CyberVeil.Colossus
             try
             {
                 seed=5122;
+                // Hire in reverse role order. This catches confusing a roster index
+                // with an archetype when projecting the two combatants into a run.
+                first=1;
+                stage=2;
+                var rosterSlot=new ExpeditionStore(Path.Combine(root,"Pairs"));
+                var roster=Fixture(stage);
+                Check(rosterSlot.StartCampaign(ref roster,false)&&rosterSlot.Recruit(ref roster,3)&&
+                    rosterSlot.Recruit(ref roster,2)&&roster.campaign.Living==4&&roster.campaign.cash==0,"full order");
+                for(int lead=0;lead<4;lead++){
+                    Check(rosterSlot.SelectKnight(ref roster,lead)&&!rosterSlot.SelectSupport(ref roster,lead),"lead selection");
+                    for(int ally=0;ally<4;ally++){
+                        if(ally==lead)continue;
+                        Check(rosterSlot.SelectSupport(ref roster,ally),"support selection");
+                        var pair=rosterSlot.LoadCampaign();
+                        int role=pair.campaign.knights[lead].specialty;
+                        int support=pair.campaign.knights[ally].specialty;
+                        Check(Depart(pair,2)&&pair.run.role==role&&pair.run.support==support&&Valid(pair),"paired departure");
+                        var r=pair.run;
+                        r.supportCharge=67;
+                        r.signatureCD=2.5f;
+                        Prove(r);
+                        Check(Clear(r,r.id,1)&&Continue(r,r.id)&&Valid(pair)&&r.role==role&&r.support==support&&
+                            r.supportCharge==67&&r.signatureCD==2.5f,"paired continuation");
+                    }
+                    var solo=rosterSlot.LoadCampaign();
+                    for(int i=0;i<4;i++){
+                        if(i==lead)continue;
+                        solo.campaign.selected=i;
+                        solo.campaign.ResolveSupport();
+                        Check(Depart(solo,2)&&Resolve(solo,solo.run.id,ExpeditionOutcome.Death,"QA")&&Valid(solo),"solo setup");
+                        solo.result.acknowledged=true;
+                    }
+                    Check(Depart(solo,2)&&solo.run.role==solo.campaign.knights[lead].specialty&&
+                        solo.run.support==-1&&Valid(solo),"solo departure");
+                }
                 for(first=1;first<=2;first++){
-                    // Recreate v8 envelopes with no separate zone field, both
-                    // during the first wing's bonus and at the M6 shop cap.
+                    // A live legacy expedition or shop stays in its original slot.
+                    // Only the archive is projected into a fresh four-knight order.
+                    foreach(int version in new[]{8,9})
                     for(stage=1;stage<=2;stage++){
-                        var slot=new ExpeditionStore(Path.Combine(root,$"v8-{first}-{stage}"));
+                        var profile=new ExpeditionStore(Path.Combine(root,$"v{version}-{first}-{stage}"));
+                        var legacy=new ExpeditionStore(Path.Combine(profile.folder,"Order"));
                         var d=Fixture(stage);
                         if(stage==1){
                             Check(Depart(d,first),"old launch");
@@ -158,22 +199,23 @@ namespace CyberVeil.Colossus
                             Check(Clear(d.run,d.run.id,1)&&Continue(d.run,d.run.id),"old bonus");
                         }
                         d.revision=17;
-                        var file=new Envelope {schema=8,active=d.run!=null,
-                            payload=JsonUtility.ToJson(d).Replace("\"zone\":"+first+",","")};
+                        d.memories=7;
+                        var file=new Envelope {schema=version,active=d.run!=null,payload=JsonUtility.ToJson(d)};
+                        if(version==8)file.payload=file.payload.Replace("\"zone\":"+first+",","");
                         file.checksum=Checksum(file);
                         string raw=JsonUtility.ToJson(file);
-                        Directory.CreateDirectory(slot.folder);
-                        File.WriteAllText(slot.path,raw);
-                        string shop=JsonUtility.ToJson(d.campaign.shop);
+                        Directory.CreateDirectory(legacy.folder);
+                        File.WriteAllText(legacy.path,raw);
+                        var slot=CampaignSlot(profile);
                         d=slot.LoadCampaign();
-                        Check(!slot.Blocked && d.revision==17 && d.campaign.stage==stage &&
-                            d.campaign.wing==first && shop==JsonUtility.ToJson(d.campaign.shop) &&
-                            (stage==1 ? d.run?.zone==first && d.run.cargo==5 && d.run.depth==2 :
-                                d.run==null && d.campaign.NextZone==3-first),"v8 read");
-                        slot.Save(d);
-                        Check(Read(slot.path,out int schema)!=null && schema==9 &&
-                            File.ReadAllText(slot.PreMigration(8))==raw,"v8 preserved");
-                        if(stage==2)Check(slot.Launch(ref d,3-first),"v8 second wing");
+                        Check(slot.ImportAvailable&&!slot.Blocked&&slot.StartCampaign(ref d,true),"legacy import");
+                        d=slot.LoadCampaign();
+                        Check(d.memories==7&&d.inducted&&d.run==null&&d.campaign.stage==0&&
+                            d.campaign.cash==0&&d.campaign.Living==2&&d.campaign.shop.visit==0&&
+                            d.campaign.powers==0&&d.campaign.owned==0&&d.campaign.corruption==0,"archive only");
+                        Check(Read(slot.path,out int schema)!=null && schema==10 &&
+                            File.ReadAllText(legacy.path)==raw&&
+                            File.ReadAllText(slot.path+".original-v"+version)==raw,"legacy preserved");
                     }
 
                     stage=3;

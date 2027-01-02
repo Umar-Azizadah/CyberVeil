@@ -46,6 +46,7 @@ namespace CyberVeil.Colossus
             if (!GuildDriving || !GuildRun || page != Page.Run || run.phase == ExpeditionPhase.Decision)
                 return default;
 
+            if(kitDriving)return kitInput;
             if(GuildProbe.Idle || arrival>0) return default;
             if(GuildProbe.FallAt==run.depth && !GuildLesson){
                 var victimGoal=GuildZone switch {0=>At(0,-8),3=>At(0,41),4=>At(0,76),5=>At(0,107),_=>At(checkpoint.x,9)};
@@ -71,8 +72,8 @@ namespace CyberVeil.Colossus
                 cmd.light = distance < 3.65f;
                 if ((InWave || GuildZone>=3) && distance < 6)
                 {
-                    cmd.gravity = Learned(1) && gravityCD <= 0;
-                    cmd.phantom = Learned(0) && !cmd.gravity && phantomCD <= 0;
+                    cmd.gravity = CampaignRun ? run.supportCharge>=100 : Learned(1) && gravityCD <= 0;
+                    cmd.phantom = CampaignRun ? !CampaignHeart&&SignatureCharges>0&&!AnchorReady : Learned(0) && !cmd.gravity && phantomCD <= 0;
                 }
                 if (counterTime <= 0 && swing < 0 && distance < 4.5f &&
                     (foe.kind == Bearer || IsGuardian(foe)) && charge < .79f)
@@ -105,6 +106,9 @@ namespace CyberVeil.Colossus
                 if(GuildProbe.Detours && !found[index+2] && GuildLesson){
                     goal=city.shrines[index+2].position;
                     cmd.use=true;
+                }else if(GuildProbe.Detours && CampaignRun && GuildLesson && run.routeChoice==0){
+                    goal=WingDial;
+                    cmd.use=true;
                 }else if(Abs(pos.x)>40 && GuildLesson){
                     goal=At(checkpoint.x,12);
                 }else if (!found[index])
@@ -118,6 +122,7 @@ namespace CyberVeil.Colossus
                     goal = At(checkpoint.x,24);
                     if (Distance(pos, Cathedral.Seals[index]) < 5.5f)
                     {
+                        if(CampaignRun){cmd.use=true;return cmd;}
                         cmd.phantom = index==0 && phantomCD<=0;
                         cmd.gravity = index==1 && gravityCD<=0;
                     }

@@ -40,13 +40,18 @@ namespace CyberVeil.Colossus
             yield return Facility(3,"Armory");
             var c=CampaignRead().campaign;
             if(visit<=2){
-                int index=Array.FindIndex(c.shop.stock,item=>item>0);
-                Check(index>=0,"no relic");
-                for(int i=0;i<index;i++)yield return Press(Right);
+                int index=Array.FindIndex(c.shop.stock,item=>item>0 && item!=32);
+                Check(index>=4,"no guild relic");
+                int relic=c.shop.stock[index];
+                // The card rack collapses empty and fallen owner stations.
+                for(int i=0;i<c.Living+index-4;i++)yield return Press(Right);
                 yield return Press();
                 yield return Press(ButtonId.DpadDown);
                 yield return Press(Other);
                 yield return Press();
+                var purchase=CampaignRead().campaign;
+                Check(purchase.equipped==(c.equipped|relic)&&purchase.awakened==(c.awakened|relic)&&
+                    purchase.cash==c.cash-ExpeditionStore.Price(relic),"relic or circuit cost");
             }else if(visit==3){
                 yield return Press(ButtonId.LeftShoulder);
                 Capture("Socket");
@@ -59,7 +64,7 @@ namespace CyberVeil.Colossus
                 Check(!rolled.shop.voucher && rolled.cash==c.cash && rolled.shop.Fee==2,"voucher fee");
             }else{
                 yield return Press(Other);
-                Check(CampaignRead().campaign.shop.reserved==0,"phantom reserve");
+                Check(CampaignRead().campaign.shop.reserved==0,"final visit allowed reservation");
                 Capture("FinalShop");
             }
             var current=CampaignRead().campaign;
@@ -97,7 +102,8 @@ namespace CyberVeil.Colossus
                 Check(fresh.endings==old.endings && fresh.memories==old.memories && fresh.inducted &&
                     fresh.campaign.id!=old.campaign.id && fresh.campaign.stage==0 && fresh.campaign.cash==0 &&
                     fresh.campaign.powers==0 && fresh.campaign.corruption==0 && fresh.campaign.owned==0 &&
-                    fresh.campaign.Living==2,"restart");
+                    fresh.campaign.Living==2&&fresh.campaign.Effective(0)==0&&fresh.campaign.Effective(1)==0&&
+                    !fresh.campaign.salvage&&!fresh.campaign.forge&&fresh.campaign.slots==2,"restart");
                 yield break;
             }
             int start=CampaignRead().campaign.stage;
@@ -124,7 +130,10 @@ namespace CyberVeil.Colossus
             }
             var d=CampaignRead();
             if(start==0){
-                Check(d.campaign.cash==(risk?22:25),"campaign budget "+d.campaign.cash);
+                int remaining=risk?35-ExpeditionStore.SocketPrice:25;
+                for(int bit=1;bit<=512;bit<<=1)
+                    if((d.campaign.owned&bit)!=0)remaining-=ExpeditionStore.Price(bit);
+                Check(d.campaign.cash==remaining,"campaign budget "+d.campaign.cash);
                 Check(!risk || d.memories==7,"detours "+d.memories);
             }
             Debug.Log($"CV M7 frontier wing={d.campaign.wing} keeper={d.campaign.garden} cash={d.campaign.cash} memories={d.memories}");

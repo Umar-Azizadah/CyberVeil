@@ -115,7 +115,7 @@ def guide(files, assembly_hash):
     build = re.search(r"^build-guid=([0-9a-fA-F]{32})$", files[DATA + "boot.config"].read_text("utf-8"), re.M)
     if not version or not build:
         raise ValueError("Missing Unity 6000.7 version or Windows build ID.")
-    return f"""CYBERVEIL    /    HOLLOW NAVE    /    M7
+    return f"""CYBERVEIL    /    HOLLOW NAVE    /    FOUR KNIGHTS
 Windows x64   |   Unity {version[0].decode()}   |   Mono   |   Private playtest
 Build ID  {build[1]}
 Gameplay assembly SHA-256  {assembly_hash}
@@ -126,21 +126,23 @@ The city is going dark. Lead the first CyberKnight into Veymar.
 AT HEADQUARTERS
 Click a knight or facility, or use Left / Right and Enter (D-pad and A).
 Esc or B closes a panel. Open Order to quit or start a new campaign.
-Choose the gold portal to deploy. The founder leads the first lesson.
-Return with 5 fragments. Spend them on shared equipment or a third knight.
-Only one recruit can join. A returning knight starts at 75 HP until another
-knight completes an expedition. Everyone enters the Heart at 100 HP.
-Losing a knight is permanent.
+Firstborn leads the first lesson. Veylith can answer your call.
+Return with 5 fragments. Riftbinder and Ascendant cost 5 each in Muster.
+You can recruit both. Only one knight fights, with support from another.
+Techniques belong to the knight named on the offer. A later offer may
+let that knight choose one of two evolutions. Relics belong to the guild.
 
 HOLLOW NAVE                          KEYBOARD / MOUSE      XBOX-STYLE PAD
 Choose wing / browse records         Left and Right        D-pad
 Switch knight in Portal              R                     Y
+Change support in Portal             X                     X
 Hire in Muster / review in Order     R                     Y
 Browse Armory stock or relics        Arrows                D-pad
 Switch stock / owned relics          Up or Down            D-pad up / down
 Buy / equip / store                  Enter                 A
 Reserve offer / awaken owned relic   X                     X
 Reroll unsold offers                 R                     Y
+Forge and salvage                    G                     RB
 Open third socket after both wings   F                     LB
 New campaign from Order              Tab, then Enter       View, then A
 
@@ -152,7 +154,7 @@ Charge and release a heavy           Right mouse           Right trigger
 Blink, then slash to riposte         Space                 A
 Target lock                          F or middle mouse     Press right stick
 Recover a memory or use a shrine     E                     Y
-Phantom / Gravity when learned       Q / R                 LB / RB
+Knight signature / support call      Q / R                 LB / RB
 Veil Surge when full                 X                     B
 Expedition route / pause             Tab / Esc             View / Start
 Show controls while paused           Tab                   View
@@ -160,19 +162,25 @@ Cycle camera shake while paused      F2                    RB
 Bank the haul at the decision        Enter                 A
 Accept the optional fight            X                     X
 
-At the wing shrine, take Phantom or Gravity and cast it at the seal.
-Return with 5 fragments or risk them and the new power. A successful
+Firstborn slams both axes down. Veylith phases through enemies and can
+return to the anchor with a second press. Riftbinder gathers and crushes
+enemies. Ascendant launches small foes with charges and dives from above.
+Land swings and perfect dodges to charge support outside the Black Heart.
+
+Activate the wing shrine and use E / Y at the seal with any knight.
+Return with 5 fragments or risk them and the proof. A successful
 Glass Crown hunt adds 4. The Lung counterattack adds 3. Death takes
 the knight and all unbanked rewards. The order keeps secured resources,
-purchases and corruption. Losing the last knight ends the campaign.
+shared purchases and corruption. A knight's techniques die with them.
+Losing the last knight ends the campaign, even with gold to spare.
 
-Look for a relic that links to a knight's specialty. Awakening it darkens
+Experiment with relics on different knights. Awakening a relic darkens
 one circuit and increases pressure. Keep an eye on the first roll price.
 Blink through a charge or vent, then slash. Heavy hits break shields.
 
 THE ROAD TO THE HEART
 Before each seal, follow the gold path for a memory. Both wings are required.
-Once both powers are yours, the third socket costs 5 and one dark circuit.
+Once both wings are secured, the third socket costs 5 and one dark circuit.
 At the crossing, clear the guards. Follow the west passage behind you for
 the keeper before reaching shelter to the north. Give life for protection
 or bring a gift home. Accepting it uses that visit's circuit. Press on at
@@ -184,11 +192,10 @@ to the altar. E / Y or X / B chooses the fate of the city. Confirm the
 ending to return. Starting again clears the order's build and treasury.
 
 SAVES
-%USERPROFILE%\\AppData\\LocalLow\\DefaultCompany\\CyberVeil\\Heart\\Order\\expedition.json
-You can copy discoveries from a valid M5 save on first launch. The older
-file stays separate. This build does not continue M5 battles or builds.
-An M6 order continues from its last checkpoint. Its first migration
-keeps an expedition.json.pre-v9 backup beside the new save.
+%USERPROFILE%\\AppData\\LocalLow\\DefaultCompany\\CyberVeil\\Heart\\FourKnights\\expedition.json
+Older campaigns remain separate. You can copy archive discoveries and
+tutorial history into this fresh order. Keep the old player to resume
+the previous campaign. A new run resets all purchases and knights.
 Automatic checkpoints replay interrupted waves. Suspend from pause with
 S or Y when available, then resume at the portal. Confirming a forfeit
 kills the knight. Starting a new campaign retires the entire current order.

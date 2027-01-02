@@ -28,10 +28,13 @@ namespace CyberVeil.Colossus
                     int index=WingZone-1;
                     var glow=index==0?orchardLight:lungLight;
                     if(CampaignRun&&GuildLesson){
+                        if(run.routeChoice==0&&Abs(pos.x)>39&&Abs(pos.x)<51)
+                            FlowTo(WingDial,glow);
                         if(!found[index+2]&&Abs(pos.z-12)<3)
                             FlowTo(At(index==0?-54:54,12),heartLight);
                         if(Abs(pos.x)>43){
-                            FlowTo(At(camps[WingZone].x,12),glow);
+                            if(found[index+2]||Abs(pos.x)>51)
+                                FlowTo(At(camps[WingZone].x,12),glow);
                             return;
                         }
                     }
